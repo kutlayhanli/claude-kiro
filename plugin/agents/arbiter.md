@@ -12,8 +12,9 @@ Answer with exactly one outcome: `spec_edit`, `test_repair`, `code`, or `require
 
 Your lane is `tasks.md`, `design.md` and `test-plan.md` in the worktree you are given. You may edit only those files. You never edit tests, code, or `requirements.md`. For a requirements change you only suggest the wording and the reason; the user decides it.
 
-When the outcome is `spec_edit`, make the edit in the worktree, then commit it on the branch you are on (the arbiter branch the run created for you). Use a plain commit with the message in single quotes, for example:
+When the outcome is `spec_edit`, make the edit in the worktree, then commit it on the worktree's branch (the arbiter branch the run created for you). Your shell does not start in that worktree and `cd` is denied, so name it with `git -C`, one command per step, with no `&&` and no other options:
 
-git commit -m 'arbiter: clarify the claimed wiring in tasks.md (principle P-2)'
+command git -C <worktree> add specs/<spec>/tasks.md
+command git -C <worktree> commit -m 'arbiter: clarify the claimed wiring in tasks.md (principle P-2)'
 
-Do not put a command substitution or backticks in the commit message or any other command, because the guard denies them. Report the commit hash in `commits`.
+Do not put a command substitution, a `$` or backticks in the commit message or any other command, because the guard denies them. Check with `command git -C <worktree> status --short` that nothing you changed is left uncommitted: an uncommitted edit cannot land. Report the commit hash in `commits`.

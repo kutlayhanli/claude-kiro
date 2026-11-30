@@ -812,3 +812,78 @@ def test_arbiter_bash_denies_bypass_forms_and_names_the_offender(command):
     decision = decide(command, "/w/demo-task-arbiter1")
     assert decision.block, command
     assert decision.paths, command
+
+
+# ------------------------------------------------------- the arbiter commits from the run's root (8.1, 9.4)
+#
+# Bench 2026-11-30 (management-track-record, claude-default-roles r1): the arbiter agent's shell starts in the run's root,
+# not in its worktree, and `cd` is denied to it. It edited the three lane files, then ran
+#   git -C <root>/.ck/worktrees/management-track-record-task-arbiter1 add specs/.../tasks.md specs/.../design.md ...
+# and the guard denied it ("[ck guard] Denied: git ... is outside the arbiter's lane"), because the lane allowed
+# `git add` / `git commit -m` only when the hook's cwd was the arbiter worktree. Nothing was committed, the landing found
+# "no commits ahead", and Task 1 and its 93 dependents stopped. `git -C <arbiter worktree>` is the form every workflow
+# prompt asks for (GIT_NOTE), so it commits the lane exactly as a cwd inside the worktree does.
+
+
+def _at_root(project):
+    caller = ah.arbiter_caller(project)
+    return {**caller, "cwd": str(project.root)}, checkout_of(caller)
+
+
+@pytest.mark.parametrize("prefix", ["git", "command git"])
+def test_the_arbiter_commits_its_spec_edit_with_git_dash_C_from_the_run_root(project, prefix):
+    at_root, wt = _at_root(project)
+    for rel in ("specs/demo/design.md", "specs/demo/tasks.md"):
+        path = wt / rel
+        path.write_text(path.read_text() + f"\nruling {uuid.uuid4().hex}\n")
+    steps = [f"{prefix} -C {wt} add specs/demo/design.md specs/demo/tasks.md",
+             f"{prefix} -C {wt} commit -m 'arbiter: rewire task 1 (principle project:test-intent)'",
+             f"{prefix} -C {wt} status --short"]   # the check the ruling prompt asks for
+    for step in steps:
+        result = call(at_root, "Bash", command=step)
+        assert not denied(result), (step, result)
+        done = subprocess.run(["bash", "-c", step], cwd=project.root, capture_output=True, text=True)
+        assert done.returncode == 0, (step, done.stderr)
+    subject = subprocess.run(["git", "-C", str(wt), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout.strip()
+    assert subject == "arbiter: rewire task 1 (principle project:test-intent)", subject
+    dirty = subprocess.run(["git", "-C", str(wt), "status", "--porcelain"], capture_output=True, text=True).stdout
+    assert dirty == "", "the whole edit is committed: " + dirty
+
+
+def test_a_relative_dash_C_into_the_arbiter_worktree_commits_too(project):
+    at_root, wt = _at_root(project)
+    rel_wt = os.path.relpath(wt, project.root)
+    for step in (f"git -C {rel_wt} add specs/demo/test-plan.md", f"git -C {rel_wt} commit -m 'arbiter: x'"):
+        assert not denied(call(at_root, "Bash", command=step)), step
+
+
+def _dash_c_denials(root: Path, wt: Path):
+    other = root / ".ck" / "worktrees" / "other-task-arbiter1"
+    return [
+        f"git -C {wt} add src/greet.py",                                   # outside the lane
+        f"git -C {wt} add specs/demo/requirements.md",                     # requirements.md is never the run arbiter's
+        f"git -C {wt} add ../../../src/greet.py",                          # leaves the worktree
+        f"git -C {wt} add .",                                              # more than the lane
+        f"git -C {wt} add",                                                # nothing named
+        f"git -C {root} add specs/demo/tasks.md",                          # the run's root is no arbiter worktree
+        f"git -C {root} commit -m x",
+        f"git -C {wt} -C .. commit -m x",                                  # a second -C leaves the worktree
+        f"git -C {other} add specs/demo/tasks.md",                         # another spec's arbiter: its lane is specs/other
+        f"git -C {wt} --git-dir={root}/.git commit -m x",                  # points git at another repository
+        f"git --work-tree={root} -C {wt} add specs/demo/tasks.md",
+        f"git -C {wt} -c core.hooksPath=/tmp commit -m x",
+        f"git -C {wt} commit --amend -m x",
+        f"git -C {wt} commit -m x --no-verify",
+        f"git -C {wt} commit -q -m x",
+        f"git -C {wt} commit -a -m x",
+        f"git -C {wt} push",
+        f"git -C {wt} reset --hard",
+        f"git -C {wt} checkout -- specs/demo/tasks.md",
+        "git -C",
+    ]
+
+
+def test_every_other_dash_C_form_from_the_run_root_is_still_denied(project):
+    at_root, wt = _at_root(project)
+    for command in _dash_c_denials(project.root, wt):
+        assert denied(call(at_root, "Bash", command=command)), command
