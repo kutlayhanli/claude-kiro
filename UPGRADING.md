@@ -1,6 +1,7 @@
 # Upgrading
 
-- **From 0.11.0 to 0.11.1:** see the next section.
+- **From 0.11.1 to 0.11.2:** see the next section.
+- **From 0.11.0 to 0.11.1:** see [0.11.0 → 0.11.1](#0110--0111), then the 0.11.2 notes.
 - **From 0.10.4 to 0.11.0:** see [0.10.4 → 0.11.0](#0104--0110), then the 0.11.1 notes.
 - **From 0.10.3 to 0.10.4:** see [0.10.3 → 0.10.4](#0103--0104), then the 0.11.0 notes.
 - **From 0.10.2 to 0.10.3:** see [0.10.2 → 0.10.3](#0102--0103), then the 0.10.4 and 0.11.0 notes.
@@ -16,6 +17,22 @@
 - **From 0.3 to 0.4:** see [0.3 → 0.4](#03--04).
 - **From 0.2:** apply the 0.3 notes below as well; the steps are the same.
 - **From 0.1:** skip to [Upgrading to 0.2](#upgrading-to-02), then come back for the 0.3 and 0.4 notes (same commands).
+
+## 0.11.1 → 0.11.2
+
+`spec-implement` now refuses a bare launch. Started without `into`, `targetDir`, `agents` and `deps` (for example
+when a session calls the `spec:spec-implement` workflow skill directly instead of `/spec:implement`), it stops and
+names the missing args, instead of merging into `main` with inherited models and no review. `/spec:implement`,
+`ck run` and the OpenCode bench already pass all four. If you launch the workflow by hand with its defaults on
+purpose, add `"handBuilt": true` to the args. `ck run` also tells its session, in an appended system prompt, to
+follow the `/spec:` command and never call the workflow skill itself.
+
+```bash
+ck update                       # ck itself and the spec plugin (Claude Code)
+```
+
+Then restart Claude Code sessions, and run `ck upgrade` in vendored projects so their `.claude/` copies get the new
+workflow. Nothing changes for OpenCode (stays on opencode-claude-kiro@0.11.1).
 
 ## 0.11.0 → 0.11.1
 
