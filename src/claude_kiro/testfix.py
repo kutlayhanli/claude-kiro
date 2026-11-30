@@ -290,6 +290,33 @@ def _show(root: Path, rev: str, path: str) -> Optional[str]:
     return proc.stdout if proc.returncode == 0 else None
 
 
+def unlanded_nodes(root: Path, nodes: Sequence[str], into: str, branch: str) -> List[str]:
+    """The nodes only BRANCH has: the file is missing on INTO, or the test's name is in BRANCH's file and not in INTO's.
+
+    A test-fixer works on a branch from INTO, so it cannot repair a test the blocked task wrote and has not landed; that
+    repair belongs to the task itself. A branch that does not exist has no such nodes. Each node is reported once."""
+    out: List[str] = []
+    seen = set()
+    for node in nodes:
+        key = canonical_node(node)
+        if key in seen:
+            continue
+        seen.add(key)
+        path, _, rest = node.strip().replace("\\", "/").partition("::")
+        path = posixpath.normpath(re.sub(r"/{2,}", "/", path)) if path else path
+        if not path:
+            continue
+        mine = _show(root, branch, path)
+        if mine is None:
+            continue
+        theirs = _show(root, into, path)
+        name = re.sub(r"\[.*\]\s*$", "", rest.split("::")[-1]).strip() if rest else ""
+        word = re.compile(rf"\b{re.escape(name)}\b") if name else None
+        if theirs is None or (word is not None and word.search(mine) and not word.search(theirs)):
+            out.append(node)
+    return out
+
+
 def _plan_texts(root: Path, spec: str, before: str, after: str) -> Tuple[str, str]:
     for base in (SPECS_DIR, LEGACY_SPECS_DIR):
         path = f"{base}/{spec}/test-plan.md"

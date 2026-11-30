@@ -351,10 +351,16 @@ exits 1 when there are mismatches.
 ### `ck testfix` (Story 4)
 
 ```
-ck testfix check SPEC --test NODE ... --json            # {allowed: [node], alreadyFixed: [{node, at, fix}]}
+ck testfix check SPEC --test NODE ... [--into BRANCH --branch TASKBRANCH] --json   # {allowed: [node], alreadyFixed: [{node, at, fix}], unlanded: [node]}
 ck testfix prove SPEC FIXID (--blocked TASK | --held TASK ...) --test NODE ... [--into BRANCH] --json
 ck testfix record SPEC FIXID --test NODE ... --outcome landed|to-me --json
 ```
+
+`unlanded` (empty without `--branch`) names the nodes only the blocked task's own branch has: the file is missing on INTO,
+or the test's name is in the branch's file and not in INTO's. The task wrote them and has not landed them, so a test-fixer
+on a branch from INTO (4.1) cannot repair them. Their ruled change goes back to the task instead: its retry or revision
+carries the change, it applies it in its own worktree and its gate re-runs. No test-fixer starts and no ledger entry is
+written, since nothing on INTO changes.
 
 `prove` prints `{scope: ScopeDecision, proof: ProofVerdict | null, changedTests: [node], against}`. It checks
 scope first (4.5); only an in-scope fix gets a proof run. With `--blocked`, the proof checkout is the blocked

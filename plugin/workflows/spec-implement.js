@@ -2400,21 +2400,29 @@ async function runTestFix({ k, blocked, held = [], source = 'conflict', conflict
 }
 
 // A blocked task's confirmed conflicts: plan, run one test-fixer per file, record each outcome.
-// Returns {records, fixed: [node], findings: [Failure], toMe: [reason]}.
+// Returns {records, fixed: [node], findings: [Failure], toMe: [reason], own: [entry]}. `own` holds the conflicts on tests
+// only the blocked task's own branch has (ck's `unlanded`: the task wrote them and has not landed): a test-fixer on a
+// branch from INTO cannot see them, so they start no fixer and touch no ledger; the caller gives their ruled change back
+// to the task, which applies it in its own worktree and re-runs its gate.
 async function testFixFor(n, conflicts, { held = [], onIntegration = false } = {}) {
   const src = n == null ? 'cross-test' : 'conflict'
   const nodes = [...new Set(conflicts.map(conflictNode))]
-  const led = await thinCk('testfix ledger', ['-C', ROOT, 'testfix', 'check', SPEC, ...nodes.flatMap(x => ['--test', x]), '--json'], { label: `testfix ledger ${++ledgerSeq}`, phase: n != null ? phaseOf(n) : 'Test fix', cwd: ROOT, what: `Ledger check for the test fixes of spec ${SPEC}` })
+  const branchArgs = n != null && !onIntegration ? ['--into', INTO, '--branch', BR(n)] : []
+  const led = await thinCk('testfix ledger', ['-C', ROOT, 'testfix', 'check', SPEC, ...nodes.flatMap(x => ['--test', x]), ...branchArgs, '--json'], { label: `testfix ledger ${++ledgerSeq}`, phase: n != null ? phaseOf(n) : 'Test fix', cwd: ROOT, what: `Ledger check for the test fixes of spec ${SPEC}` })
   if (!led.json || !Array.isArray(led.json.alreadyFixed) || led.json.error || led.code !== 0) {
     // 4.8: a ledger that cannot be read never grants a fix (a damaged ledger exits 3 and still lists every node)
     const reason = `the test-fix ledger could not be read: ${led.json && led.json.error ? trim(String(led.json.error), 300) : ckError(led)}`
     const rec = { fix: null, blocked: n, held: [...held], source: src, tests: nodes, outcome: 'to-me', proof: null, scope: null, review: null, reason }
     testFixRecords.push(rec)
-    return { records: [rec], fixed: [], findings: [], toMe: [reason] }
+    return { records: [rec], fixed: [], findings: [], toMe: [reason], own: [] }
   }
   const prior = led.json.alreadyFixed
+  const unlanded = new Set((Array.isArray(led.json.unlanded) ? led.json.unlanded : []).map(x => canonicalNode(String(x))))
+  const own = branchArgs.length ? conflicts.filter(c => unlanded.has(conflictKey(c))) : []
+  if (own.length) log(`Task ${n}: ${own.map(conflictNode).join(', ')} ${own.length > 1 ? 'are' : 'is'} only on ${BR(n)}, not ${INTO}: the ruled change goes back to the task`)
+  conflicts = conflicts.filter(c => !own.includes(c))
   const plan = testFixPlan({ conflicts, alreadyFixed: [...prior, ...conflicts.filter(c => testFixLedger.has(conflictKey(c))).map(c => ({ node: conflictNode(c), at: 'this run', fix: 'this run' }))] })
-  const out = { records: [], fixed: [], findings: [], toMe: [] }
+  const out = { records: [], fixed: [], findings: [], toMe: [], own }
   for (const c of plan.toMe) {
     const reason = `${conflictNode(c)} was already fixed once (testfix ledger); a second fix goes to you`
     const rec = { fix: null, blocked: n, held: [...held], source: src, tests: [conflictNode(c)], outcome: 'to-me', proof: null, scope: null, review: null, reason }
@@ -2559,7 +2567,12 @@ function rulingNote(outs, forReviewer = false) {
   const lines = (outs || []).map(o => {
     const r = o.ruling || {}
     const t = r.testRepair || {}
-    const what = o.route === 'code' ? `What to do: ${r.code || r.reasoning}` : o.route === 'spec_edit' ? `The arbiter changed the spec (${r.changed || 'see the commit'}) and it landed on ${INTO}.` : o.route === 'test_repair' ? `The test ${t.file || o.claim.file || ''} ${t.test || o.claim.test || ''} was repaired: ${t.change || ''}` : ''
+    const named = `${t.file || o.claim.file || ''} ${t.test || o.claim.test || ''}`
+    // An `own` test repair (settleRepairs): the test is only on the task's own branch, so the task makes the change itself.
+    const ownRepair = forReviewer
+      ? `The test ${named} is the task's own and not on ${INTO} yet, so the task itself was told to make the ruled change: ${t.change || ''}`
+      : `The test ${named} is your task's own and is not on ${INTO} yet, so no test-fixer can change it: make this ruled change to it yourself, in your own worktree on your branch, commit it and re-run your gate. Change only what the ruling names; do not weaken the test. The change: ${t.change || ''}${t.why ? ` (why: ${t.why})` : ''}`
+    const what = o.route === 'code' ? `What to do: ${r.code || r.reasoning}` : o.route === 'spec_edit' ? `The arbiter changed the spec (${r.changed || 'see the commit'}) and it landed on ${INTO}.` : o.route === 'test_repair' ? (o.own ? ownRepair : `The test ${named} was repaired: ${t.change || ''}`) : ''
     return `The arbiter ruled on the ${o.claim.trigger} claim ${o.key} (${r.outcome}): ${trim(r.reasoning || '', 600)} ${what}`.trim()
   })
   if (!lines.length) return ''
@@ -2890,9 +2903,13 @@ async function settleRepairs(n, rec, repairs, exit, opts = {}) {
   const fixed = h.fixed
   // Every ruling whose repair did not land, matched to its fixer record by test node: the entry carries each one's number and exact change (8.8).
   const landedNodes = new Set(fixed.records.filter(x => x.outcome === 'landed').flatMap(x => x.tests))
+  // A ruled change to a test only the task's own branch has goes back to the task (testFixFor's `own`): the ruling is
+  // marked `own`, so its note tells the task to apply the change itself, and it is not a repair still waiting for me.
+  const ownNodes = new Set((fixed.own || []).map(conflictNode))
+  for (const x of repairs) { const e = testRepairEntries([x])[0]; if (e && ownNodes.has(conflictNode(e))) x.own = true }
   const repairOf = x => { const t = (x.ruling && x.ruling.testRepair) || {}; return { file: String(t.file || x.claim.file || ''), test: String(t.test || x.claim.test || ''), change: String(t.change || ''), why: String(t.why || '') } }
   const pending = repairs.map(x => ({ x, e: testRepairEntries([x])[0], testRepair: repairOf(x), ruling: x.rulingNo ?? null }))
-    .filter(p => !p.e || !landedNodes.has(conflictNode(p.e)))
+    .filter(p => !p.x.own && (!p.e || !landedNodes.has(conflictNode(p.e))))
   const shown = pending.length ? pending : repairs.map(x => ({ x, testRepair: repairOf(x), ruling: x.rulingNo ?? null }))
   const lastOne = shown[0]
   const lastRepair = { records: fixed.records, ruling: lastOne.ruling, testRepair: lastOne.testRepair, all: shown.map(p => ({ ruling: p.ruling, testRepair: p.testRepair })) }
@@ -3044,21 +3061,24 @@ async function runTask(n) {
         if (fixed) { rec.testConflictFixed = rec.testConflict; rec.testConflict = null }
         return { exit: null, settled, note: `\n${fixed ? afterFixNote(fixed.fixed, []) : ''}${rulingNote([...others, ...repairs])}` }
       }
-      if (fixed) {
+      // The ruled changes to the task's own tests (not on INTO yet) go back to the task with the other rulings' text.
+      const own = repairs.filter(x => x.own)
+      if (fixed && fixed.fixed.length) {
         rec.testConflictFixed = rec.testConflict   // the conflict is resolved: a later ordinary failure is handled like any other
         rec.testConflict = null
         log(`Task ${n}: test fix landed for ${fixed.fixed.join(', ')}; retrying the task`)
         budgetBase = retryNo()
         justFixed = true
         await acquireSlot(n)
-        r = await call('task', `${retryPrompt(n, { ...r, failures: [] }, retryNo(), claimFlags('retry', codeOpts(n), retryNo() + 1))}\n${afterFixNote(fixed.fixed, [])}${rulingNote(others)}`, { label: `${label(n)} retry ${retryNo()}`, phase: phaseOf(n), schema: RESULT, ...codeOpts(n) })
+        r = await call('task', `${retryPrompt(n, { ...r, failures: [] }, retryNo(), claimFlags('retry', codeOpts(n), retryNo() + 1))}\n${afterFixNote(fixed.fixed, [])}${rulingNote([...others, ...own])}`, { label: `${label(n)} retry ${retryNo()}`, phase: phaseOf(n), schema: RESULT, ...codeOpts(n) })
         rec.attempts++
         lastModel = codeOpts(n).model
         stop = guardStopOf(r)
         rec.startedAt = rec.startedAt || (r && r.startedAt)
         return { exit: null }
       }
-      await resumeWith(others)
+      if (own.length) { rec.testConflictFixed = rec.testConflict; rec.testConflict = null }
+      await resumeWith([...others, ...own])
       return { exit: null }
     }
     let justFixed = false   // the attempt that follows a landed test fix: a conflict it reports again goes straight to me (7.4)
@@ -3171,14 +3191,17 @@ async function runTask(n) {
         const settledNow = reviewerWrong || codeRuled ? blocking : blocking.filter(f => settleFindings({ findings: [f] }, named).findings.length === 0)
         // 8.11: a code ruling always returns the task to the implementer with the ruling's text, whether or not `settles` covers
         // every finding, and the task still needs a passing gate. Only then is the task re-reviewed with the ruling in the prompt.
-        if (codeRuled) {
+        // A test repair on the task's own test (only on its branch, not on INTO: settleRepairs marks it `own`) has no
+        // test-fixer: the same revision applies the ruled change in the task's worktree and its gate re-runs there.
+        const ownRuled = outs.some(o => o.own)
+        if (codeRuled || ownRuled) {
           const parked = await revised(`${revisePrompt(n, review, round, claimFlags('revision', codeOpts(n), round + 1))}${go.note}`, `${label(n)} revise after ruling`, codeOpts(n), codeOpts(n).model)
           if (parked) return { exit: parked }
         }
         for (const f of settledNow) settledIds.push(`${f.file || ''}#${f.issue || ''}`)
         if (settledNow.length) for (const o of outs) if (o.rulingNo != null) settledNumbers.push(o.rulingNo)
         // 8.12: the re-reviewer gets the ruling too
-        if (ok(r)) review = await reviewAgain(codeRuled ? rulingNote(outs, true) : go.note)
+        if (ok(r)) review = await reviewAgain(codeRuled || ownRuled ? rulingNote(outs, true) : go.note)
       }
       // model/effort: who judged the task, so an audit can count escapes (approved bugs) per reviewer tier.
       const by = { model: opts.model || 'inherited', effort: opts.effort || 'inherited', riskTag: rec.riskTag }

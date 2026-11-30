@@ -237,10 +237,12 @@ async function arbiterWrite(prompt, files, state, n) {
 //   arbiterStepFailures: {record: true}    the `arbiter-<step>` thin step reports a failed command (exit 1, {error}),
 //                                          after the real command has run
 //   ledgerFail: true                       `testfix ledger <k>` returns exit 1 with {error}
+//   unlanded: [file, ...]                  with `--branch` in its argv, `testfix ledger <k>` also answers {unlanded: [node]}:
+//                                          the nodes in those files, which only the blocked task's own branch has (not INTO)
 //   reviews entries may carry {finding: 'serves-no-requirement'}: each finding then has noRequirement: true
 // Labels starting `arbiter-` run the one `ck ... arbiter ...` (or `ck ... worktree land ...`) line of their prompt, with
 // the prompt's one fenced JSON block as stdin, through execCkRun, and return {exitCode, json}; without execCk they throw.
-export function project({ deps, done = [], durations = {}, failUntil = {}, noCommitsFirst = [], busy = [], cycles = [], verifyCycles = [], verifyCyclesFromStart = false, checkRed = [], fullRed = false, relink = null, reviews = {}, mergeDurations = {}, reviewDurations = {}, recheckRed = 0, conflicts = [], redLands = {}, pairConflicts = [], reviewIssue = null, protectedTasks = [], gitReport = null, conflictRounds = {}, planDurations = {}, externalDone = null, planFail = [], worktree = {}, guardStops = {}, guardStopIn = {}, parkOutcome = null, relinkOutcome = null, testConflicts = {}, execCk = null, etaAnswer = null, sleep = realSleep, external = p => p, planSeq = null, badReady = null, risk = null, gateAnswers = [], taskFailures = {}, testConflictsList = {}, testFix = {}, priorFixes = {}, crossTest = null, fidelity = null, fixtureStatus = null, owns = null, overlaps = null, testVerifies = null, provides = null, missingCommand = null, audit = null, runStart = null, rulings = {}, auditFindings = {}, arbiterEdits = {}, landedDeps = {}, arbiterStepFailures = {}, ledgerFail = false, unreproduced = null, landRecovered = null, lintSimulate = null }) {
+export function project({ deps, done = [], durations = {}, failUntil = {}, noCommitsFirst = [], busy = [], cycles = [], verifyCycles = [], verifyCyclesFromStart = false, checkRed = [], fullRed = false, relink = null, reviews = {}, mergeDurations = {}, reviewDurations = {}, recheckRed = 0, conflicts = [], redLands = {}, pairConflicts = [], reviewIssue = null, protectedTasks = [], gitReport = null, conflictRounds = {}, planDurations = {}, externalDone = null, planFail = [], worktree = {}, guardStops = {}, guardStopIn = {}, parkOutcome = null, relinkOutcome = null, testConflicts = {}, execCk = null, etaAnswer = null, sleep = realSleep, external = p => p, planSeq = null, badReady = null, risk = null, gateAnswers = [], taskFailures = {}, testConflictsList = {}, testFix = {}, priorFixes = {}, crossTest = null, fidelity = null, fixtureStatus = null, owns = null, overlaps = null, testVerifies = null, provides = null, missingCommand = null, audit = null, runStart = null, rulings = {}, auditFindings = {}, arbiterEdits = {}, landedDeps = {}, arbiterStepFailures = {}, ledgerFail = false, unlanded = [], unreproduced = null, landRecovered = null, lintSimulate = null }) {
   let rechecksLeftRed = recheckRed
   let planCalls = 0  // plan agent invocations so far: call k consumes planSeq[k-1]
   // RED landings left per task: checkRed tasks are red on their first landing, redLands sets a count.
@@ -569,7 +571,8 @@ export function project({ deps, done = [], durations = {}, failUntil = {}, noCom
       const nodes = [...String(prompt).matchAll(/--test[ =](\S+)/g)].map(m => m[1].replace(/^["']|["']$/g, ''))
       const fixed = n => Object.keys(priorFixes).find(f => priorFixes[f] && n.split('::')[0] === f)
       const alreadyFixed = nodes.filter(fixed).map(node => ({ node, at: 'abc1234', fix: fixed(node) }))
-      return { allowed: nodes.filter(n => !fixed(n)), alreadyFixed }
+      const own = /--branch[ =]\S/.test(String(prompt)) ? nodes.filter(n => unlanded.includes(n.split('::')[0])) : []
+      return { allowed: nodes.filter(n => !fixed(n)), alreadyFixed, unlanded: own }
     }
     if (l.startsWith('testfix prove ')) {
       const file = fileOfArgs(prompt, testFix) ?? Object.keys(testFix)[0]

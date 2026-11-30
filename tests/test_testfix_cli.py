@@ -275,6 +275,30 @@ def test_tc47_one_fix_ledger_persists_across_runs(tmp_path):
     assert second["alreadyFixed"][0].get("at"), second
 
 
+# --------------------------------------------------------------------------- unlanded: a test only the task's branch has
+
+
+def test_check_names_the_tests_only_the_blocked_tasks_branch_has(tmp_path):
+    # A test-fixer works on a branch from INTO, so it cannot fix a test the blocked task wrote and has not landed.
+    # `--into` and `--branch` make the check name those nodes: a new file, and a new test in a file INTO already has.
+    own_file = "tests/test_own_tc.py"
+    added = HEADER + f"def {TEST_NAME}():\n    assert True\n\n\ndef test_tc1_added():\n    assert True\n"
+    root = make_scenario(tmp_path, base={TEST_FILE: passing_test()}, fix={TEST_FILE: calc_import_test()},
+                         task4={own_file: HEADER + "def test_own():\n    assert True\n", TEST_FILE: added})
+    nodes = [f"{own_file}::test_own", NODE, f"{TEST_FILE}::test_tc1_added", "tests/test_nowhere.py::test_x"]
+    args = [a for n in nodes for a in ("--test", n)]
+    code, obj, err = ck_json(root, "testfix", "check", "demo", *args, "--into", "integrate/demo", "--branch", "feat/demo-task-4", "--json")
+    assert code == 0 and obj is not None, (code, obj, err)
+    assert obj["unlanded"] == [f"{own_file}::test_own", f"{TEST_FILE}::test_tc1_added"], obj
+    assert obj["allowed"] == nodes, "the ledger answer is unchanged"
+    # Without a branch there is nothing to compare: no node is named.
+    code, plain, err = ck_json(root, "testfix", "check", "demo", *args, "--json")
+    assert code == 0 and plain["unlanded"] == [], (plain, err)
+    # A branch that does not exist (a task that never started) has no own tests.
+    code, none, err = ck_json(root, "testfix", "check", "demo", *args, "--into", "integrate/demo", "--branch", "feat/demo-task-9", "--json")
+    assert code == 0 and none["unlanded"] == [], (none, err)
+
+
 # --------------------------------------------------------------------------- TC-185
 
 

@@ -235,6 +235,29 @@ await test('tc49_ testFixes[] records a landed fix and one sent to me', async ()
   assert.match(String(sent.proof.reason), /PROOF-FAILED-B/)
 })
 
+// The bench failure (management-track-record, ck 0.11.2): the ruled test lives only on the blocked task's own branch (the
+// task wrote it and has not landed). A test-fixer on a branch from INTO cannot see it, so the ruled change goes back to the
+// task itself, which applies it in its own worktree and re-runs its gate; no test-fixer, no ledger entry, no park.
+await test('tc209_ a ruled repair to a test only the blocked task\'s own branch has goes back to the task, not to a test-fixer', async () => {
+  const { p, trace, result } = await run([C1], { testFix: { [FILE_A]: { verdict: 'cannot-fix' } }, unlanded: [FILE_A] })
+  assert.ok(requests(trace).includes('testfix ledger 1'), 'the ledger was read')
+  assert.match(p.state.prompts['testfix ledger 1'], /--into[ =]integrate\/demo/, 'the check names INTO')
+  assert.match(p.state.prompts['testfix ledger 1'], /--branch[ =]feat\/demo-task-4\b/, 'the check names the blocked task\'s branch')
+  assert.deepEqual(fixers(trace), [], 'no test-fixer on a branch from INTO')
+  assert.deepEqual(proves(trace), [], 'no proof')
+  noLand(trace)
+  const arb = firstReq(trace, /^arbiter task 4/)
+  const again = trace.findIndex((e, i) => e.ev === 'request' && /^task 4 /.test(e.label) && i > arb)
+  assert.ok(again > arb, 'the task runs again after the ruling: ' + requests(trace).join(', '))
+  const prompt = p.state.prompts[trace[again].label]
+  assert.ok(prompt.includes(C1.fix), 'the task is given the ruled change')
+  assert.match(prompt, /your own|your worktree|your branch/i, 'and told to apply it itself')
+  assert.equal(requests(trace).filter(l => /^arbiter task 4/.test(l)).length, 1, 'one ruling')
+  assert.deepEqual(toMe(result), [], JSON.stringify(result.needsInput))
+  assert.deepEqual((result.testFixes || []).filter(r => r.fix), [], 'no test fix record: nothing was fixed on INTO')
+  assert.ok(result.merged.includes('4') && result.merged.includes('5'), JSON.stringify(result.merged))
+})
+
 await test('tc84_ a PROTECTED landing parks the task as needs-input kind protected with the approve command, and nothing lands it', async () => {
   const p = project({ deps: { 4: [], 5: ['4'] }, protectedTasks: ['4'] })
   const { trace, result } = await runWorkflow(SCRIPT, { agent: p.agent, args: { ...baseArgs, agents: AGENTS } })

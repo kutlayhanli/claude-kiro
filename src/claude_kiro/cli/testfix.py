@@ -2,7 +2,7 @@
 
 import json
 import sys
-from typing import Any, Tuple
+from typing import Any, Optional, Tuple
 
 import click
 
@@ -23,25 +23,33 @@ def testfix():
 @testfix.command("check")
 @click.argument("spec")
 @click.option("--test", "nodes", multiple=True, required=True, help="Test node id (repeatable)")
+@click.option("--into", default=None, help="The integration branch (default integrate/SPEC); with --branch")
+@click.option("--branch", default=None, help="The blocked task's branch: name in unlanded the nodes only it has, not INTO")
 @click.option("--json", "as_json", is_flag=True)
-def check_cmd(spec: str, nodes: Tuple[str, ...], as_json: bool):
-    """Which NODES may still get an automatic fix: a node is fixed once, ever."""
+def check_cmd(spec: str, nodes: Tuple[str, ...], into: Optional[str], branch: Optional[str], as_json: bool):
+    """Which NODES may still get an automatic fix: a node is fixed once, ever.
+
+    With --branch, `unlanded` names the nodes the blocked task's branch has and INTO does not: a test-fixer on a branch
+    from INTO cannot repair them, so their ruled change goes back to the task."""
     root = _root()
+    unlanded = tf.unlanded_nodes(root, list(nodes), into or wt.integration_branch(_spec_name(spec)), branch) if branch else []
     try:
         ledger = tf.load_ledger(tf.ledger_path(root, _spec_name(spec)))
     except tf.TestFixError as e:
         # A damaged ledger never grants: every node is reported as already fixed.
         bad = [{"node": n, "at": "", "fix": "unknown"} for n in dict.fromkeys(nodes)]
-        _out({"allowed": [], "alreadyFixed": bad, "error": str(e)})
+        _out({"allowed": [], "alreadyFixed": bad, "unlanded": unlanded, "error": str(e)})
         sys.exit(3)
     result = tf.fix_allowed(list(nodes), ledger)
     if as_json:
-        _out({"allowed": list(result.allowed), "alreadyFixed": [dict(a) for a in result.already]})
+        _out({"allowed": list(result.allowed), "alreadyFixed": [dict(a) for a in result.already], "unlanded": unlanded})
         return
     for node in result.allowed:
         click.echo(f"allowed {node}")
     for a in result.already:
         click.echo(f"already fixed {a['node']} by {a['fix']} at {a['at']}")
+    for node in unlanded:
+        click.echo(f"unlanded {node}")
 
 
 @testfix.command("prove")

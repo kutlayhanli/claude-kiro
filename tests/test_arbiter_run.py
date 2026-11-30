@@ -449,6 +449,33 @@ def test_tc207_a_test_repair_ruling_on_a_guard_stopped_revision_goes_through_the
     assert len(sites) == 1, f"handOffTestRepair has one call site, found {len(sites)}"
 
 
+def test_tc208_a_ruled_repair_to_a_test_only_the_task_branch_has_goes_back_to_the_task(bridge, tmp_path):  # noqa: F811
+    # The bench failure (management-track-record, ck 0.11.2): a task's own new self-test is flagged by the batch review and
+    # again in round 2; the arbiter rules a test repair. The file is on the task's branch only, not on INTO, so a test-fixer
+    # on a branch from INTO cannot apply it (it answered cannot-fix and the task was parked). The ruled change goes back to
+    # the task's own revision, the gate re-runs there, and the task is re-reviewed and lands, unattended.
+    project = arbiter_project(tmp_path)
+    issue = "the test writes a key `opened` the design's model does not define"
+    flagged = {"verdict": "changes", "findings": [{"task": "1", "severity": "blocking", "file": CONFLICT["file"], "issue": issue}]}
+    rule = ruling("test_repair", settles=[f"{CONFLICT['file']}#{issue}"])
+    opts = {"deps": {"1": [], "2": ["1"]}, "reviews": {"1": [flagged, flagged, "approve", "approve"]}, "rulings": {"1": [rule]},
+            "testFix": {CONFLICT["file"]: {"verdict": "cannot-fix"}}, "unlanded": [CONFLICT["file"]]}
+    out = run(bridge, project, opts, agents=roles("haiku", [], REVIEW_ON))
+    ev = out["events"]
+    assert arbiter_calls(ev) == ["arbiter task 1"], ", ".join(ev)
+    assert "testfix ledger 1" in ev, ", ".join(ev)
+    ledger = out["prompts"]["testfix ledger 1"]
+    assert re.search(r"--branch[ =]feat/demo-task-1\b", ledger) and re.search(r"--into[ =]integrate/demo\b", ledger), ledger
+    assert not [e for e in ev if re.match(r"^testfix \d+ \(", e)], "no test-fixer on a branch from INTO: " + ", ".join(ev)
+    after = [e for e in ev[ev.index("arbiter task 1"):] if re.match(r"^task 1 revise", e) and not e.endswith(" end")]
+    assert after, "the task revises after the ruling: " + ", ".join(ev)
+    prompt = out["prompts"][after[0]]
+    assert rule["testRepair"]["change"] in prompt, "the revision carries the ruled change"
+    assert [e for e in attempts(ev) if " retry " in e] == [], "no attempt spent: " + ", ".join(ev)
+    assert needs(out) == [], json.dumps(out["result"].get("needsInput"))
+    assert "1" in out["result"]["merged"] and "2" in out["result"]["merged"], json.dumps(out["result"]["merged"])
+
+
 # --------------------------------------------------------------------------- TC-7, TC-9, TC-11, TC-12 (the principle layers)
 
 PLAN_TEXT = "# Plan: Demo\n\n## Principles\n\n- **small-steps:** ship the change in small steps.\n"
