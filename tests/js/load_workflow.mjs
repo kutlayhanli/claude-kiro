@@ -22,10 +22,16 @@ function hookDump() {
 // like the runtime queue. `trace` records request/start/end per call (performance.now()).
 // `scriptDate` (optional) replaces the script's Date outright, e.g. one whose reads throw like
 // Claude Code's Workflow runtime, which has no wall clock (scripts replay for resume).
-export async function runWorkflow(scriptPath, { agent, args, slots, clock, ck, scriptDate, scriptMath }) {
+// spec-implement refuses a bare launch (no into/targetDir/agents/deps) unless args say handBuilt: true. Test args are
+// hand-built, so they get handBuilt: true unless they set it themselves; `launchAsIs` passes args exactly as given
+// (the bare-launch tests).
+export async function runWorkflow(scriptPath, { agent, args, slots, clock, ck, scriptDate, scriptMath, launchAsIs }) {
   hookDump()
   const nowT = clock ? () => clock.now() : () => performance.now()  // a clock replaces the trace's real time
   const workflow = path.basename(scriptPath).replace(/\.js$/, '')
+  if (!launchAsIs && workflow === 'spec-implement' && args && typeof args === 'object' && !('handBuilt' in args)) {
+    args = { ...args, handBuilt: true }
+  }
   const trace = []
   const capped = Number.isInteger(slots) && slots > 0
   let active = 0

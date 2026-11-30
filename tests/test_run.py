@@ -418,3 +418,29 @@ def test_doctor_unattended_notes_the_sandbox_proxy_start_up_race(tmp_path, fake_
     sandbox_tools(monkeypatch, present=True)
     out = ck(repo(tmp_path), "doctor", "--unattended")
     assert "localhost port 3128" in out.output and "retry" in out.output
+
+
+def test_session_is_told_to_run_the_slash_command_never_the_workflow_skill(tmp_path):
+    """An orchestrator once called the `spec:spec-implement` workflow skill with only spec and root, skipping
+    /spec:implement's setup. The prompt stays the bare slash command (text after it would become its arguments);
+    the instruction travels in the appended system prompt, the same text for every command (TC-45)."""
+    root = repo(tmp_path)
+    for command, slash in (("implement", "/spec:implement demo all"), ("create", "/spec:create demo"),
+                           ("review", "/spec:review demo")):
+        out = ck(root, "run", "demo", "--command", command, "--dry-run", "--json")
+        assert out.exit_code == 0, out.output
+        argv = json.loads(out.output)["argv"]
+        assert argv[2] == slash
+        assert argv.count("--append-system-prompt") == 1
+        system = argv[argv.index("--append-system-prompt") + 1]
+        assert "Follow that command's instructions" in system
+        assert "Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow" in system
+        assert "spec-implement.js" in system
+
+
+def test_text_dry_run_shows_the_system_prompt_quoted(tmp_path):
+    root = repo(tmp_path)
+    out = ck(root, "run", "demo", "--dry-run")
+    assert out.exit_code == 0, out.output
+    line = next(l for l in out.output.splitlines() if l.startswith("env "))
+    assert '--append-system-prompt "`ck run` started this session' in line

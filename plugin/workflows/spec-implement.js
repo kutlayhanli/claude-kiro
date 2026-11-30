@@ -39,6 +39,8 @@ export const meta = {
 //   brief: '/abs/plugin/resources/spec-implement-brief.md',  // the task agents' brief (the plugin passes
 //                                          //   ${CLAUDE_PLUGIN_ROOT}/resources/...); relative paths resolve against root;
 //                                          //   absent: <root>/.claude/workflows/spec-implement-brief.md (vendored projects)
+//   handBuilt: false,                      // into, targetDir, agents and deps are required (a bare launch is refused);
+//                                          //   true accepts their defaults (into 'main', targetDir root, no review, plan agent)
 // }
 //
 // Scheduling is driven by the plan in tasks.md on the target branch, re-read
@@ -79,6 +81,18 @@ const BRIEF = !A.brief
   : String(A.brief).startsWith('/') ? String(A.brief) : `${ROOT}/${String(A.brief).replace(/^\.\//, '')}`
 
 if (!SPEC || !ROOT) throw new Error('spec-implement needs args.spec and args.root')
+// A bare launch (the workflow started directly, e.g. as the `spec:spec-implement` skill with only spec and root) would
+// merge into 'main' with inherited models, no review and a plan agent per slot. /spec:implement builds these args from
+// `ck worktree integration`, `ck plan --json` and `ck agents --json`; refuse without them. Hand-built args that mean
+// the defaults (tests, a deliberate direct launch) say so with handBuilt: true.
+const LAUNCH_ARGS = { into: A.into, targetDir: A.targetDir, agents: A.agents, deps: A.deps }
+const MISSING_LAUNCH = Object.keys(LAUNCH_ARGS).filter(k => LAUNCH_ARGS[k] == null || LAUNCH_ARGS[k] === '')
+if (MISSING_LAUNCH.length && A.handBuilt !== true) {
+  throw new Error(`spec-implement: launch it through /spec:implement ${SPEC} (or \`ck run ${SPEC}\`), not the workflow directly. ` +
+    `Missing args: ${MISSING_LAUNCH.join(', ')}; /spec:implement sets them from \`ck worktree integration\`, \`ck plan --json\` ` +
+    `and \`ck agents --json\`. Without them the run would merge into 'main' with inherited models and no review. ` +
+    `Pass handBuilt: true only if that is what you want.`)
+}
 
 // Scheduling args (from `ck plan --json` and `ck agents --json`). deps: the dependency map, so the script
 // decides readiness itself; without it the run asks a plan agent on every freed slot (hand-built args).

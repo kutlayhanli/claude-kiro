@@ -378,6 +378,18 @@ COMMAND_PROMPTS = {
     "review": "/spec:review {spec}",
 }
 
+# The workflow each command launches. Claude Code also lists a plugin workflow as a skill (`spec:spec-implement`), and an
+# orchestrator once called it directly with only spec and root, skipping the command's setup (integration branch,
+# roles, review, plan). The prompt is the slash command itself (text after it would become its arguments), so the
+# instruction goes in the system prompt, worded the same for every command (only the prompt and model differ, TC-45).
+COMMAND_SYSTEM_PROMPT = (
+    "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions "
+    "step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, "
+    "`ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the "
+    "`spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with "
+    "args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and "
+    "spec-implement refuses such a bare launch.")
+
 
 class RunRefused(Exception):
     def __init__(self, reason: str):
@@ -531,6 +543,7 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
     prompt = " ".join([COMMAND_PROMPTS[command].format(spec=name), *(shlex.quote(a) for a in extra)])
     argv = [
         "claude", "-p", prompt,
+        "--append-system-prompt", COMMAND_SYSTEM_PROMPT,
         "--permission-mode", PERMISSION_MODE,
         "--permission-prompts", "none",
         "--allowedTools", ",".join(list(SESSION_TOOLS) + file_rules(cwd, wt_dir)),
