@@ -1230,6 +1230,35 @@ def test_tc90_a_ruling_whose_edit_did_not_land_records_that_and_why(bridge, tmp_
     assert "1" not in out["result"]["merged"], json.dumps(out["result"])
 
 
+def test_a_spec_edit_the_arbiter_never_committed_is_named_as_such_not_as_a_landing_with_no_json(bridge, tmp_path):  # noqa: F811
+    """Bench 2026-11-30 (management-track-record r1): the arbiter ruled spec_edit, but its commit was denied, so its branch had
+    no commits. The real `ck worktree land demo arbiter1 --json` printed a SKIP entry ("no commits ahead of ..."), which the
+    workflow dropped as "no valid landing entry (ck exited 0 with no JSON: null)", hiding that the edit was never committed.
+    The landing still fails (8.4: recorded not landed, one needs-input entry, no retry as if it had landed), but its why is
+    the entry ck printed, and it says the arbiter committed nothing on its branch."""
+    project = arbiter_project(tmp_path)
+    opts = {**CONFLICT_OPTS, "rulings": {"1": [SPEC_EDIT]}}   # no arbiterEdits: the arbiter commits nothing
+    out = run(bridge, project, opts, agents=roles("haiku", ["opus"]))
+    ev = out["events"]
+    assert arbiter_calls(ev) == ["arbiter task 1"], ", ".join(ev)
+    assert [e for e in ev if e.startswith("arbiter-land") and not e.endswith(" end")], "the landing ran: " + ", ".join(ev)
+    entries = needs(out)
+    assert len(entries) == 1, json.dumps(out["result"].get("needsInput"))
+    decision = entries[0]["decision"]
+    assert "no JSON" not in decision, "ck printed a landing entry; it is not a missing answer: " + decision
+    assert "SKIP" in decision and "no commits ahead" in decision, "the why is the landing entry ck printed: " + decision
+    assert "committed nothing" in decision, "the entry says the arbiter's edit was never committed: " + decision
+    landed = (decisions_entries(project, "target") or decisions_entries(project, "branch"))[0].get("Landed", "")
+    assert landed.startswith("no:") and "SKIP" in landed, "the record says it did not land, and why: " + landed
+    assert "1" not in out["result"]["merged"], json.dumps(out["result"])
+    # The ruling prompt gives the arbiter the commit in the `git -C <worktree>` form its guard allows from the run's root
+    # (tests/test_arbiter_guard.py runs those forms through the real hook): the arbiter's shell does not start in it.
+    prompt = out["prompts"]["arbiter task 1"]
+    wt = str(project.root / ".ck" / "worktrees" / "demo-task-arbiter1")
+    assert f"command git -C {wt} add specs/demo/" in prompt, prompt
+    assert f"command git -C {wt} commit -m '" in prompt, prompt
+
+
 def test_tc94_the_report_lists_only_this_runs_rulings_not_an_earlier_runs(bridge, tmp_path):  # noqa: F811
     project = arbiter_project(tmp_path)
     first = run(bridge, project, one_claim("alpha", [code_ruling("alpha")]), agents=roles("haiku", []))

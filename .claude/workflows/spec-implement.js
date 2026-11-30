@@ -1274,10 +1274,11 @@ function openResultOf(json) {
 }
 
 // `ck worktree land SPEC arbiter<k> --json`'s one landing entry: the object, or null when a required field is missing or
-// has the wrong type. Null is a failed landing (8.4), never a guessed default.
+// has the wrong type. Null is a failed landing (8.4), never a guessed default. SKIP ("no commits ahead of INTO") is a
+// real entry, and a failed landing too: the arbiter's branch holds no commit, so its edit was never committed.
 function landEntryOf(json) {
   const o = json && typeof json === 'object' && !Array.isArray(json) ? json : null
-  if (!o || !['MERGED', 'CONFLICT', 'RED', 'REFUSED', 'ERROR'].includes(o.state)) return null
+  if (!o || !['MERGED', 'CONFLICT', 'RED', 'REFUSED', 'ERROR', 'SKIP'].includes(o.state)) return null
   if (o.state === 'MERGED' && !(isText(o.commit) && o.commit)) return null
   if (o.moved != null && !(Array.isArray(o.moved) && o.moved.every(m => m && typeof m === 'object' && isText(String(m.task)) && isText(m.file) && (m.test == null || isText(m.test))))) return null
   return o
@@ -2570,6 +2571,14 @@ function rulingNote(outs, forReviewer = false) {
 
 const taskRisk = n => (isSafety(n) || String((current && current.risk && current.risk[n]) || '').toLowerCase() === 'safety' ? 'safety' : 'normal')
 
+// 8.1: the arbiter commits its spec edit itself. Its shell starts in the run's root, not in the worktree, and the guard
+// denies `cd`, so the commit names the worktree with `git -C`: one `add` of the lane files and one `commit -m '...'`, each
+// its own command, the only write forms the guard allows (9.4). Without the commit the landing finds no commits (SKIP).
+const arbiterCommitNote = (wt, branch) => `Your worktree for a spec edit: ${wt} (branch ${branch}). Edit only tasks.md, design.md and test-plan.md there. Then commit the edit on that branch with exactly these two commands, each on its own, with no "cd", no "&&" and no other options:
+command git -C ${wt} add specs/${SPEC}/<each file you changed>
+command git -C ${wt} commit -m '<message>'
+The message is plain text in single quotes, with no $, backtick or other substitution. Then check it with "command git -C ${wt} status --short": it must print nothing for the files you changed. A spec_edit whose edit is not committed cannot land. If the guard refuses the add or the commit, do not work around it: still answer, and quote the refusal word for word in "changed".`
+
 const rulingPrompt = (n, claim, open, tier, first) => `You are the arbiter for Task ${n} of spec ${SPEC}. Rule on one claim, by the principles below.
 Stop type: ${claim.trigger}
 Claim key: ${open.key}
@@ -2580,7 +2589,7 @@ ${claim.evidence ? `Evidence: ${claim.evidence}\n` : ''}Principles (project laye
 ${open.principles.map(p => `- ${p.id} (${p.layer}): ${p.text}`).join('\n')}
 Plan layer: ${open.planLayer}.
 ${open.earlier.length ? `Earlier rulings on this task: ${JSON.stringify(open.earlier)}\n` : ''}The spec: specs/${SPEC}/requirements.md, specs/${SPEC}/design.md, specs/${SPEC}/test-plan.md and specs/${SPEC}/tasks.md. Read what the claim needs.
-Your worktree for a spec edit: ${String(open.worktree).startsWith('/') ? open.worktree : `${ROOT}/${open.worktree}`} (branch ${open.branch}). Edit only tasks.md, design.md and test-plan.md there and commit with a plain git commit -m '...'.
+${arbiterCommitNote(String(open.worktree).startsWith('/') ? open.worktree : `${ROOT}/${open.worktree}`, open.branch)}
 ${first ? `You looked at this claim once already and asked for a stronger look. Your reasoning then: ${first.reasoning || ''}\nWhat you established: ${first.established || ''}\nThis is the last look: rule now.\n` : ''}Give exactly one outcome: spec_edit (you changed the spec in your worktree, name what in "changed"), test_repair (a test is wrong: "testRepair" {file, test, change, why}), code (the implementer must change: "code"), or requirements (a requirement must change or is missing: "requirement" {kind add|change|remove, wording, reason}). A reserved scope is mine, not yours: name it in "reservedBy". For a review deadlock, "settles" lists each of the claim's findings your ruling settles, as "<file>#<issue>" copied from the claim (leave it empty for a finding the ruling does not settle). Always give "claim" (copy the Claim key above), "status" (ruled, or needs_stronger_look with "established"), "reasoning" and "principle".`
 
 // A stop the arbiter did not rule on, or ruled on in a way that needs me: one needs-input entry (7.2, 6.10). Parked
@@ -2750,7 +2759,10 @@ async function arbitrate(n, rec, r, claim) {
         log(`Landing arbiter spec edit ${open.number}: restored ${INTO} first (${Array.isArray(r.paths) ? r.paths.length : 0} path(s)${r.mergeInProgress ? ', merge in progress' : ''}, head ${trim(String(r.head || ''), 12)})`)
       }
       if (!item || item.state !== 'MERGED') {
-        const why = `${item ? `${item.state}${item.detail ? `: ${trim(String(item.detail), 200)}` : ''}` : `no valid landing entry (${ckError(landed)})`}`
+        // An answer that is JSON but no landing entry is named as such: "no JSON" would hide what ck printed.
+        const unusable = landed.json && typeof landed.json === 'object' ? `ck exited ${landed.code} with an answer that is no landing entry: ${trim(landed.json, 400)}` : ckError(landed)
+        const skipped = item && item.state === 'SKIP' ? `; the arbiter committed nothing on ${open.branch}, so its edit${changed ? ` (${trim(changed, 200)})` : ''} may still be uncommitted in ${open.worktree}` : ''
+        const why = `${item ? `${item.state}${item.detail ? `: ${trim(String(item.detail), 200)}` : ''}${skipped}` : `no valid landing entry (${unusable})`}`
         // 8.4: recorded as not landed, with why, and the ruling and result go to me; no new ruling.
         const rn = await recordRuling(n, { claim, answer, res, open, tier, landing: { changed, landed: false, why } })
         if (rn.number !== undefined) { runRuling.number = rn.number; out.rulingNo = rn.number }

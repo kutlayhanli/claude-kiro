@@ -820,7 +820,6 @@ def decide_arbiter_bash(command: str, cwd: str) -> GuardDecision:
     if _has_substitution(command):
         return deny(command)
     segments = _scan(command)
-    spec = _in_arbiter_worktree(cwd)
     for seg in segments:
         if seg.paren:
             continue
@@ -833,16 +832,29 @@ def decide_arbiter_bash(command: str, cwd: str) -> GuardDecision:
             return deny(seg.writes[0] if seg.writes else "tee")
         words = _strip_prefix(seg.words)
         offender = words[0] if words else ""
-        if spec is None or not words or words[0] != "git" or len(words) < 2:
+        if not words or words[0] != "git":
             return deny(offender)
-        sub, rest = words[1], words[2:]
+        # The arbiter's shell starts in the run's root, not in its worktree, and `cd` is denied, so the worktree is
+        # named with `git -C <dir>` (every workflow prompt asks for that form). `-C` is the only global option a
+        # write may carry; the directory it names (relative to the cwd, then to the previous -C) must be an arbiter
+        # worktree, as the cwd had to be before.
+        here, i = cwd, 1
+        while i < len(words) and words[i].startswith("-"):
+            if words[i] != "-C" or i + 1 >= len(words):
+                return deny(f"git {words[i]}")
+            here = _abs(here, words[i + 1])
+            i += 2
+        spec = _in_arbiter_worktree(here)
+        if spec is None or i >= len(words):
+            return deny(offender)
+        sub, rest = words[i], words[i + 1 :]
         if sub == "add":
             lane = {f"specs/{spec}/{n}" for n in _LANE_FILES}
             ops = [r for r in rest if r != "--"]
             if not ops:
                 return deny("git add")
             for o in ops:
-                if _rel_to(cwd, o) not in lane:
+                if _rel_to(here, o) not in lane:
                     return deny(o)
         elif sub == "commit":
             if len(rest) != 2 or rest[0] != "-m":
