@@ -1,6 +1,7 @@
 # Upgrading
 
-- **From 0.11.1 to 0.11.2:** see the next section.
+- **From 0.11.2 to 0.11.3:** see the next section.
+- **From 0.11.1 to 0.11.2:** see [0.11.1 → 0.11.2](#0111--0112), then the 0.11.3 notes.
 - **From 0.11.0 to 0.11.1:** see [0.11.0 → 0.11.1](#0110--0111), then the 0.11.2 notes.
 - **From 0.10.4 to 0.11.0:** see [0.10.4 → 0.11.0](#0104--0110), then the 0.11.1 notes.
 - **From 0.10.3 to 0.10.4:** see [0.10.3 → 0.10.4](#0103--0104), then the 0.11.0 notes.
@@ -17,6 +18,26 @@
 - **From 0.3 to 0.4:** see [0.3 → 0.4](#03--04).
 - **From 0.2:** apply the 0.3 notes below as well; the steps are the same.
 - **From 0.1:** skip to [Upgrading to 0.2](#upgrading-to-02), then come back for the 0.3 and 0.4 notes (same commands).
+
+## 0.11.2 → 0.11.3
+
+Two fixes for unattended runs, both found by the 2026-11-30 equity bench (the run parked at Task 1 with nothing merged):
+
+- **The arbiter can commit its spec edits.** ck's guard only let the arbiter run `git add`/`git commit` from inside its
+  worktree, but its shell starts in the run root and may not `cd`, so every commit was denied and a `spec_edit` ruling
+  never landed. The guard now accepts `git -C <arbiter worktree>` (still only in its lane), the arbiter's prompt gives
+  the exact commands, and a landing with nothing to merge (`SKIP`) is reported as "the arbiter committed nothing"
+  instead of "ck exited 0 with no JSON".
+- **A ruled repair to a test only the task's own branch has goes back to that task.** The test-fixer works from the
+  integration branch, so it could not fix a test the task itself added and had not landed yet, and the task was
+  parked. `ck testfix check --into --branch` now lists such tests as `unlanded`, and the task applies the ruling in its
+  own worktree and re-runs its gate.
+
+```bash
+ck update                       # ck itself and the spec plugin (Claude Code)
+```
+
+Then restart Claude Code sessions, and run `ck upgrade` in vendored projects. OpenCode stays on opencode-claude-kiro@0.11.1.
 
 ## 0.11.1 → 0.11.2
 
