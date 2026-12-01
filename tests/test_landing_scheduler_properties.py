@@ -95,6 +95,16 @@ IMPLEMENTER = {"task", "retry", "revise"}  # agents that hold an implementing sl
 # `prepare` always sets) ends from a timer, so a new flush always begins with one of their `end` events.
 INSTANT = {"full gate", "fix", "re-check", "resolve", "final gate", "report"}
 PLAN_MS = {str(k): 1 for k in range(1, 400)}  # plan k takes 1 ms, as a real plan agent takes time
+# 12.11 regression: Task 1 is red on its first landing, so its second landing resolves while the plan Task 3's landing
+# asked for is in flight; Task 1's landing plan request coalesces into the follow-up plan.
+COALESCED_LANDING_PLAN = {
+    "project": {"deps": {"1": [], "2": ["1"], "3": []}, "durations": {"1": 1, "2": 1, "3": 2}, "reviewDurations": {},
+                "mergeDurations": {"1": 1}, "reviews": {}, "checkRed": ["1"], "failUntil": {},
+                "risk": {"1": "safety", "2": "safety", "3": "safety"}},
+    "args": {"mergeBatch": 1, "fullGateEvery": 1, "wave": {"1": 1, "2": 1, "3": 1},
+             "risk": {"1": "safety", "2": "safety", "3": "safety"}, "maxConcurrent": 2},
+    "slots": 1,
+}
 
 
 def is_instant(label: str) -> bool:
@@ -427,38 +437,41 @@ def run_start_pending(trace, i: int) -> bool:
     return not any(e["ev"] == "end" and e["label"] == "run start" for e in trace[: i + 1])
 
 
-def landing_plans(trace, resolutions) -> List[tuple]:
-    """(plan step, resolution index) for each plan a landing asked for itself: the first plan request after a
-    resolution that merged something, in that resolution's own flush (before the next non-instant end). A landing
-    whose plan request coalesced behind a plan in flight asks for none here."""
-    out = []
-    for at, merged in resolutions:
-        if not merged:
-            continue
-        for j in range(at + 1, len(trace)):
-            e = trace[j]
-            if e["ev"] == "end" and not is_instant(e["label"]):
-                break
-            m = PLAN.match(e["label"])
-            if e["ev"] == "request" and m and not m.group(2):
-                out.append((m.group(1), at))
-                break
-    return out
+def landing_plan_of(trace, at: int) -> Optional[str]:
+    """The step of the plan a landing resolved at event `at` asked for: the first plan requested after it (in its own
+    flush, or, when its request coalesced behind a plan in flight, the follow-up requested when that one ends)."""
+    for e in trace[at + 1:]:
+        m = PLAN.match(e["label"])
+        if e["ev"] == "request" and m and not m.group(2):
+            return m.group(1)
+    return None
+
+
+def plan_ended_by(trace, k: str, i: int) -> bool:
+    """Whether plan k's last attempt has ended by event i (a retry is requested in the flush of the first end)."""
+    ends = [j for j, e in enumerate(trace) if e["ev"] == "end" and e["label"] in (f"plan {k}", f"plan {k} retry")]
+    retried = any(e["ev"] == "request" and e["label"] == f"plan {k} retry" for e in trace)
+    return len(ends) == (2 if retried else 1) and ends[-1] <= i
 
 
 def held_for_landing_plan(trace, i: int, nxt: int, resolutions, not_ended: Counter) -> Set[str]:
-    """Tasks merged since the last plan ended, while a landing's own plan is in flight or requested before the next
-    end (12.11, Task 70): a task depending on one of them waits for that plan, which may hold it."""
-    last_plan_end = max((j for j in range(i + 1) if trace[j]["ev"] == "end" and PLAN.match(trace[j]["label"])), default=-1)
-    fresh = set().union(*[ts for at, ts in resolutions if last_plan_end < at <= i]) if resolutions else set()
-    if not fresh:
-        return set()
+    """Tasks merged by a landing whose plan has not ended by event i (12.11, Task 70): a task depending on one of them
+    waits for that plan, which may hold it. The plan must be in flight or requested before the next end; before it is
+    requested (the landing's request coalesced), a plan must be in flight, the one it follows."""
     window = [w["label"] for w in trace[i + 1: nxt] if w["ev"] == "request"]
-    for k, at in landing_plans(trace, resolutions):
+    plan_in_flight = any(c > 0 and PLAN.match(lb) for lb, c in not_ended.items())
+    held: Set[str] = set()
+    for at, merged in resolutions:
+        if not merged or at > i:
+            continue
+        k = landing_plan_of(trace, at)
+        if k is None or plan_ended_by(trace, k, i):
+            continue
         labels = (f"plan {k}", f"plan {k} retry")
-        if at <= i and (any(not_ended[lb] > 0 for lb in labels) or any(lb in window for lb in labels)):
-            return fresh
-    return set()
+        requested = any(not_ended[lb] > 0 for lb in labels) or any(lb in window for lb in labels)
+        if requested or plan_in_flight:
+            held |= merged
+    return held
 
 
 def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) -> None:
@@ -506,8 +519,8 @@ def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) ->
                 f"the run start is requested before the next end: {events(out)}"
             )
             continue
-        # 12.11: a task the landing just made ready waits for the plan that landing asked for (in flight or
-        # requested now); a task ready for another reason keeps starting.
+        # 12.11: a task a landing made ready waits until the plan that landing asked for has ended; a task ready for
+        # another reason keeps starting.
         fresh = held_for_landing_plan(trace, i, nxt, resolutions, not_ended)
         ready = [t for t in ready if not any(d in fresh for d in deps[t])]
         if not ready:
@@ -528,6 +541,7 @@ def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) ->
         "slots": None},
     slots=1,
 )
+@example(sc=COALESCED_LANDING_PLAN, slots=2)
 def test_p11_terminates_with_the_same_merges_and_starts_at_the_first_free_slot(bridge, sc, slots):  # noqa: F811
     """3.2, 3.9: with slots and finish-first on the run terminates (no deadlock), merges the same tasks as with
     finish-first off, and a held task start happens at the first settle that leaves a runtime slot free.
@@ -542,7 +556,23 @@ def test_p11_terminates_with_the_same_merges_and_starts_at_the_first_free_slot(b
     assert_starts_at_first_free_slot(on, sc)
 
 
-# --- P-21 ------------------------------------------------------------------------------------------------------
+def test_a_task_a_coalesced_landing_made_ready_waits_for_that_landings_own_plan(bridge):  # noqa: F811
+    """12.11: Task 1 lands (after a red first landing) while another landing's plan is in flight, so its landing's
+    plan request coalesces into the follow-up plan. Task 2 (depends on 1) is not requested until that follow-up
+    plan, the one Task 1's landing asked for, has ended, and it is requested in the flush of that end."""
+    sc = prepare(COALESCED_LANDING_PLAN, slots=2, drop_relink=True)
+    out = run(bridge, with_finish_first(sc, True))
+    trace = out["trace"]
+    resolved = next(at for at, merged in merge_resolutions(trace, set(sc["project"]["checkRed"])) if "1" in merged)
+    asked = next(e["label"] for e in trace[resolved + 1:] if e["ev"] == "request" and PLAN.match(e["label"]) and not PLAN.match(e["label"]).group(2))
+    asked_end = max(j for j, e in enumerate(trace) if e["ev"] == "end" and e["label"] in (asked, f"{asked} retry"))
+    task2 = next(j for j, e in enumerate(trace) if e["ev"] == "request" and e["label"] == "task 2")
+    assert task2 > asked_end, f"task 2 requested before {asked} (its landing's plan) ended: {events(out)}"
+    nxt = next((j for j in range(asked_end + 1, len(trace)) if trace[j]["ev"] == "end" and not is_instant(trace[j]["label"])), len(trace))
+    assert task2 < nxt, f"task 2 not requested in the flush of {asked}'s end: {events(out)}"
+
+
+# --- P-21------------------------------------------------------------------------------------------------------
 
 BUSY_DETAILS = ["claimed: ck task agent on hostA", "uncommitted changes in .ck/worktrees/demo-task-x", "claimed: pid 4242 on box-2"]
 

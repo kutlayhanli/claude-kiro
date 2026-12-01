@@ -1461,8 +1461,10 @@ const relinkedOk = new Set()   // relinked tasks whose next stale cycle report i
 const scopeSent = new Set()
 const scopeLaunchNeeds = []    // needs-input entries of a launch claim that went to me (the launch is refused)
 let launching = false
-let landingPlanPending = false  // a plan a landing asked for is in flight: a task the landing made ready waits for it (12.11)
-let mergedAtLastPlan = new Set()  // mergedInRun when the last plan was read: a task depending on a later merge waits for the plan
+// 12.11: tasks merged in this run whose landing's plan has not been read yet. A landing's plan is the first plan that
+// starts after its merge (its own request, or the follow-up its request coalesced into); a task depending on one of
+// these waits until that plan ends. A plan already in flight at the merge does not count: it was asked for before.
+const awaitingLandingPlan = new Set()
 const MAX_RESOLVES = 3
 // Cross-test consistency (reviewer.cross_test): one check per wave of test tasks,
 // started when its last test task finishes (or at the end, for a wave that never
@@ -1774,17 +1776,20 @@ function requestPlan(trigger) {
   const ctx = planContext()
   const d = planDecision({ trigger, scriptReadiness: SCRIPT_READINESS, planInFlight: !!planRun, idleArmed, freeSlot: ctx.freeSlot, readyCount: ctx.ready.length, openCount: ctx.open, stopLaunching })
   if (d === 'none') return null
-  if (d === 'coalesce') { queuedTrigger = queuedTrigger || trigger; return planRun }
+  // A landing's request is never lost behind a queued idle trigger: its follow-up must run, since the tasks the landing
+  // made ready wait for it (12.11), and an idle trigger may not be eligible by then.
+  if (d === 'coalesce') { queuedTrigger = trigger === 'landing' ? 'landing' : (queuedTrigger || trigger); return planRun }
   if (trigger === 'idle') {
     idleArmed = false
     idlePlans++
     log(`plan ${refills + 1} (idle): nothing ready, ${ctx.open} task(s) open; re-reading the plan`)
   }
   // Task 70 (12.11): starts wait for the plan a landing asked for, so a verify-scope finding it reads holds its task first.
-  if (trigger === 'landing') landingPlanPending = true
+  // This plan is that plan for every merge not yet read by a plan that started after it.
+  const covers = [...awaitingLandingPlan]
   planRun = (async () => {
     let p = null
-    try { p = await runPlan(trigger) } catch (e) { p = null } finally { planRun = null; landingPlanPending = false; mergedAtLastPlan = new Set(mergedInRun) }
+    try { p = await runPlan(trigger) } catch (e) { p = null } finally { planRun = null; for (const t of covers) awaitingLandingPlan.delete(t) }
     if (!p && trigger !== 'start') { stopLaunching = true; stopReason = stopReason || PLAN_FAILED }
     const q = queuedTrigger
     queuedTrigger = null
@@ -1883,12 +1888,11 @@ function noteWriteSetHold({ task, waitsOn }) {
 function schedule() {
   const ctx = planContext()
   let ready = ctx.ready
-  // Task 70 (12.11): while the plan a landing asked for is in flight, a task that landing made ready (one depending on a
-  // task merged since the last plan was read) waits for it, since its plan may hold the task. A task that was ready
-  // before keeps starting (landing-speed 1.6, 1.8; a finding on a task already started is left to its gate).
-  if (landingPlanPending) {
-    const fresh = [...mergedInRun].filter(t => !mergedAtLastPlan.has(t))
-    if (fresh.length) ready = ready.filter(n => !((view.deps && view.deps[n]) || []).map(String).some(d => fresh.includes(d)))
+  // Task 70 (12.11): until the plan a landing asked for has ended, a task that landing made ready (one depending on a
+  // task it merged) waits for it, since that plan may hold the task. A task that was ready before keeps starting
+  // (landing-speed 1.6, 1.8; a finding on a task already started is left to its gate).
+  if (awaitingLandingPlan.size) {
+    ready = ready.filter(n => !((view.deps && view.deps[n]) || []).map(String).some(d => awaitingLandingPlan.has(d)))
   }
   if (!SCRIPT_READINESS) {
     // Without args.deps only the plan agent's ready list counts, and only once.
@@ -2129,7 +2133,7 @@ async function landBatch(batch) {
     throw e
   }
   for (const [b, t] of outcomes) {
-    if (t.state === 'MERGED') { mergedInRun.add(b.n); view.done.add(b.n) }  // Done for the scheduler at once; the plan below confirms it
+    if (t.state === 'MERGED') { mergedInRun.add(b.n); view.done.add(b.n); awaitingLandingPlan.add(b.n) }  // Done for the scheduler at once; the plan below confirms it
   }
   if (outcomes.length) {
     landingsAwaitingPlan--
