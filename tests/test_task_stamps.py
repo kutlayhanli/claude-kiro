@@ -27,13 +27,13 @@ TASK2_COMMANDS = ["python -m pytest -q tests/test_subtract.py"]
 def counted(monkeypatch):
     """Every command the gate actually runs."""
     ran = []
-    real = gate_mod._run
+    real = gate_mod._run_command
 
-    def run(command, project_dir, timeout, *rest):
+    def run(command, project_dir, timeout, *rest, **kw):
         ran.append(command)
-        return real(command, project_dir, timeout, *rest)
+        return real(command, project_dir, timeout, *rest, **kw)
 
-    monkeypatch.setattr(gate_mod, "_run", run)
+    monkeypatch.setattr(gate_mod, "_run_command", run)
     return ran
 
 
