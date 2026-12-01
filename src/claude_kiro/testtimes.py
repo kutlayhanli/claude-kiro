@@ -1,9 +1,10 @@
 """Per-test durations (issue #23): recorded by `ck gate`, read by `ck tests slowest` and `ck tests shard`.
 
-The file is `<main checkout>/.ck/test-times.tsv`, one `node<TAB>seconds` line per test, sorted by node. A task
-worktree's gate writes to the main checkout's file, so parallel task gates build one record. A merge keeps the
-latest measurement of every test that ran and leaves the others untouched (a test that did not run this time still
-has its last time). Projects that want the times in git can copy the file into the repository.
+The file is `<git-common-dir>/ck/test-times.tsv`, one `node<TAB>seconds` line per test, sorted by node. It lives in
+git's common directory, beside ck's other state, so a gate leaves the working tree clean (TC-74) and every worktree
+of the repository (task worktrees included) builds one shared record. A merge keeps the latest measurement of every
+test that ran and leaves the others untouched (a test that did not run this time still has its last time). Projects
+that want the times in git copy the file into the repository and pass it with `--times` (e.g. in CI).
 """
 
 import json
@@ -12,21 +13,26 @@ import tempfile
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
-TIMES_FILE = Path(".ck") / "test-times.tsv"
+TIMES_FILE = Path("ck") / "test-times.tsv"  # under the git common dir
+FALLBACK_FILE = Path(".ck") / "test-times.tsv"  # outside a git repository
 HEADER = "# ck test times: node<TAB>seconds (setup + call + teardown), latest run per test\n"
 
 
 def times_path(project_dir: Path) -> Path:
-    """The timings file for the repository containing `project_dir` (its main checkout, not a linked worktree)."""
-    try:
-        from .worktrees import main_root
+    """The timings file for the repository containing `project_dir`: `<git-common-dir>/ck/test-times.tsv`.
 
-        root = main_root(Path(project_dir))
-        if not str(root).strip() or not root.is_dir():
-            root = Path(project_dir)
-    except Exception:  # noqa: BLE001 - not a git repository: keep the times beside the project
-        root = Path(project_dir)
-    return root / TIMES_FILE
+    Outside a git repository it is `<project_dir>/.ck/test-times.tsv`."""
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "-C", str(project_dir), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                             capture_output=True, text=True, timeout=30)
+        common = out.stdout.strip() if out.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        common = ""
+    if common and Path(common).is_dir():
+        return Path(common) / TIMES_FILE
+    return Path(project_dir) / FALLBACK_FILE
 
 
 def read_times(path: Path) -> Dict[str, float]:

@@ -21,7 +21,7 @@ def _times_path(times_file: Optional[str]) -> Path:
 
 @tests.command("slowest")
 @click.option("-n", "count", type=click.IntRange(min=1), default=20, show_default=True, help="How many tests to list")
-@click.option("--times", "times_file", default=None, help="Timings file (default: <main checkout>/.ck/test-times.tsv)")
+@click.option("--times", "times_file", default=None, help="Timings file (default: <git-common-dir>/ck/test-times.tsv)")
 @click.option("--json", "as_json", is_flag=True, help="Print {slowest: [{node, seconds}], total_seconds, tests, file}")
 def slowest_cmd(count: int, times_file: Optional[str], as_json: bool):
     """The slowest recorded tests and the total: one long test sets the floor for any shard."""
@@ -46,7 +46,7 @@ def slowest_cmd(count: int, times_file: Optional[str], as_json: bool):
 @click.option("--index", type=int, required=True, help="This shard, 0-based")
 @click.option("--from", "source", default="-", show_default=True,
               help="File of test node IDs, or - for stdin (e.g. `pytest --collect-only -q` output)")
-@click.option("--times", "times_file", default=None, help="Timings file (default: <main checkout>/.ck/test-times.tsv)")
+@click.option("--times", "times_file", default=None, help="Timings file (default: <git-common-dir>/ck/test-times.tsv)")
 @click.option("--json", "as_json", is_flag=True,
               help="Print {nodes, index, of, expected_seconds (every shard), unknown}")
 def shard_cmd(count: int, index: int, source: str, times_file: Optional[str], as_json: bool):

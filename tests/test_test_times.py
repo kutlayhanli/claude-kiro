@@ -14,7 +14,7 @@ from unattended_helpers import ALL_DONE, attr_project, ck_json, ck_text, commit_
 
 
 def times_file(root: Path) -> Path:
-    return root / ".ck" / "test-times.tsv"
+    return root / ".git" / "ck" / "test-times.tsv"
 
 
 def read_times(root: Path) -> dict:
@@ -163,3 +163,24 @@ def test_shard_refuses_an_impossible_split(tmp_path, args):
     code, _, err = ck_text(root, "tests", "shard", *args, input="t.py::a\n")
     assert code == 2
     assert "--of" in err or "--index" in err
+
+
+def test_recording_leaves_the_working_tree_clean(tmp_path):
+    """TC-74's invariant: a gate leaves `git status` empty, so the times live in git's common dir."""
+    root = attr_project(tmp_path, statuses=ALL_DONE, tests={"test_tc1_a": "pass"})
+    ck_json(root, "gate", "demo", "--json")
+    assert times_file(root).is_file()
+    status = subprocess.run(["git", "-C", str(root), "status", "--porcelain"], capture_output=True, text=True)
+    assert status.stdout.strip() == ""
+
+
+def test_slowest_and_shard_read_a_committed_copy_with_times(tmp_path):
+    root = attr_project(tmp_path, statuses=ALL_DONE, tests={})
+    committed = root / "ci-test-times.tsv"
+    committed.write_text("t.py::a\t3\nt.py::b\t1\n")
+    code, obj, err = ck_json(root, "tests", "slowest", "--times", str(committed), "--json")
+    assert code == 0, err
+    assert [r["node"] for r in obj["slowest"]] == ["t.py::a", "t.py::b"]
+    code, out, err = ck_text(root, "tests", "shard", "--of", "2", "--index", "0", "--times", str(committed),
+                             input="t.py::a\nt.py::b\n")
+    assert code == 0 and out.split() == ["t.py::a"], err
