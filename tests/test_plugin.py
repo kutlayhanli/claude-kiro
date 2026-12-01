@@ -158,8 +158,12 @@ def test_vendored_rendering_has_no_plugin_placeholders_and_local_agent_types():
     assert files[".claude/workflows/spec-implement.js"] == (PLUGIN / "workflows/spec-implement.js").read_text()
 
 
-def test_dogfood_copies_in_this_repo_match_the_plugin_source():
-    """This repo's .claude/ is a vendored copy (`ck vendor`). Edit plugin/, then run `uv run ck vendor`."""
+def test_dogfood_copies_in_this_repo_match_the_plugin_source(tmp_path, monkeypatch):
+    """This repo's .claude/ is a vendored copy (`ck vendor`). Edit plugin/, then run `uv run ck vendor`.
+
+    The agent types are compared with the defaults plus this repo's specs/ck.json, never the developer's global
+    preferences (~/.config/claude-kiro), so the result is the same on every machine."""
+    monkeypatch.setenv("CK_CONFIG_HOME", str(tmp_path / "no-global-config"))
     drift = []
     for target, content in pl.vendor_files().items():
         path = REPO / target

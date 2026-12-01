@@ -1,7 +1,9 @@
 """pytest report plugin for `ck gate` (load with `-p ck_pytest_report`).
 
 Appends one JSON line per failed or errored report to `$CK_GATE_REPORT`, and when `CK_GATE_COLLECT` is set one
-line per collected node ID. Lines are `{"kind": "report", ...}` or `{"kind": "collect", "node": ...}`.
+line per collected node ID. At the end of the session it also writes one line per test that ran with its duration
+(setup, call and teardown together), which `ck gate` merges into `.ck/test-times.tsv`. Lines are
+`{"kind": "report", ...}`, `{"kind": "collect", "node": ...}` or `{"kind": "time", "node": ..., "seconds": ...}`.
 
 Nothing is written unless `CK_GATE_REPORT` is set. The plugin reads its variables in `pytest_configure`, then
 removes them and its own `-p ck_pytest_report` token from `os.environ` (and `PYTEST_ADDOPTS`), so a nested pytest
@@ -22,6 +24,7 @@ PLUGIN_NAME = "ck_pytest_report"
 DETAIL_LIMIT = 4000
 
 _state = {"report": None, "collect": False, "root": None, "only": None}
+_TIMES = {}  # node id -> seconds (setup + call + teardown), controller process only
 
 
 def _strip_addopts():
@@ -67,6 +70,7 @@ def pytest_configure(config):
     if not root or os.path.realpath(str(config.rootpath)) != os.path.realpath(root):
         return
     _state.update(report=report, collect=bool(collect), root=str(config.rootpath))
+    _TIMES.clear()
 
 
 def _write(obj):
@@ -171,8 +175,21 @@ def pytest_collectreport(report):
 
 
 def pytest_runtest_logreport(report):
-    if not _state["report"] or not report.failed or report.when not in ("setup", "call", "teardown"):
+    if not _state["report"] or report.when not in ("setup", "call", "teardown"):
+        return
+    duration = getattr(report, "duration", None)
+    if isinstance(duration, (int, float)) and duration >= 0:
+        _TIMES[report.nodeid] = _TIMES.get(report.nodeid, 0.0) + float(duration)
+    if not report.failed:
         return
     exc, message, path, line, detail = _crash(report.longrepr, _RAISED.pop((report.nodeid, report.when), None))
     _write({"kind": "report", "node": report.nodeid, "phase": report.when, "exc_type": exc,
             "crash_path": path, "crash_line": line, "message": message, "detail": detail})
+
+
+def pytest_sessionfinish(session):
+    if not _state["report"] or not _TIMES:
+        return
+    for node, seconds in _TIMES.items():
+        _write({"kind": "time", "node": node, "seconds": round(seconds, 4)})
+    _TIMES.clear()

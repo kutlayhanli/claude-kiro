@@ -34,6 +34,12 @@ After parallel agents complete:
 2. Merge completed branches: `git merge feat/<branch> --no-ff`
 3. Clean up: `git branch -d feat/<branch> && git worktree remove worktrees/<name>`
 
+## Tests and CI
+
+- Record per-test durations from the first run (`ck gate` writes `<git-common-dir>/ck/test-times.tsv`; commit a copy for CI and pass it with `ck tests ... --times`; in CI keep JUnit XML, `go test -json` or `--durations` output as an artifact).
+- Split slow suites by recorded time, not by name: `ck tests slowest` shows the floor, `ck tests shard --of N --index I` deals the slowest tests first to the least-loaded shard.
+- Fix a failing test by rerunning that single test locally until it passes; don't push to have CI rerun it. Once the failures are fixed, run the whole regression on CI again.
+
 ## Conventions
 
 - Commit messages for spec tasks use `task [N]:` prefix

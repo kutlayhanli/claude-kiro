@@ -420,6 +420,47 @@ def merge_resolutions(trace: List[Dict[str, Any]], check_red: Set[str]) -> List[
     return out
 
 
+def run_start_pending(trace, i: int) -> bool:
+    """Whether the run has a `run start` step that has not ended by event i (no task may be requested before it ends)."""
+    if not any(e["label"] == "run start" for e in trace):
+        return False
+    return not any(e["ev"] == "end" and e["label"] == "run start" for e in trace[: i + 1])
+
+
+def landing_plans(trace, resolutions) -> List[tuple]:
+    """(plan step, resolution index) for each plan a landing asked for itself: the first plan request after a
+    resolution that merged something, in that resolution's own flush (before the next non-instant end). A landing
+    whose plan request coalesced behind a plan in flight asks for none here."""
+    out = []
+    for at, merged in resolutions:
+        if not merged:
+            continue
+        for j in range(at + 1, len(trace)):
+            e = trace[j]
+            if e["ev"] == "end" and not is_instant(e["label"]):
+                break
+            m = PLAN.match(e["label"])
+            if e["ev"] == "request" and m and not m.group(2):
+                out.append((m.group(1), at))
+                break
+    return out
+
+
+def held_for_landing_plan(trace, i: int, nxt: int, resolutions, not_ended: Counter) -> Set[str]:
+    """Tasks merged since the last plan ended, while a landing's own plan is in flight or requested before the next
+    end (12.11, Task 70): a task depending on one of them waits for that plan, which may hold it."""
+    last_plan_end = max((j for j in range(i + 1) if trace[j]["ev"] == "end" and PLAN.match(trace[j]["label"])), default=-1)
+    fresh = set().union(*[ts for at, ts in resolutions if last_plan_end < at <= i]) if resolutions else set()
+    if not fresh:
+        return set()
+    window = [w["label"] for w in trace[i + 1: nxt] if w["ev"] == "request"]
+    for k, at in landing_plans(trace, resolutions):
+        labels = (f"plan {k}", f"plan {k} retry")
+        if at <= i and (any(not_ended[lb] > 0 for lb in labels) or any(lb in window for lb in labels)):
+            return fresh
+    return set()
+
+
 def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) -> None:
     """3.2, 3.9: at every `end` e after which a task is ready, an implementing slot is free (maxConcurrent), and the
     agents requested and not ended plus the non-task requests the script makes before the next `end` leave a
@@ -456,6 +497,20 @@ def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) ->
         in_flight = sum(c for c in not_ended.values() if c > 0) + sum(1 for w in window_requests if not first_task(w))
         working = sum(c for lb, c in not_ended.items() if c > 0 and kind(lb) in IMPLEMENTER) + sum(1 for w in window_requests if kind(w) in ("retry", "revise"))
         if working >= max_c or in_flight >= slots:
+            continue
+        # Run start (`ck worktree start`: sweep earlier claims, install the hooks) runs once before the first task
+        # agent, by design. Until it ends the free slot's work is that step: it must be requested or in flight.
+        if run_start_pending(trace, i):
+            assert not_ended["run start"] > 0 or "run start" in window_requests, (
+                f"after end of {label} (event {i}) tasks {ready} are ready and a slot is free, but neither a task nor "
+                f"the run start is requested before the next end: {events(out)}"
+            )
+            continue
+        # 12.11: a task the landing just made ready waits for the plan that landing asked for (in flight or
+        # requested now); a task ready for another reason keeps starting.
+        fresh = held_for_landing_plan(trace, i, nxt, resolutions, not_ended)
+        ready = [t for t in ready if not any(d in fresh for d in deps[t])]
+        if not ready:
             continue
         assert any(first_task(w) for w in window_requests), (
             f"after end of {label} (event {i}) tasks {ready} are ready, {working} implementing (max {max_c}), "

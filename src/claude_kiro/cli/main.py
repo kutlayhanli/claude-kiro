@@ -32,6 +32,7 @@ from .fixtures import fixtures
 from .testfix import testfix
 from .githooks import git_hook
 from .arbiter import arbiter, principles
+from .tests import tests as tests_group
 from .runner import HOOK_SETTINGS, configured_hooks, execute_hook, install_hook_settings
 
 
@@ -1222,6 +1223,7 @@ cli.add_command(progress_group)
 cli.add_command(status_line)
 cli.add_command(principles)
 cli.add_command(arbiter)
+cli.add_command(tests_group)
 
 
 if __name__ == "__main__":

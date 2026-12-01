@@ -41,6 +41,7 @@ from claude_kiro import verified
 from claude_kiro import xdist
 from claude_kiro import fidelity
 from claude_kiro import lint_scope
+from claude_kiro import testtimes
 from claude_kiro.attribution import (
     Attribution,
     AttributionIndex,
@@ -271,6 +272,8 @@ def _run_command(command: str, project_dir: Path, timeout: int, env: Optional[Di
         )
         return CommandRun(Check(name, False, f"timed out after {timeout}s", command=True), [timeout_failure])
     collected = read_collected(report) if report is not None and collect else []
+    if report is not None:  # per-test durations for `ck tests slowest|shard` (#23); never affects the gate
+        testtimes.merge_times(testtimes.times_path(project_dir), testtimes.read_report_times(report))
     if proc.returncode == 0:
         return CommandRun(Check(name, True, command=True), [], collected, 0)
     output = proc.stdout + proc.stderr
