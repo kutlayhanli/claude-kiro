@@ -54,7 +54,9 @@ export async function runWorkflow(scriptPath, { agent, args, slots, clock, ck, s
   }
   const src = fs.readFileSync(scriptPath, 'utf8').replace(/^export const meta/m, 'const meta')
   const logs = []
-  const parallel = thunks => Promise.all(thunks.map(t => t().catch(() => null)))
+  // The Workflow runtime hands parallel() results back serialized (a Map comes back as a plain object), so the stub does too.
+const wire = r => (r === undefined ? r : JSON.parse(JSON.stringify(r)))
+const parallel = thunks => Promise.all(thunks.map(t => t().then(wire).catch(() => null)))
   const pipeline = (items, ...stages) =>
     Promise.all(items.map(async (item, i) => {
       let r

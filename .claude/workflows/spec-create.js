@@ -898,7 +898,8 @@ async function ruleStep(step, subjects, ctx) {
   const stronger = subjects.filter(s => { const o = outcome.get(String(s.id)); return o && o.action === 'unchecked' && o.reason === 'stronger-look' })
   if (stronger.length) await round('risky', stronger)
   const lost = subjects.map(s => String(s.id)).filter(id => { const o = outcome.get(id); return !(o && SETTLED.includes(o.action)) })
-  return { ran, outcome, lost }
+  // Entries, not the Map: the Workflow runtime's parallel() returns plain objects, so a Map loses its methods.
+  return { ran, outcome: [...outcome], lost }
 }
 
 const arb = { ran: [], lost: [], rulings: [], missing: null }
@@ -926,7 +927,7 @@ if (refuted.length || proposedCuts.length) {
     }
     const outs = await parallel(want.map(step => () => ruleStep(step, subjectsOf[step], ctx)))
     want.forEach((step, i) => {
-      const out = outs[i]
+      const out = { ...outs[i], outcome: new Map(outs[i].outcome || []) }
       if (out.ran) arb.ran.push(step)
       if (out.lost.length) arb.lost.push(step)
       for (const o of out.outcome.values()) if (o.ruling != null) arb.rulings.push(o.ruling)
