@@ -1,6 +1,6 @@
 # Plan: Research Track
 
-**Status:** Discussing
+**Status:** Decided
 **Updated:** 2026-12-19
 **Evolves:** none; adds a route next to specs created by /spec:create. Related: issue #21 (plan review loop), not merged in.
 **Source:** https://github.com/kutlayhanli/claude-kiro/issues/27
@@ -29,15 +29,23 @@ source that was actually fetched, a sample was independently re-checked, anythin
 
 **In:**
 - `/spec:research <spec>`: writes `research-tasks.md` from PLAN.md, shows it to me, then runs the workflow.
+  *Without it:* there is no route; research specs keep skipping or faking the gate.
 - `spec-research.js` workflow: one researcher per task, started when its dependencies are answered, in parallel;
-  a verifier agent per task; a synthesis step that writes `RESEARCH.md`.
-- Evidence gate (`ck gate --research`) with deterministic checks of the finding files and verifier verdicts.
-- `researcher` and `verifier` agents.
-- `/spec:plan` learns a `## Research` section (questions, scope, depth, budget, decision each feeds) and routes
-  to `/spec:research`; it reads `RESEARCH.md` when resuming.
-- ck reporting: research runs show in `ck progress`, `ck eta`, `ck stats`, `ck cost` instead of being dropped.
+  a verifier per task re-checking every claim; a synthesis step that writes `RESEARCH.md`.
+  *Without it:* questions run one at a time by hand, with no dependency order.
+- Evidence gate (`ck gate --research`) plus the WebFetch hook ledger and caps (D3, D4, D7).
+  *Without it:* misread lines and pages that failed to load go in as confirmed (both happened in the cockpit run).
+- `researcher` and `verifier` agents (configurable roles).
+  *Without it:* no web-tool-scoped roles, and the verifier could swap in a different source.
+- `/spec:plan` learns a `## Research` section (questions, scope, depth, caps, decision each feeds) and Status
+  `Research planned`, routes to `/spec:research`, and reads `RESEARCH.md` when resuming.
+  *Without it:* nothing decides the questions, caps, or which decision each question feeds.
+- ck reporting: research runs show in `ck progress`, `ck eta`, `ck stats`, `ck cost`.
+  *Without it:* research runs are silently dropped from stats, ETA and cost.
 - Fail closed on unknown tracks: `**Track:** research` (or any unknown value) in tasks.md is an error, not impl.
+  *Without it:* a research task in tasks.md runs the full test suite and its Verify lines as code.
 - Docs: README, output style, without-workflow guide, plugin description, docs site command list.
+  *Without it:* the route is not discoverable.
 
 **Out:**
 - Unattended `ck run` research runs (it denies WebFetch and sandboxes the network); in-session only for now.
@@ -90,7 +98,8 @@ sources). The gate cross-checks the agent ledger against the hook ledger.
 **Why:** the cockpit run had two pages that silently failed to load; a self-reported ledger alone can repeat
 that mistake.
 **Rejected:** agent ledger only - self-reported; verifier only - nothing deterministic in ck.
-**Depends on:** Open Question "hooks see Workflow subagent WebFetch calls" (probe via `/spec:explore`).
+**Confirmed:** EXPLORE.md Q1 - hooks fire for WebFetch in Agent subagents and Workflow agents
+(`agent_type: workflow-subagent`) with URL and HTTP code; the payload has no task or label (see Delegated).
 **Decided by:** user (2026-12-19)
 
 ### D4: What the gate checks, and where
@@ -126,7 +135,7 @@ starting each task and stops launching new ones at the spend cap; tasks already 
 **Why:** all-claims verification (D5) makes cost scale with finding size; soft caps in prompts are not enforced.
 **Rejected:** soft caps in prompts with gate check - not enforced during the run; spend cap only - one task can
 eat the whole budget.
-**Depends on:** the same hook Open Question as D3.
+**Confirmed:** EXPLORE.md Q1 - PreToolUse exit 2 blocks a WebFetch inside a subagent.
 **Decided by:** user (2026-12-19)
 
 ### D8: Output and routing
@@ -162,17 +171,22 @@ accepts it.
 **Decided by:** user (2026-12-19)
 
 ## Delegated to Spec
-(none yet)
+- **Attributing a hook event to a research task.** The hook payload carries `agent_id` but no workflow label
+  (EXPLORE.md Q1). The spec picks the mechanism (e.g. a task tag the researcher puts in every WebFetch prompt,
+  or mapping `agent_id` to a task after the fact). Constraint, from the evidence-over-cost tie-breaker: a fetch
+  that cannot be attributed counts against the run cap and cannot serve as proof for any task's claim.
+- Exact file formats (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON) and gate check names.
+- Default cap values.
 
 ## Risks
-- WebFetch returns a model-processed page, not raw text, so verbatim quote matching is fuzzy -> verifier judges
-  "quote present / supports claim"; exact-match only where raw text is available. Needs a decision or a probe.
+- WebFetch returns a model-processed answer, not raw text (confirmed, EXPLORE.md Q1), so verbatim quote matching
+  is a judgment -> the verifier judges "quote present / supports claim"; the hook ledger proves fetch and status
+  only. Accepted.
 - WebFetch may prompt per domain in a long run -> document the allow rule; consider `ck init` support.
 - Research runs silently dropped from stats today (allowlist) -> covered by D9.
 
 ## Open Questions
-- [ ] Do PostToolUse hooks fire for WebFetch calls made by Workflow subagents, with the URL and fetch status?
-      (D3 depends on it; probe with `/spec:explore research-track`.)
+None.
 
 ## Research Notes
 ### Codebase
