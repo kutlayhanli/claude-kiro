@@ -99,10 +99,12 @@ faking the code gate.
 - 2.8 WHEN I name a single research task to re-run, THE SYSTEM SHALL re-run and re-gate that task alone, replacing
   only its finding, and SHALL re-run synthesis.
 - 2.9 WHEN the Workflow tool is not available in the session, THE SYSTEM SHALL follow the documented no-Workflow
-  path for research (the same steps run in the main session) and record the run with `ck stats begin --kind
-  research`.
+  path for research and record the run with `ck stats begin --kind research`. The main session drives the same
+  steps; the researcher and the verifier run as Agent-tool subagents that read their tickets (so 4.3, 4.8 and 6.3
+  hold there too), and the main session makes no research fetch itself. 7.4 and 7.6 apply on this path unchanged.
 - 2.10 WHEN the run finishes, THE SYSTEM SHALL summarize answered, unverified-heavy, failed and unstarted tasks and
-  ask me whether to go back to `/spec:plan` or on to `/spec:create`.
+  ask me whether to go back to `/spec:plan` or on to `/spec:create`. An answered task is unverified-heavy when at
+  least half of its claims are marked `unverified`.
 
 ### Story 3: Run research tasks in dependency order, in parallel
 
@@ -182,7 +184,7 @@ decision, not just that an agent said so.
   not fetched, THE SYSTEM SHALL fail the task's gate.
 - 5.4 WHEN a claim not marked `unverified` cites a URL with no successful fetch in the hook ledger attributed to
   that task, THE SYSTEM SHALL fail the task's gate, whatever the agent ledger says.
-- 5.5 WHEN a claim has no verifier verdict, THE SYSTEM SHALL fail the task's gate.
+- 5.5 WHEN a claim not marked `unverified` has no verifier verdict, THE SYSTEM SHALL fail the task's gate.
 - 5.6 WHEN a claim not marked `unverified` has a verifier verdict of refuted or unreachable, THE SYSTEM SHALL fail
   the task's gate.
 - 5.7 WHEN a claim is marked `unverified`, THE SYSTEM SHALL pass it through the source and verdict checks and count
@@ -200,6 +202,11 @@ decision, not just that an agent said so.
 - 5.13 WHEN `ck gate` runs without `--research`, THE SYSTEM SHALL behave exactly as before this feature.
 - 5.14 WHEN the workflow decides a research task is answered, THE SYSTEM SHALL require `ck gate --research` to pass
   for that task; the verifier's verdicts are read by the gate, not trusted in place of it.
+- 5.15 WHEN a verdict records a source or URL that its claim does not cite, THE SYSTEM SHALL NOT count it as a
+  verifier verdict for that claim (4.3), so a claim with no other verdict fails under 5.5.
+- 5.16 WHEN the hook ledger holds a success record with no earlier record, in the same ledger, of the same agent being
+  bound to the task and of that same call being allowed, THE SYSTEM SHALL treat the fetch as not attributed to the
+  task (5.4, 6.4), so a ledger line the hook did not produce as part of a real call proves nothing.
 
 ### Story 6: Fetch ledger and attribution
 
@@ -227,6 +234,8 @@ the research task it belongs to **So that** "actually fetched" does not rest on 
   a ledger record (so it cannot serve as proof) and SHALL report the write failure where the run summary shows it.
 - 6.8 WHEN two research runs for different specs are active at once, THE SYSTEM SHALL keep their hook ledgers
   separate.
+- 6.9 WHEN a research run is active, THE SYSTEM SHALL deny any agent's file edit or write (the main session included)
+  to that run's hook ledger, active-run marker and tickets, so the hook stays the ledger's only writer.
 
 ### Story 7: Budget guards
 
@@ -290,7 +299,7 @@ D9).
 - 9.3 WHEN `ck eta` estimates a research run, THE SYSTEM SHALL use history from research runs only, and SHALL give no
   estimate (rather than an implement or create estimate) when no research history exists.
 - 9.4 WHEN run analytics collect a finished workflow run named `spec-research`, THE SYSTEM SHALL keep it with kind
-  `research` instead of dropping it, and attribute its agents to researcher, verifier and synthesis roles by their
+  `research` (record workflow name `spec-research`, as implement runs are stored as `spec-implement`) instead of dropping it, and attribute its agents to researcher, verifier and synthesis roles by their
   labels.
 - 9.5 WHEN `ck stats begin --kind research` is run, THE SYSTEM SHALL accept it and start a research record for the
   no-Workflow path.
@@ -347,8 +356,9 @@ that** I can find and use it.
 - **NFR-2 Determinism:** `ck gate --research` and `ck plan --research` give byte-identical JSON for the same inputs
   on repeated runs; the research workflow script uses no wall clock or random source (the workflow test loader's
   throwing globals pass).
-- **NFR-3 Hook overhead:** the fetch-ledger hook adds under 200 ms per web fetch or search call on the developer
-  machine, measured over 20 calls; with no active research run it exits without writing.
+- **NFR-3 Hook overhead:** the median time the fetch-ledger hook adds per web fetch or search call, over 20 calls and
+  relative to `ck --version` startup, is under 200 ms on the developer machine; with no active research run it exits
+  without writing.
 - **NFR-4 No regression:** the existing test suite (`uv run pytest -q -n auto -m "not serial"` and `uv run pytest -q
   -m serial`) passes, and `ck gate`, `ck plan`, `ck progress`, `ck eta`, `ck stats` outputs for implement and create
   runs are unchanged.
@@ -396,6 +406,9 @@ that** I can find and use it.
 - Web search calls are observable to the same PreToolUse hook as web fetch, so per-task caps can count searches too;
   EXPLORE.md Q1 confirmed this for web fetch only. If searches are not observable, design must say how the
   "searches plus fetches" cap is enforced.
+- PreToolUse also fires for Read and WebSearch inside Workflow agents (`workflow-subagent`) and Agent-tool subagents,
+  with the same `agent_id` as that agent's WebFetch calls. EXPLORE.md Q1 recorded WebFetch only, so this is probed
+  before the hook is built; every per-task guarantee (4.3, 4.9, 5.4, 6.3, 7.1) depends on it.
 - A "successful fetch" is an HTTP 2xx status recorded by the hook; redirects followed by the tool count by their
   final status.
 - `ck cost --run` can price a research run's agents mid-run from transcripts, as it does for other workflow runs.
