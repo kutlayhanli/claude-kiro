@@ -203,10 +203,14 @@ decision, not just that an agent said so.
 - 5.14 WHEN the workflow decides a research task is answered, THE SYSTEM SHALL require `ck gate --research` to pass
   for that task; the verifier's verdicts are read by the gate, not trusted in place of it.
 - 5.15 WHEN a verdict records a source or URL that its claim does not cite, THE SYSTEM SHALL NOT count it as a
-  verifier verdict for that claim (4.3), so a claim with no other verdict fails under 5.5.
+  verifier verdict for that claim (4.3), whatever it says: it neither proves the claim nor refutes it, so a claim with
+  no other verdict fails under 5.5 and a mismatched refuted verdict does not fail it under 5.6.
 - 5.16 WHEN the hook ledger holds a success record with no earlier record, in the same ledger, of the same agent being
   bound to the task and of that same call being allowed, THE SYSTEM SHALL treat the fetch as not attributed to the
   task (5.4, 6.4), so a ledger line the hook did not produce as part of a real call proves nothing.
+- 5.17 WHEN a claim not marked `unverified` has a supported verdict but the hook ledger holds no successful fetch of the
+  verdict's URL by an agent bound to that task as its verifier only, THE SYSTEM SHALL NOT count the verdict, so the
+  claim fails under 5.5; a fetch by the researcher is not enough.
 
 ### Story 6: Fetch ledger and attribution
 
@@ -258,7 +262,7 @@ size (PLAN.md D5 cost note, D7).
   verification and gate), SHALL run synthesis over what is answered, and SHALL report the run as stopped at the
   spend cap, listing the tasks never started.
 - 7.6 WHEN the spend so far cannot be determined before a task starts, THE SYSTEM SHALL NOT start that task and SHALL
-  report why (fail closed).
+  report why (fail closed). Tasks that do not depend on it SHALL still get their own check when they become ready.
 - 7.7 WHEN a cap stops a researcher before its finding is complete, THE SYSTEM SHALL keep any claims it could not
   verify as `unverified` or fail the task, and SHALL NOT report them as confirmed to save budget.
 - 7.8 WHEN `research-tasks.md` gives a task no explicit cap, THE SYSTEM SHALL apply the documented default caps.
@@ -282,6 +286,9 @@ study (PLAN.md D8).
   reason, and SHALL NOT use content from a failed task's finding as confirmed.
 - 8.4 WHEN synthesis states a claim in `RESEARCH.md`, THE SYSTEM SHALL cite the finding and source it came from.
 - 8.5 WHEN a single task is re-run and re-gated, THE SYSTEM SHALL regenerate `RESEARCH.md` from the current findings.
+- 8.6 WHEN `RESEARCH.md` fails its synthesis checks, THE SYSTEM SHALL rename it to `RESEARCH.rejected.md`, so no failed
+  file is left as `RESEARCH.md`, and SHALL report the failed checks and the new name. `/spec:plan` SHALL NOT cite a
+  rejected file.
 
 ### Story 9: Research runs in ck reporting
 
@@ -321,10 +328,11 @@ fail-closed item; D1).
 **Acceptance Criteria:**
 - 10.1 WHEN `tasks.md` contains a task whose Track is a known test track or impl track, THE SYSTEM SHALL parse it as
   before this feature.
-- 10.2 WHEN `tasks.md` contains a task whose Track value is `research` or any other unknown value, THE SYSTEM SHALL
+- 10.2 WHEN `tasks.md` contains a task whose Track value is `research`, `implementation` or any other unknown value, THE SYSTEM SHALL
   report a parse error naming the task and the track, instead of treating it as impl.
 - 10.3 WHEN `ck plan`, `ck gate` or the implement workflow meet such a task, THE SYSTEM SHALL fail with that error and
-  start no task, run no gate and change no task status.
+  start no task, run no gate and change no task status. WHEN the implement workflow meets it mid-run, this SHALL also
+  hold for tasks already running: their work stays on their branches, not landed.
 - 10.4 WHEN a task in `tasks.md` has no Track line, THE SYSTEM SHALL handle it as before this feature.
 - 10.5 WHEN an existing spec in this repository is parsed after the change, THE SYSTEM SHALL parse it without a new
   error (no existing spec uses an unknown track).

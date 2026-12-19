@@ -36,7 +36,7 @@ These apply to every test task below.
     still printed on cycles/unknown deps/problems, exit 2 when `research-tasks.md` is missing. "Answered" is derived
     from the gate (a passing finding), never from the Status field, so the factory's `answer(project, task)` writes a
     gate-passing finding plus its hook-ledger proof.
-  - `ck gate --research <spec> [R<n> ...] [--task R<n>] [--synthesis] [--json]`: check names `R<n> finding-present`,
+  - `ck gate --research <spec> [R<n> ...] [--task R<n>] [--synthesis [--reject]] [--json]`: check names `R<n> finding-present`,
     `inputs-readable`, `claims-sourced`, `sources-in-agent-ledger`, `sources-fetched`, `claims-have-verdict`,
     `verdicts-support`, `informs-decision`; synthesis checks `synthesis-cites`, `synthesis-no-upgrade`,
     `synthesis-unknowns-listed`; `durationS` is `0.0`, so repeated output is compared byte for byte.
@@ -44,7 +44,7 @@ These apply to every test task below.
     `verify R<n>`, `gate R<n>`, `synthesis`, `gate synthesis`, `progress <event>`; the deps/answered come from the
     `plan research` thin call, not from args; result `{outcome: 'completed'|'stopped-spend-cap'|'refused', answered,
     failed: [{task, reason}], notStarted: [{task, reason}], unverifiedHeavy, ledgerErrors: [str], synthesis:
-    {written, gateOk, failures}}`; spend is read from `priced_usd`, the only spend field `ck cost --json` prints (there
+    {written, gateOk, failures, rejectedTo}}`; spend is read from `priced_usd`, the only spend field `ck cost --json` prints (there
     is no `usd`); decisions block between `// --- decisions (pure; loaded by tests) ---` and
     `// --- end decisions ---` (design.md D2) exposing `readyTasks`, `chainLengths`, `readyResearch`, `readSpend`,
     `mayLaunch`, `taskOutcome`, `synthesisInputs`, `runSummary`.
@@ -86,7 +86,8 @@ EXPLORE.md Q1 with `agent_type: "workflow-subagent"`, `tool_input.url|query|prom
 bytes, url, result, durationMs}`, `tool_use_id`, through `ck --hook research-ledger`); `hook_inproc(...)` doing the
 same through `claude_kiro.cli.runner.execute_hook` for fast property runs; `is_blocked(result)`;
 `gate(project, *tasks, synthesis=False) -> (exit_code, dict|None)`; `plan(project) -> (exit_code, dict|None)`;
-`answer(project, task, *, claims=1)` = begin run if needed + real hook fetches attributed to `task` + a passing
+`answer(project, task, *, claims=1)` = begin run if needed + real hook fetches attributed to `task`, by a researcher and
+then by a separate verifier agent id (5.17), + a passing
 finding; `write_transcript(home, *, session, agent_id, wf=None, usage)` (a transcript with usage lines in a `FakeClaudeHome`, at
 `projects/<p>/<session>/subagents/workflows/<wf>/agent-<id>.jsonl`, or `.../subagents/agent-<id>.jsonl` without `wf`);
 `write_research_doc(project, *, findings, ...)` (a well-formed RESEARCH.md in design's format); `hook` and `answer` send
@@ -181,8 +182,8 @@ asked; it must not load `spec-research.js` (so it passes before the workflow exi
 **Description:** Property P-22 (host TC-77). For any Track value, `parse_tasks_text` + `validate_tracks` succeeds iff
 the value is known or the line is absent, else raises `TrackError` naming the task and value; `classify_track`
 agrees. Known: `test`, `Test`, `TEST`, ` test `, `test-only`, `test (property)`, `impl`, `Impl`, `impl `. Unknown:
-`research`, `Research`, `docs`, `imp`, `i mpl`, `impl/test`, `spike`, `` `impl` ``. Leave out of the domain the empty
-value and `implementation` (design lists both as known impl; the test plan lists `implementation` as unknown).
+`research`, `Research`, `docs`, `implementation`, `imp`, `i mpl`, `impl/test`, `spike`, `` `impl` ``. Leave the empty
+value out of the domain (design lists it as known impl).
 Pure settings, 200 examples, on the parser seam only: the `ck plan` path for an unknown track is TC-77 in Task 32, so
 this property runs as soon as the parser seam lands. Module map
 `PROPERTIES = {"P-22": "test_tc77_p22_track_known_iff_listed"}`.
@@ -207,7 +208,7 @@ this property runs as soon as the parser seam lands. Module map
 **Status:** Not Started
 **Track:** impl
 **Requirements:** 10.1, 10.2, 10.4, 10.5
-**Description:** In `src/claude_kiro/hooks/_shared/spec_parser.py` add the pure seam `classify_track(raw: Optional[str]) -> Literal["test","impl","unknown"]`. A value that starts with `test` is `"test"`. `impl`, `implementation`, an empty value or no Track line is `"impl"`. Anything else, including `research`, is `"unknown"`. Add `track_error: Optional[str] = None` to `SpecTask`. In `parse_tasks_text` (the Track handling around lines 317-319), stop turning every non-test track into impl: store `track = classify_track(raw)`, and when the result is `"unknown"` set `track_error` to the raw value. Add `class TrackError(ValueError)` with `problems: List[Tuple[str, str]]` (task id, raw track) and the message `Task <n> has unknown Track '<value>' (known: test, impl)`, one line per offending task. Add `validate_tracks(tasks: Sequence[SpecTask]) -> None`, which raises `TrackError` naming every offending task. Do not raise from `parse_tasks_text`: hooks that call `parse_tasks` must keep working, and an `"unknown"` task owns no test files, so the guard treats it as untrusted. Then check that every `specs/*/tasks.md` in this repository still parses with no unknown track (10.5). If the test plan's harness name `UnknownTrackError` is kept, make it an alias of `TrackError`.
+**Description:** In `src/claude_kiro/hooks/_shared/spec_parser.py` add the pure seam `classify_track(raw: Optional[str]) -> Literal["test","impl","unknown"]`. A value that starts with `test` is `"test"`. `impl` (any case, surrounding whitespace ignored), an empty value or no Track line is `"impl"`. Anything else, including `research` and `implementation`, is `"unknown"`. Add `track_error: Optional[str] = None` to `SpecTask`. In `parse_tasks_text` (the Track handling around lines 317-319), stop turning every non-test track into impl: store `track = classify_track(raw)`, and when the result is `"unknown"` set `track_error` to the raw value. Add `class TrackError(ValueError)` with `problems: List[Tuple[str, str]]` (task id, raw track) and the message `Task <n> has unknown Track '<value>' (known: test, impl)`, one line per offending task. Add `validate_tracks(tasks: Sequence[SpecTask]) -> None`, which raises `TrackError` naming every offending task. Do not raise from `parse_tasks_text`: hooks that call `parse_tasks` must keep working, and an `"unknown"` task owns no test files, so the guard treats it as untrusted. Then check that every `specs/*/tasks.md` in this repository still parses with no unknown track (10.5). If the test plan's harness name `UnknownTrackError` is kept, make it an alias of `TrackError`.
 Harness Contract: owns `spec_parser.classify_track`, `validate_tracks`, `TrackError` (the test plan's `UnknownTrackError`).
 **Files:**
 - `src/claude_kiro/hooks/_shared/spec_parser.py` - add `classify_track`, `TrackError`, `validate_tracks` and `SpecTask.track_error`, and stop defaulting unknown tracks to impl
@@ -215,7 +216,7 @@ Harness Contract: owns `spec_parser.classify_track`, `validate_tracks`, `TrackEr
 **Verified by:** Task 3
 
 **Acceptance:**
-- [ ] `classify_track("test")`, `classify_track("test-integration")` -> `"test"`; `classify_track("impl")`, `classify_track(None)`, `classify_track("")` -> `"impl"`; `classify_track("research")`, `classify_track("docs")` -> `"unknown"`
+- [ ] `classify_track("test")`, `classify_track("test-integration")` -> `"test"`; `classify_track("impl")`, `classify_track(None)`, `classify_track("")` -> `"impl"`; `classify_track("research")`, `classify_track("implementation")`, `classify_track("docs")` -> `"unknown"`
 - [ ] `validate_tracks` raises `TrackError` whose message names each task with an unknown track and its value, and returns None when every track is known
 - [ ] A task with no Track line parses exactly as before
 - [ ] Every existing `specs/*/tasks.md` in the repo passes `validate_tracks` (checked through `ck plan` by TC-80 at Task 35)
@@ -331,7 +332,7 @@ Pure seams (no I/O):
 - `attribute_agent`: exactly one bound task -> attributed. No ticket read, binds to two different tasks, or no agent id -> unattributed with the reason.
 - `decide_bind`: whether a Read path is one of this run's tickets.
 - `decide_call`: deny at the task cap (`count < cap` before the call, so calls at or under the cap pass). Deny at the run call cap, counting attributed plus unattributed calls. The verifier may not WebSearch and may WebFetch only a URL whose normalized form is in its task's cited URLs. Deny texts come from design.md Error Handling 7.1 and 7.2.
-- `proven_urls(events, task)`: the normalized URLs of `result` events that count as proof for the task, per design.md Rule details "Fetched": success code, the task itself, an earlier `bind` of that agent to the task, and between them a `call` with the same `toolUseId`, `agentId`, `task` and URL (5.16).
+- `proven_urls(events, task)`: the normalized URLs of `result` events that count as proof for the task, per design.md Rule details "Fetched": success code, the task itself, an earlier `bind` of that agent to the task, and between them a `call` with the same `toolUseId`, `agentId`, `task` and URL (5.16). An optional `role="verifier"` keeps only fetches by agents bound to the task as verifier and never as researcher (5.17).
 - `decide_write(attribution, target, run)`: for every caller, deny a target in the run's ledger directory or under `.ck/research/` of its checkout (6.9). Beyond that, a bound researcher may Write only `research/R<n>.md` of its own task, a bound verifier may only Edit that file, and unbound callers are allowed.
 - `marker_is_live`.
 - `counts_from_events`: allowed `call` events per task, plus the total.
@@ -370,12 +371,14 @@ The I/O helpers' criteria (activation refusal, separate markers, TTL, concurrent
 ### Task 9: Property-test the evidence gate seam
 **Status:** Not Started
 **Track:** test
-**Requirements:** 4.3, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.10, 5.15, 5.16, 6.2, 6.4, NFR-1
+**Requirements:** 4.3, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.10, 5.15, 5.16, 5.17, 6.2, 6.4, NFR-1
 **Description:** Properties P-11 (host TC-39), P-12 (host TC-49), P-13 (host TC-30), P-14 (host TC-29), P-15 (host
 TC-41), P-17 (host TC-24). P-11: for generated findings (0-12 claims, each field independently present/absent/wrong)
 and hook event lists, `evaluate_task(...).ok` iff every non-unverified claim has a source, that source
 `fetch == "fetched"`, a 2xx `result` event for the same URL attributed to this task and backed by a `bind` and a
-`call` (5.16), a verdict on one of its own sources and that source's URL (4.3, 5.15), and every verdict `supported`,
+`call` (5.16), a verdict on one of its own sources and that source's URL (4.3, 5.15), a proven fetch of that URL by the
+task's verifier (5.17; roles: researcher only, verifier only, both agents, one agent bound as both), and every matching
+verdict `supported`, while mismatched verdicts of any form change nothing (5.15),
 plus valid informs; URL surface forms exact, trailing slash, http vs https, host case, added query, fragment, another
 claim's URL, with expected equality from TC-101's hand-written table (the same pairs as `URL_PAIRS` in
 `tests/test_research_hook_properties.py`), never from `normalize_url`; ledger records full bind-call-result, no bind, no
@@ -414,10 +417,10 @@ live in Task 34. Module-level `PROPERTIES` map naming one test per P-id.
 ### Task 10: Implement the evidence gate module
 **Status:** Not Started
 **Track:** impl
-**Requirements:** 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.12, 5.15, 5.16, 8.2, 8.3, 8.4, NFR-1, NFR-2
+**Requirements:** 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.12, 5.15, 5.16, 5.17, 8.2, 8.3, 8.4, 8.6, NFR-1, NFR-2
 **Description:** Create `src/claude_kiro/research_gate.py`.
 - `parse_finding(text) -> Finding` parses the `research/R<n>.md` format in design.md: the header with `**Informs:**` and `**Task:**`, and the fenced JSON blocks `ck-research-claims/1`, `ck-research-sources/1` and `ck-research-verdicts/1`, using the `Claim`, `Source`, `Verdict` and `Finding` dataclasses. A malformed block raises `FindingError(block=...)`.
-- `evaluate_task(task, finding_text, hook_events, hook_error, decision_ids) -> TaskEvaluation` emits the named checks in a fixed order: `finding-present`, `inputs-readable`, `claims-sourced`, `sources-in-agent-ledger`, `sources-fetched`, `claims-have-verdict`, `verdicts-support`, `informs-decision`, each prefixed by the task id. When `finding-present` or `inputs-readable` fails, the later checks are emitted as failed with "not checked: <reason>". Apply the rule details from design.md exactly. `unverified` claims skip the source and verdict checks and are counted. `sources-fetched` accepts only URLs in `research_ledger.proven_urls(events, task)`, evaluated per ledger file. `claims-have-verdict` counts only a verdict whose `source` is one of the claim's sources and whose URL is that source's (5.15); `verdicts-support` still looks at every verdict carrying the claim id (5.6).
+- `evaluate_task(task, finding_text, hook_events, hook_error, decision_ids) -> TaskEvaluation` emits the named checks in a fixed order: `finding-present`, `inputs-readable`, `claims-sourced`, `sources-in-agent-ledger`, `sources-fetched`, `claims-have-verdict`, `verdicts-support`, `informs-decision`, each prefixed by the task id. When `finding-present` or `inputs-readable` fails, the later checks are emitted as failed with "not checked: <reason>". Apply the rule details from design.md exactly. `unverified` claims skip the source and verdict checks and are counted. `sources-fetched` accepts only URLs in `research_ledger.proven_urls(events, task)`, evaluated per ledger file. `claims-have-verdict` counts only a verdict whose `source` is one of the claim's sources and whose URL is that source's (5.15), and a `supported` one only when that URL is in `proven_urls(events, task, role="verifier")` (5.17); `verdicts-support` looks only at matching verdicts (5.6, 5.15).
 - `check_synthesis(research_md, findings, answered, all_tasks) -> List[Check]` emits `synthesis-cites`, `synthesis-no-upgrade` and `synthesis-unknowns-listed` by the line rules in design.md "RESEARCH.md" (every non-empty line under `## Findings by theme` is a `### ` heading or a one-line cited bullet).
 - `answered_tasks(root, spec_dir, doc, plan_text) -> Set[str]` is the shared "answered = evaluate_task ok" helper that `ck plan --research` and `ck progress begin --kind research` use.
 - `run_research_gate(root, spec_dir, doc, task_ids, synthesis: bool) -> gate.GateResult` reads the findings, the ledger files under `research/ledger/` (each event tagged with its run) and PLAN.md decision ids. It returns the `ck-gate/1` envelope with `tasks`, `failures: []`, `attribute: false`, `durationS: 0.0`, and `summary` extended with `claims`, `supported` and `unverified`.
@@ -432,7 +435,7 @@ Harness Contract: owns the test plan's `research_gate.evaluate`, `CHECKS`, `load
 **Acceptance:**
 - [ ] Each of rules 5.2-5.9 fails exactly its named check, and the detail names the offending claim ids, claim-source pairs, URLs or decision ids
 - [ ] A non-`unverified` claim whose URL was fetched only by an unattributed agent, or only with a non-2xx code, fails `sources-fetched` whatever the agent ledger says
-- [ ] A supported verdict that records another claim's source or URL does not satisfy `claims-have-verdict`, and a 2xx `result` line with no earlier bind and call does not satisfy `sources-fetched`
+- [ ] A supported verdict that records another claim's source or URL does not satisfy `claims-have-verdict`, nor does one whose URL only the researcher fetched (5.17); a mismatched `refuted` fails nothing; and a 2xx `result` line with no earlier bind and call does not satisfy `sources-fetched`
 - [ ] A finding whose claims are all `unverified` passes every source and verdict check, and the counts show them
 - [ ] A malformed claims, sources or verdicts block, an unreadable file, or a bad ledger line fails `inputs-readable` naming the file and block (or the line number), and the later checks show "not checked"
 - [ ] Repeated runs on the same inputs give byte-identical JSON
@@ -1146,8 +1149,8 @@ recorded. TC-80: every `specs/*/tasks.md` of this repository copied into a temp 
 --json` with no track error. TC-79, in its own file that loads only `plugin/workflows/spec-implement.js` (through
 `runWorkflow` and the existing `fake_project.mjs` stub, with deps args so the fallback schedule is available): when the
 start plan answers the unknown-track error, no task agent starts and no status changes; when the start plan is ok and a
-refill plan answers the error, no further task agent starts, the running ones finish, and the result reports the track
-error and no fallback schedule; a refill that fails for another reason still uses today's fallback.
+refill plan answers the error, no further task agent, gate, landing or status call starts, the tasks that were running are reported as not landed with
+their branches, and the result reports the track error and no fallback schedule; a refill that fails for another reason still uses today's fallback.
 **Files:**
 - `tests/test_research_tracks.py` - new: TC-76, TC-77, TC-78, TC-80
 - `tests/js/spec_implement_unknown_track.test.mjs` - new: TC-79
@@ -1237,7 +1240,7 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir and `fre
 - Add a `--research` flag to `plan`. With it, read `research-tasks.md` only (never `tasks.md`) and call `research_tasks.parse_research_tasks_text`, `research_gate.answered_tasks` and `research_tasks.plan_research` (with `--exclude`). Print `ck-research-plan/1` JSON with sorted keys and no timestamps, keys as in design.md (`schema`, `spec`, `order`, `titles`, `deps`, `informs`, `caps`, `capsDefaulted`, `spendCapUsd`, `runCallCap`, `answered`, `remaining`, `ready`, `chain`, `cycles`, `unknownDeps`, `problems`).
 - Exit 2 with "No research-tasks.md found for '<spec>' (looked in specs/ and .claude/specs/)" when the file is missing. Exit 1, still printing the JSON, when there are cycles, unknown deps or problems.
 - Without `--research`, `_plan` calls `spec_parser.validate_tracks` right after parsing. On `TrackError` it exits 2 with the message, prints no plan and writes no status.
-In `plugin/workflows/spec-implement.js`, make `runPlan` (around 1632) treat a plan answer whose error contains "has unknown Track" as final: no retry and no fallback schedule, at the start plan and at every refill. Today two failed attempts fall back to `readyTasks` over the args-seeded deps, which would still start tasks. Start no further task, let running ones finish, and put the track error in the result. Every other plan failure keeps today's fallback. Leave `ck graph` untouched (9.9).
+In `plugin/workflows/spec-implement.js`, make `runPlan` (around 1632) treat a plan answer whose error contains "has unknown Track" as final: no retry and no fallback schedule, at the start plan and at every refill. Today two failed attempts fall back to `readyTasks` over the args-seeded deps, which would still start tasks. Set a stop flag checked before every task start, gate (including the periodic and final ones), landing and status change, so none begins afterwards; report tasks that were running as not landed, with their branches (10.3), and put the track error in the result. Every other plan failure keeps today's fallback. Leave `ck graph` untouched (9.9).
 Harness Contract: owns `ck plan <spec> --research [--json]`.
 **Files:**
 - `src/claude_kiro/cli/worktree.py` - `--research` branch, `_spec_dir(required=...)`, `validate_tracks` in `_plan`
@@ -1250,7 +1253,7 @@ Harness Contract: owns `ck plan <spec> --research [--json]`.
 - [ ] A missing `research-tasks.md` -> exit 2 with a message naming the file
 - [ ] A cycle or unknown dependency -> exit 1 with them in the JSON and an empty `ready`
 - [ ] `ck plan <spec>` on a tasks.md holding a `**Track:** research` task exits 2 with "Task <n> has unknown Track 'research' (known: test, impl)" and writes no task status
-- [ ] The implement workflow starts no task after a plan call reports an unknown track, at the start or mid-run, and reports the error
+- [ ] After a plan call reports an unknown track, at the start or mid-run, the implement workflow starts no task, gate, landing or status change, leaves running work on its branches, and reports the error
 - [ ] `ck plan` output for existing specs is unchanged, and `ck graph` output is unchanged
 
 **Dependencies:** Task 4 (calls validate_tracks), Task 6 (calls parse_research_tasks_text, plan_research), Task 10 (calls answered_tasks), Task 13 (its parity tests compare against the decisions block's readyResearch), Task 28 (its tests' answer() records proof fetches through the research hook), Task 16 (its tests are the oracle), Task 31 (its tests are the oracle), Task 32 (its tests are the oracle), Task 33 (its tests are the oracle), Task 34 (its tests are the oracle)
@@ -1262,8 +1265,8 @@ Harness Contract: owns `ck plan <spec> --research [--json]`.
 ### Task 36: Test the evidence gate rules through `ck gate --research`
 **Status:** Not Started
 **Track:** test
-**Requirements:** 4.3, 4.5, 4.6, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 5.9, 5.11, 5.15, 7.7, 8.2, 8.3, 8.4, NFR-2
-**Description:** Implement TC-29, TC-30, TC-35, TC-36, TC-37, TC-38, TC-40, TC-41, TC-42, TC-44, TC-63, TC-94, TC-96 and the gate
+**Requirements:** 4.3, 4.5, 4.6, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 5.9, 5.11, 5.15, 5.17, 7.7, 8.2, 8.3, 8.4, 8.6, NFR-2
+**Description:** Implement TC-29, TC-30, TC-35, TC-36, TC-37, TC-38, TC-40, TC-41, TC-42, TC-44, TC-63, TC-94, TC-96, TC-104, TC-105 and the gate
 half of TC-86 through `ck gate --research --json` on real findings and real hook ledgers (proof fetches made through
 the real hook via `research_helpers.hook`). TC-29: C1 refuted and C2 unreachable (neither unverified): exit 1,
 `R1 verdicts-support` fails naming C1 and C2. TC-30: C1 unverified with no source/verdict, C2 fully proven: exit 0,
@@ -1283,9 +1286,15 @@ Still unknown, a failed and an unstarted task listed): `ck gate --research --syn
 uncited bullet, and separately a prose line, in Findings by theme; an unverified claim without its mark; an unverified
 claim missing from Still unknown): exit 1 with exactly that check failed. TC-96: C1 cites S1, C2 cites S2, both fetched,
 and C1's only verdict is `supported` with source S2, or source S1 with S2's URL, or no source: `claims-have-verdict`
-fails naming C1; adding a matching supported verdict passes; a mismatched `refuted` beside it fails `verdicts-support`.
+fails naming C1; adding a matching supported verdict passes, also with a mismatched `refuted` beside it; a matching
+`refuted` beside it fails `verdicts-support`. TC-104: C1's `supported` verdict is on S1 and its URL, and S1 was fetched
+only by the researcher, or by the verifier with a 404, or by R2's verifier, or by one agent bound as both roles:
+`claims-have-verdict` fails naming C1 (`sources-fetched` passes in the researcher-only case); a 200 by R1's verifier passes.
+TC-105: a RESEARCH.md failing one check, with `--synthesis --reject`: exit 1, the file is now `RESEARCH.rejected.md` byte
+for byte (an older one is replaced), `summary.rejectedTo` names it; without `--reject` no file changes; a passing file
+stays; `--reject` without `--synthesis` exits 2.
 **Files:**
-- `tests/test_research_gate.py` - new: TC-29, TC-30, TC-35, TC-36, TC-37, TC-38, TC-40, TC-41, TC-42, TC-44, TC-63, TC-86 (gate), TC-94, TC-96
+- `tests/test_research_gate.py` - new: TC-29, TC-30, TC-35, TC-36, TC-37, TC-38, TC-40, TC-41, TC-42, TC-44, TC-63, TC-86 (gate), TC-94, TC-96, TC-104, TC-105
 **Verify:** `uv run pytest -q tests/test_research_gate.py`
 **Verifies:** Task 41 (ck gate --research)
 
@@ -1431,8 +1440,8 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 ### Task 41: Add `ck gate --research` and the track-known check in `ck gate`
 **Status:** Not Started
 **Track:** impl
-**Requirements:** 5.1, 5.11, 5.12, 5.13, 5.14, 10.3, NFR-2, NFR-4
-**Description:** In `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173), add a `--research` flag and a `--synthesis` flag that is valid only with `--research`. With `--research`:
+**Requirements:** 5.1, 5.11, 5.12, 5.13, 5.14, 8.6, 10.3, NFR-2, NFR-4
+**Description:** In `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173), add a `--research` flag, a `--synthesis` flag that is valid only with `--research`, and a `--reject` flag that is valid only with `--synthesis` (else exit 2): when a synthesis check fails it renames `RESEARCH.md` to `RESEARCH.rejected.md` and adds `rejectedTo` to the JSON `summary` (8.6). With `--research`:
 - Resolve the spec by `research-tasks.md` under `research_ledger.checkout_root(cwd)` (design.md "Which checkout a run lives in"). Accept task ids both as positional arguments after the spec and through the existing `--task/-t` option; `R1` and `1` both resolve to `R1`.
 - Exit 2 with a usage message when `research-tasks.md` is missing or a task id is not in it.
 - Call `research_gate.run_research_gate` and print its `ck-gate/1` result (`--json`) or the text report. Exit 0 when every check passes, 1 when any fails.
@@ -1440,7 +1449,7 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 Without `--research`, leave the command as it is: `main.py` does no track check of its own. In `src/claude_kiro/gate.py`, have `run_gate` call `validate_tracks`. When it raises, return a `GateResult` with a single failed `track-known` check whose detail is the `TrackError` message, and run no command. The CLI prints that `ck-gate/1` result and exits 1 (not `ck plan`'s exit 2), and the done-verify hook gets the same result.
 Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (and `--synthesis`).
 **Files:**
-- `src/claude_kiro/cli/main.py` - `gate --research`, `--synthesis`, positional task ids
+- `src/claude_kiro/cli/main.py` - `gate --research`, `--synthesis`, `--reject`, positional task ids
 - `src/claude_kiro/gate.py` - failed `track-known` check in `run_gate` on `TrackError`
 **Verify:** `uv run pytest -q tests/test_research_gate.py tests/test_research_gate_isolation.py tests/test_research_e2e.py tests/test_research_redteam_story5.py tests/test_research_redteam_story7.py tests/test_research_redteam_story8.py` `uv run pytest -q tests/test_research_tracks.py -k tc78_` `uv run pytest -q tests/test_research_cli_properties.py -k "p16_ or p24_"` `uv run pytest -q tests/test_research_redteam_story4.py -k "tc28_redteam or tc29_redteam"`
 **Verified by:** Task 12, Task 29, Task 32, Task 34, Task 36, Task 37, Task 38, Task 39, Task 40
@@ -1448,7 +1457,7 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 **Acceptance:**
 - [ ] `ck gate <spec> --research --json` prints a `ck-gate/1` object with one named check per rule per task; exit 0 when all pass, 1 when any fails
 - [ ] `ck gate <spec> --research R9` (unknown id) and a spec with no `research-tasks.md` both exit 2 with a message naming the problem
-- [ ] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken
+- [ ] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken; with `--reject` a failed file becomes `RESEARCH.rejected.md`, and without it no file changes
 - [ ] With a sentinel verify command in `specs/ck.json` and a sentinel Verify line in tasks.md, `ck gate --research` writes no sentinel
 - [ ] `ck gate <spec>` on a tasks.md with an unknown track prints a `ck-gate/1` result with one failed `track-known` check, exits 1 and runs no test command; on ordinary specs its output is unchanged
 
@@ -1478,10 +1487,12 @@ in every run each answered task has an earlier `gate R<n>` thin call answering e
 `spend cap reached`. TC-61: R1, R2 running when the cap is reached before R3: R1, R2 finish verify and gate,
 `synthesis` runs, `outcome == "stopped-spend-cap"`, R3 in `notStarted`. TC-62: spend answers exit 1, `json: null`,
 `{priced_usd: null, transcripts: 2}` (transcripts with no usage yet), `{priced_usd: "1.2"}`, missing `priced_usd`,
-`{usd: 1.2}` with no `priced_usd`, thrown error: task not started, reason starts `spend unknown`. TC-87:
+`{usd: 1.2}` with no `priced_usd`, thrown error: task not started, reason starts `spend unknown`, its dependent is in
+`notStarted` naming it, and a later independent task whose own check answers `{priced_usd: 1.0}` starts. TC-87:
 the full workflow completes under `throwingGlobals()`. TC-95: `gate synthesis` answers exit 1 with `synthesis-cites`
-failed: `result.synthesis` is `{written: true, gateOk: false, failures: ["synthesis-cites"]}` and the answered tasks stay
-answered; with exit 0 and `ok: true`, `gateOk` is true.
+failed: `result.synthesis` is `{written: true, gateOk: false, failures: ["synthesis-cites"], rejectedTo:
+"RESEARCH.rejected.md"}` (from the answer's `summary.rejectedTo`) and the answered tasks stay answered; with exit 0 and
+`ok: true`, `gateOk` is true and `rejectedTo` null; the call passes `--reject` (8.6).
 **Files:**
 - `tests/js/spec_research.test.mjs` - new: TC-10, TC-13, TC-14, TC-15, TC-16, TC-17, TC-18, TC-47, TC-60, TC-61, TC-62, TC-87, TC-95
 **Verify:** `node tests/js/spec_research.test.mjs` `uv run pytest -q tests/test_workflow_scripts.py -k spec_research`
@@ -1613,8 +1624,9 @@ the failed task as answered from a stale finding. Tests named `tc16_redteam ...`
 - Validate the args from design.md (throw without `feature`, `projectRoot`, `specDir` or `progressRun`).
 - Plan phase: `thinCk plan --research <f>`. On cycles, unknown deps or problems, return `outcome: 'refused'` without starting a researcher.
 - Research phase: in one pass, launch every ready task up to `agentSlots`, skipping answered tasks. When `rerun` is not empty, launch only the tasks it names, answered or not (2.8); any other unanswered task goes to `notStarted` with "not named in this re-run". Before each launch run `thinCk cost --run <progressRun> --json`, then `readSpend` (its `priced_usd`) and `mayLaunch`. Each task runs `progress event task-start`, then the `research R<n>` agent (`researcherAgent`, the role model and effort from `args.agents.researcher`, a prompt telling it to Read `tickets[R<n>].researcher` first and naming the finding path), then `verify R<n>` (`verifierAgent`, `args.agents.verifier`, its ticket, every claim), then `thinCk gate --research <f> R<n> --json`, then `taskOutcome`, then `progress event task-end`.
+- A task refused for unknown spend goes to `notStarted` and is not retried; its dependents end there too ("depends on unstarted R<n>"), and every other task gets its own check at its own start (7.6).
 - After each task end, re-evaluate `readyResearch` at once. Once the spend cap stops launches, let running tasks finish and record the rest in `notStarted`.
-- Synthesis phase: a `synthesis` agent writes `RESEARCH.md` from `synthesisInputs` with the four sections and the `[R<n>.C<m>]` citation and `unverified` rules, telling it the line format the gate checks (one-line cited bullets only under `## Findings by theme`), then `thinCk gate --research <f> --synthesis --json`. A failed synthesis gate gives `gateOk: false` with the failed check names in `failures`; it changes no task's state. Re-runs (`rerun` non-empty) also end with synthesis.
+- Synthesis phase: a `synthesis` agent writes `RESEARCH.md` from `synthesisInputs` with the four sections and the `[R<n>.C<m>]` citation and `unverified` rules, telling it the line format the gate checks (one-line cited bullets only under `## Findings by theme`), then `thinCk gate --research <f> --synthesis --reject --json`. A failed synthesis gate gives `gateOk: false` with the failed check names in `failures` and `rejectedTo` from the answer's `summary` (8.6); it changes no task's state. Re-runs (`rerun` non-empty) also end with synthesis.
 - Collect ledger write errors reported by agents.
 - Return the result object from design.md (`outcome`, `answered`, `failed`, `notStarted`, `unverifiedHeavy`, `ledgerErrors`, `synthesis`), built by `runSummary`.
 - Use the agent labels exactly as in design.md: `plan research`, `spend R<n>`, `research R<n>`, `verify R<n>`, `gate R<n>`, `synthesis`, `gate synthesis`, `progress <event>`.
@@ -1627,7 +1639,8 @@ Harness Contract: owns the workflow args, agent labels, the `research R<n>` / `v
 **Acceptance:**
 - [ ] With N independent ready tasks and N slots, all N researchers start before any finishes
 - [ ] A task whose gate fails is marked failed, its dependents end in `notStarted` with "depends on failed R<n>", and independent tasks continue
-- [ ] When `ck cost` reports spend at the cap, or fails, no further task starts; running tasks finish; synthesis runs; the outcome is `stopped-spend-cap` (or the notStarted reason is "spend unknown: ...")
+- [ ] When `ck cost` reports spend at the cap, no further task starts, running tasks finish, synthesis runs and the outcome is `stopped-spend-cap`
+- [ ] When `ck cost` fails at one start, only that task and its dependents end in `notStarted` ("spend unknown: ..."); later tasks get their own check
 - [ ] A resumed run does not start answered tasks; `rerun: ['R2']` re-runs and re-gates R2 alone, then re-runs synthesis
 - [ ] `synthesis.gateOk` is true only when the synthesis gate answered exit 0 with `ok: true`
 - [ ] Researcher and verifier launches use the model and effort passed in `args.agents`
@@ -1739,7 +1752,7 @@ The explore-skill half of TC-7 is checked at Task 50, together with the output s
 - [ ] The plan skill's template has a `## Research` section with question, scope, depth, cap, Informs and a run spend cap
 - [ ] The template's `## Research` example passes `research_tasks.research_readiness` unchanged
 - [ ] The plan skill sets `Research planned` only after `ck principles check` passes and every question names a decision, confirms it with `ck principles check --research`, and then says to run `/spec:research <f>`
-- [ ] The plan skill reads `RESEARCH.md` on resume and cites findings and still-unknown items
+- [ ] The plan skill reads `RESEARCH.md` on resume and cites findings and still-unknown items, and never cites `RESEARCH.rejected.md` (8.6)
 - [ ] The create skill refuses to treat `Research planned` as Decided and lists the open decisions
 - [ ] The explore skill distinguishes experiments on code from research from sources
 - [ ] `tests/test_skill_contracts.py` still passes
@@ -1757,7 +1770,7 @@ The explore-skill half of TC-7 is checked at Task 50, together with the output s
 **Description:** Show `/spec:research` and the route `plan -> research -> (back to plan | create)` next to the existing routes in each of these:
 - `README.md` (around lines 15, 89, 172-176 and 222-228).
 - `plugin/output-styles/spec-driven.md` (75-82 and 211-241). Its routing suggests `/spec:research` after a `Research planned` plan and `/spec:explore` for code experiments.
-- `plugin/resources/without-workflow-tool.md`. Add a "/spec:research (no Workflow tool)" section, recorded with `ck stats begin --kind research`, in which the main session drives the same steps: after `ck progress begin`, for each ready task run `ck cost --run <run key> --json` and start nothing at the cap or on unknown spend, then start one `spec:researcher` Agent-tool subagent and, when it returns, a `spec:verifier`, each with its role's `model` and `effort` from `ck agents --json` (4.8) and told to Read its ticket path (from the begin JSON) first; then `ck gate --research`, and synthesis at the end. Name both agent types as `` `spec:researcher` `` and `` `spec:verifier` `` (the guide check in `tests/test_plugin.py` looks for them). Say that fetches the main session makes itself are unattributed and prove nothing, and that where this harness leaves no readable transcripts, spend is unknown once an agent has run, so no task after the first starts will start (7.6).
+- `plugin/resources/without-workflow-tool.md`. Add a "/spec:research (no Workflow tool)" section, recorded with `ck stats begin --kind research`, in which the main session drives the same steps: after `ck progress begin`, for each ready task run `ck cost --run <run key> --json` and start nothing more at the cap, and not that task when its spend is unknown, then start one `spec:researcher` Agent-tool subagent and, when it returns, a `spec:verifier`, each with its role's `model` and `effort` from `ck agents --json` (4.8) and told to Read its ticket path (from the begin JSON) first; then `ck gate --research`, and synthesis at the end. Name both agent types as `` `spec:researcher` `` and `` `spec:verifier` `` (the guide check in `tests/test_plugin.py` looks for them). Say that fetches the main session makes itself are unattributed and prove nothing, and that where this harness leaves no readable transcripts, spend is unknown once an agent has run, so no task after the first starts will start (7.6).
 - `plugin/.claude-plugin/plugin.json` description.
 - `docs/commands.html`.
 In the README and docs, state that research runs in-session only (not under `ck run`, which denies WebFetch), and document the `"WebFetch"` and `"WebSearch"` entries in `permissions.allow`, so long runs are not stopped by per-domain prompts. This is documented only; `ck init` does not write it.
@@ -1794,7 +1807,7 @@ The README half of TC-83 is checked at Task 51, together with the research skill
 4. Run `ck agents --json` and `ck progress begin <spec> --kind research --json`; refuse when `research.error` is set.
 5. Launch the Workflow `name: "spec:spec-research"`, falling back to `.claude/workflows/spec-research.js` in vendor mode, with the args from design.md: tickets from the begin JSON, `rerun` from named tasks, agent roles. Without the Workflow tool, follow the without-workflow guide's research section (researcher and verifier as Agent-tool subagents) and run `ck stats begin --kind research --spec <spec> --json`. On that path, tell me before I approve if this harness leaves no readable transcripts, because spend is then unknown after the first starts and no later task will start (7.6).
 6. Always run `ck progress end`.
-7. Print the summary (answered, unverified-heavy, failed, never started with reasons, stopped at the spend cap, ledger write errors, failed synthesis checks) and ask: back to `/spec:plan` or on to `/spec:create`.
+7. When `synthesis.gateOk` is false and `rejectedTo` is null, run `ck gate <spec> --research --synthesis --reject --json` first (8.6). Print the summary (answered, unverified-heavy, failed, never started with reasons, stopped at the spend cap, ledger write errors, failed synthesis checks and the rejected file's name) and ask: back to `/spec:plan` or on to `/spec:create`.
 State that research runs in-session only (not under `ck run`), and point to the README's `WebFetch`/`WebSearch` allow rule (TC-83).
 Harness Contract: owns `plugin/skills/research/SKILL.md` launching `name: "spec:spec-research"` with the vendor-mode fallback and the `without-workflow-tool.md` reference.
 **Files:**

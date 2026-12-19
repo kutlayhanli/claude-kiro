@@ -170,6 +170,41 @@ accepts it.
 **Rejected:** reuse `Decided` with a `## Research` section.
 **Decided by:** user (2026-12-19)
 
+**D12 to D17 were raised by the spec review.** I confirmed these on 2026-12-19, after `/spec:create`. They follow the principles above: requirements beat design,
+evidence beats cost, and no trust in an agent's own word that it fetched something.
+
+### D12: When a claim counts as verified (review V3)
+**Choice:** only when the hook ledger shows a successful fetch of the cited URL by that task's verifier (5.17).
+**Why:** otherwise a researcher could write its own `supported` verdict and pass.
+**Rejected:** a verdict entry in the finding file is enough.
+**Decided by:** user (2026-12-19)
+
+### D13: A verdict naming a source the claim does not cite (C1.1)
+**Choice:** ignored, for or against the claim (5.15). The claim still needs a counted `supported` verdict.
+**Rejected:** any refuted verdict carrying the claim's id fails the task.
+**Decided by:** user (2026-12-19)
+
+### D14: Unknown track appearing while `/spec:implement` runs (C1.2)
+**Choice:** nothing more starts, gates, lands or changes status; running work stays on its branch (10.3).
+**Rejected:** let running tasks finish and land; hold them until tasks.md is fixed.
+**Decided by:** user (2026-12-19)
+
+### D15: A RESEARCH.md that fails its checks (C1.3)
+**Choice:** renamed to `RESEARCH.rejected.md`, so planning cannot cite it by mistake (8.6, NFR-1).
+**Rejected:** keep it with a warning; keep it and re-check in `/spec:plan`.
+**Decided by:** user (2026-12-19)
+
+### D16: Spend unreadable when a task is about to start (C1.4)
+**Choice:** that task (and what depends on it) does not start; other tasks get their own check (7.6).
+**Rejected:** stop all further starts; retry a few times, then stop.
+**Decided by:** user (2026-12-19)
+
+### D17: `**Track:** implementation` in tasks.md (C2.1)
+**Choice:** refused as unknown; the known tracks are `test` and `impl` (10.2).
+**Why:** all 4,805 tasks in my existing specs use `impl` or `test`, so nothing breaks.
+**Rejected:** accept it as impl.
+**Decided by:** user (2026-12-19)
+
 ## Delegated to Spec
 - **Attributing a hook event to a research task.** The hook payload carries `agent_id` but no workflow label
   (EXPLORE.md Q1). The spec picks the mechanism (e.g. a task tag the researcher puts in every WebFetch prompt,
