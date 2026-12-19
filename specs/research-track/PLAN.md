@@ -25,7 +25,7 @@ source that was actually fetched, a sample was independently re-checked, anythin
 
     plan -> research -> (back to plan | create)
 
-## Scope (proposed, not yet confirmed)
+## Scope
 
 **In:**
 - `/spec:research <spec>`: writes `research-tasks.md` from PLAN.md, shows it to me, then runs the workflow.
@@ -39,7 +39,7 @@ source that was actually fetched, a sample was independently re-checked, anythin
 - Fail closed on unknown tracks: `**Track:** research` (or any unknown value) in tasks.md is an error, not impl.
 - Docs: README, output style, without-workflow guide, plugin description, docs site command list.
 
-**Out (proposed):**
+**Out:**
 - Unattended `ck run` research runs (it denies WebFetch and sandboxes the network); in-session only for now.
 - `ck graph` research nodes (question/source/claim); graph stays code-shaped.
 - Merging `/spec:explore` into research.
@@ -53,67 +53,113 @@ source that was actually fetched, a sample was independently re-checked, anythin
 
 ## Principles
 
-Project defaults (`specs/PRINCIPLES.md`) apply. To be confirmed with me; nothing recorded yet.
+Project defaults (`specs/PRINCIPLES.md`) apply. Additions:
+- **Tie-breaker, evidence over cost:** a claim that cannot be verified is marked `unverified` or its task fails,
+  even if that costs more calls or a rerun; never report it as confirmed to save budget. Within that, stay
+  inside the spend cap.
+- **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger
+  JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values
+  and verifier effort defaults; docs wording.
+- **Stays mine:** the decisions below, scope In/Out, and anything that changes what counts as verified.
 
-## Decisions (open; recommendation first)
+## Decisions
 
 ### D1: Route shape and task file
-**Recommended:** one new command `/spec:research` that writes `research-tasks.md` (a separate file, not tasks.md)
-and runs it after I approve the task list.
+**Choice:** one new command `/spec:research` that writes `research-tasks.md` (a separate file, not tasks.md) and
+runs it after I approve the task list. Unknown tracks in tasks.md become an error instead of parsing as impl.
 **Why:** every ck parser, hook and the gate treat tasks.md as code tasks; a separate file keeps research away from
 them, and a research spec has no requirements/design to create first.
-**Alternatives:** reuse `/spec:create` + `/spec:implement` with a research mode (overloads two complex paths);
-two commands (`research-plan`, `research-run`) (more ceremony for a light task list).
+**Rejected:** reuse `/spec:create` + `/spec:implement` with a research mode - overloads two complex paths; two
+commands (`research-plan`, `research-run`) - more ceremony for a light task list.
+**Decided by:** user (2026-12-19)
 
 ### D2: Workflow engine
-**Recommended:** new standalone `spec-research.js`: the spec-create skeleton (args, phases, progress, thin ck) plus
-the ~100-line ready-queue copied from spec-implement (`readyTasks`, `chainLengths`, wake loop). No worktrees,
-landing or merges; "done" is an answered-and-gated task.
-**Alternatives:** a research track inside spec-implement.js (3679 lines, ~90% code-specific).
+**Choice:** new standalone `spec-research.js`: the spec-create skeleton (args, phases, progress, thin ck) plus the
+~100-line ready-queue copied from spec-implement (`readyTasks`, `chainLengths`, wake loop). No worktrees, landing
+or merges; "done" is an answered-and-gated task.
+**Why:** spec-implement.js is 3679 lines, ~90% code-specific (worktrees, landing, gates, arbiter); scripts cannot
+import each other, so the generic part is copied.
+**Rejected:** a research track inside spec-implement.js - a second mode through code-specific machinery.
+**Decided by:** user (2026-12-19)
 
 ### D3: Proof that a source was fetched
-**Recommended:** researchers return a structured ledger per finding (claim -> source id -> URL, verbatim quote,
-fetch status); the verifier re-fetches with WebFetch only (no WebSearch, so it cannot swap sources).
-**Alternative / follow-up:** a PostToolUse hook that logs every WebFetch URL and status to a run ledger, making
-"actually fetched" independent of what the agent reports. Unverified whether hooks see Workflow subagent
-calls; a `/spec:explore` question if wanted.
+**Choice:** both. Researchers return a structured ledger per finding (claim -> source id -> URL, verbatim quote,
+fetch status), and a PostToolUse hook logs every WebFetch URL and status to a run ledger, so "actually fetched"
+does not rest on the agent's word. The verifier re-fetches with WebFetch only (no WebSearch, so it cannot swap
+sources). The gate cross-checks the agent ledger against the hook ledger.
+**Why:** the cockpit run had two pages that silently failed to load; a self-reported ledger alone can repeat
+that mistake.
+**Rejected:** agent ledger only - self-reported; verifier only - nothing deterministic in ck.
+**Depends on:** Open Question "hooks see Workflow subagent WebFetch calls" (probe via `/spec:explore`).
+**Decided by:** user (2026-12-19)
 
 ### D4: What the gate checks, and where
-**Recommended:** split. Deterministic checks in a new `research_gate.py` behind `ck gate --research`, reusing the
-`ck-gate/1` envelope: every claim has a source; every cited source is in the ledger as fetched; every sampled
-claim has a verifier verdict; failed fetches and refuted claims fail the task or are marked `unverified`; each
-finding names the decision it informs (`Informs: D<n>`). Semantic re-fetch and quote matching live in the
-verifier agent, whose verdicts the gate reads.
+**Choice:** split. Deterministic checks in a new `research_gate.py` behind `ck gate --research`, reusing the
+`ck-gate/1` envelope: every claim has a source; every cited source is in the agent ledger and the hook ledger as
+fetched; every claim has a verifier verdict; failed fetches and refuted claims fail the task or are marked
+`unverified`; each finding names the decision it informs (`Informs: D<n>`). Semantic re-fetch and quote matching
+live in the verifier agent, whose verdicts the gate reads.
+**Why:** structure is testable in ck; judging whether a page supports a claim needs a model.
+**Decided by:** user (2026-12-19, with D3)
 
 ### D5: Verifier sampling rate (issue open question 1)
-**Recommended:** every load-bearing claim (one a decision rests on, marked by the researcher) plus up to 3 others
-per task, chosen deterministically; configurable per run.
-**Alternatives:** all claims (cost scales with finding size); fixed N per task (may miss load-bearing ones).
+**Choice:** all claims are re-checked by the verifier.
+**Why:** a research finding is the deliverable; one misread line in the cockpit run would have gone in as fact.
+**Rejected:** load-bearing + 3 per task - cheaper but leaves most claims unchecked; fixed N per task - may miss
+load-bearing claims.
+**Cost note:** verifier cost scales with finding size (30-45 sources per task in the cockpit run); budget (D7)
+must count verifier calls too.
+**Decided by:** user (2026-12-19)
 
 ### D6: Explore vs "research, depth: brief" (issue open question 2)
-**Recommended:** keep `/spec:explore` separate. Explore runs experiments on code and systems; research answers
-questions from sources. Share conventions only (`unverified`, the "Informs" column). In the cockpit session you
-framed explore as "a brief understanding of the landscape" and research as "the very expansive research itself".
+**Choice:** keep `/spec:explore` separate. Explore runs experiments on code and systems; research answers
+questions from sources. Share conventions only (`unverified`, the "Informs" column).
+**Why:** experiments on code do not fit a citation gate; matches the framing "explore: a brief understanding of
+the landscape; research: the very expansive research itself".
+**Rejected:** merge explore into research with a depth setting.
+**Decided by:** user (2026-12-19)
 
 ### D7: Budget guards (issue open question 3)
-**Recommended:** PLAN.md sets per-task caps (searches + fetches) and a run spend cap. Per-task caps go in each
-researcher prompt and the researcher reports its counts; the gate fails a task over its cap. The workflow
-checks spend with `ck cost --run` before starting each task and stops launching new ones at the cap.
-**Alternative:** hard per-call caps via a PreToolUse hook (depends on the same unverified hook question as D3).
+**Choice:** PLAN.md sets per-task caps (searches + fetches, verifier calls included) and a run spend cap. The D3
+hook counts calls per task and blocks a call over the cap (hard cap). The workflow checks `ck cost --run` before
+starting each task and stops launching new ones at the spend cap; tasks already running finish.
+**Why:** all-claims verification (D5) makes cost scale with finding size; soft caps in prompts are not enforced.
+**Rejected:** soft caps in prompts with gate check - not enforced during the run; spend cap only - one task can
+eat the whole budget.
+**Depends on:** the same hook Open Question as D3.
+**Decided by:** user (2026-12-19)
 
 ### D8: Output and routing
-**Recommended:** one finding file per task (`specs/<f>/research/R<n>.md`) plus a synthesized `RESEARCH.md`
-(findings by theme, sources, still-unknown list, decision map). The skill ends by asking: back to
-`/spec:plan`, or on to `/spec:create`.
+**Choice:** one finding file per task (`specs/<f>/research/R<n>.md`, with its ledger and verifier verdicts) plus a
+synthesized `RESEARCH.md` (findings by theme, sources, still-unknown list, decision map). The skill ends by
+asking: back to `/spec:plan`, or on to `/spec:create`.
+**Why:** per-task files let one task be re-run and re-gated alone; RESEARCH.md is what planning reads.
+**Rejected:** RESEARCH.md only with a JSON sidecar - harder to re-run one task.
+**Decided by:** user (2026-12-19)
 
 ### D9: ck surface
-**Recommended:** `ck plan --research` and `ck gate --research` read research-tasks.md; `ck progress`/`ck eta`
-accept `--kind research`; analytics allowlists `spec-research` with its own kind and label grammar; `ck stats
-begin --kind research` for the no-Workflow path. `ck graph` unchanged (see Out).
+**Choice:** `ck plan --research` and `ck gate --research` read research-tasks.md; `ck progress`/`ck eta` accept
+`--kind research`; analytics allowlists `spec-research` with its own kind and label grammar; `ck stats begin
+--kind research` for the no-Workflow path; `ck cost` reports research runs. `ck graph` unchanged.
+**Why:** today research runs would be silently dropped by the analytics allowlist (`analytics/runfile.py:9`).
+**Rejected:** also unattended `ck run --command research` - needs WebFetch and a sandbox domain policy, changes
+the security posture; gate only - runs stay invisible to stats.
+**Decided by:** user (2026-12-19)
 
 ### D10: Agent models
-**Recommended:** configurable roles in `ck agents` (`researcher`: sonnet / medium, `verifier`: sonnet / high), so
-`ck agents set` can tune them like other roles.
+**Choice:** configurable `ck agents` roles: `researcher` sonnet / medium, `verifier` sonnet / high, tunable with
+`ck agents set` like other roles.
+**Rejected:** opus verifier by default - higher cost with all-claims checking (still available via `ck agents
+set`); fixed frontmatter - not tunable.
+**Decided by:** user (2026-12-19)
+
+### D11: Status of a research plan
+**Choice:** new PLAN.md Status `Research planned`: research scope decided, product decisions pending.
+`/spec:research` requires it (or `Decided`); `/spec:create` still requires `Decided`; `ck principles check`
+accepts it.
+**Why:** reusing `Decided` would let `/spec:create` run on a plan whose product decisions are still open.
+**Rejected:** reuse `Decided` with a `## Research` section.
+**Decided by:** user (2026-12-19)
 
 ## Delegated to Spec
 (none yet)
@@ -125,9 +171,8 @@ begin --kind research` for the no-Workflow path. `ck graph` unchanged (see Out).
 - Research runs silently dropped from stats today (allowlist) -> covered by D9.
 
 ## Open Questions
-- [ ] D1-D10 above.
-- [ ] Should a research PLAN.md use Status `Decided` once the research scope is decided, even though the product
-      decisions it feeds stay open?
+- [ ] Do PostToolUse hooks fire for WebFetch calls made by Workflow subagents, with the URL and fetch status?
+      (D3 depends on it; probe with `/spec:explore research-track`.)
 
 ## Research Notes
 ### Codebase
