@@ -12,3 +12,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 2: create-refuted
+
+- **At:** 2026-12-20T02:49:10Z
+- **Trigger:** create-refuted
+- **Claim:** antigravity-compatibility|refuted:R9 - PLAN.md's first success condition, that `agy` loads all skills and role agents, has no committed evidence from the real `agy`. 2.1 is tested against the stand-in. The only real comparison is TC-3, which is skipped in the normal gate and leaves no record. The Verify lines of the live tasks do not check the loaded lists.
+- **Tier:** normal
+- **Ruling:** spec_edit - Requirement 2.5 already makes the install compare the skills and agents that agy loaded with the plugin source, name each missing one and exit non-zero even when agy reports success; Task 34 implements it. Task 76 runs that install with the real signed-in agy before its live checks, and Task 78 runs ck doctor first. The finding asks for a new Story 14 criterion and a second record of a check the requirements already enforce, so the requirement as written settles it.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
