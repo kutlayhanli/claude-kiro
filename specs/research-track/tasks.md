@@ -290,7 +290,7 @@ Harness Contract: owns the test plan's `research_plan.plan`, `parse_research_tas
 ---
 
 ### Task 7: Property-test the hook's cap, run-cap and attribution decisions
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.4, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3
 **Description:** Table test TC-101 and properties P-18 (host TC-50), P-19 (host TC-58), P-21 (host TC-51). P-18: for sequences of 0-60
@@ -312,10 +312,10 @@ non-empty path, http vs https, a non-default port, another path.
 **Verifies:** Task 8 (decide_call, attribute_agent, CallCounts, normalize_url)
 
 **Acceptance:**
-- [ ] Generators cover the caps, tools, roles, ticket sets and negatives in the rows
-- [ ] Deterministic settings; properties call `decide_call`/`attribute_agent`
-- [ ] TC-101's expected values are written by hand from the design rule, so a query-dropping or path-lowercasing `normalize_url` fails
-- [ ] Fails before the implementation on the missing `claude_kiro.research_ledger` module
+- [x] Generators cover the caps, tools, roles, ticket sets and negatives in the rows
+- [x] Deterministic settings; properties call `decide_call`/`attribute_agent`
+- [x] TC-101's expected values are written by hand from the design rule, so a query-dropping or path-lowercasing `normalize_url` fails
+- [x] Fails before the implementation on the missing `claude_kiro.research_ledger` module
 
 **Dependencies:** Task 1 (ticket binding and bind-event shapes)
 **Complexity:** High
