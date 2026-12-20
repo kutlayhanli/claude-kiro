@@ -64,7 +64,7 @@ class _Runner:
                     "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
 
     def shim(self, payload: dict) -> subprocess.CompletedProcess:
-        return self._run([str(SHIM), "--hook", "research-ledger", "--plugin-hook"], payload)
+        return self._run(["/bin/sh", str(SHIM), "--hook", "research-ledger", "--plugin-hook"], payload)
 
     def vendored(self, event: str, payload: dict) -> subprocess.CompletedProcess:
         return self._run(["/bin/sh", "-c", _vendored_command(event)], payload)
