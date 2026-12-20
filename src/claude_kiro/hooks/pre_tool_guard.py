@@ -304,27 +304,16 @@ def _arbiter_hook(input_data: dict, tool_name: str, tool_input: dict, cwd: Path)
 def _research_write_block(tool_name: str, tool_input: Mapping[str, Any], input_data: Mapping[str, Any], cwd: Path) -> Optional[_Block]:
     """During a live research run: the hook ledger, marker and tickets are nobody's to edit, and a bound researcher
     or verifier may touch only its task's finding (a verifier only with Edit). No live marker: no effect."""
-    roots: List[str] = []
-    for raw in (os.environ.get("CLAUDE_PROJECT_DIR"), str(cwd)):
-        if isinstance(raw, str) and raw:
-            root = os.path.abspath(raw)
-            while not os.path.exists(os.path.join(root, ".git")) and os.path.dirname(root) != root:
-                root = os.path.dirname(root)
-            if not os.path.exists(os.path.join(root, ".git")):
-                root = os.path.abspath(raw)
-            if root not in roots:
-                roots.append(root)
-    if not any(os.path.isdir(os.path.join(r, ".ck", "research", "active")) for r in roots):
+    # Cheap check first: a project without a research marker directory pays for no import.
+    if not any(
+        isinstance(raw, str) and raw and os.path.isdir(os.path.join(os.path.abspath(raw), ".ck", "research", "active"))
+        for raw in (os.environ.get("CLAUDE_PROJECT_DIR"), str(cwd), *(str(p) for p in Path(cwd).parents))
+    ):
         return None
     from claude_kiro import research_ledger as rl
+    from claude_kiro.hooks.research_ledger import _live_runs, _read_shared
 
-    runs, seen = [], set()
-    for root in roots:
-        for marker in rl.live_markers(root):
-            key = os.path.realpath(marker.ledger)
-            if key not in seen:
-                seen.add(key)
-                runs.append(marker)
+    runs = _live_runs({"cwd": str(cwd)})
     if not runs:
         return None
     raw = tool_input.get("file_path")
@@ -335,11 +324,13 @@ def _research_write_block(tool_name: str, tool_input: Mapping[str, Any], input_d
     agent = agent if isinstance(agent, str) and agent else None
     reason: Optional[str] = None
     for run in runs:
-        events, error = rl.read_ledger(run.ledger)
-        attribution = rl.attribute_agent(events, agent) if not error else rl.Attribution(None, None, "ledger unreadable")
+        events, error = _read_shared(run.ledger)
+        attribution = rl.attribute_agent(events, agent)
         decision = rl.decide_write(attribution, target, run)
         if not decision.allow:
             reason = decision.reason
+        elif error and agent and attribution.task is None:
+            reason = f"research ledger unavailable: {error}"
         elif attribution.role == "verifier" and tool_name == "Write":
             reason = f"research task {attribution.task} verifier may only Edit research/{attribution.task}.md, not Write it"
         elif attribution.task is not None and attribution.role in ("researcher", "verifier"):
