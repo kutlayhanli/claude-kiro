@@ -9,7 +9,7 @@ from stats_helpers import CONFIDENTIAL
 
 PROPERTIES = {"P-1": "test_p1_is_ck_workflow_true_only_for_the_three_names"}
 
-ALLOWED = ("spec-implement", "spec-implement-iso", "spec-create")
+ALLOWED = ("spec-implement", "spec-implement-iso", "spec-create", "spec-research")
 
 NEAR_MISSES = (
     "spec-implement-v2", "Spec-Implement", " spec-create", "spec-create\n", "spec_create", "spec-plan",
@@ -70,4 +70,4 @@ def test_p1_allowlist_constant_is_exactly_the_three_names():
     from claude_kiro.analytics import ALLOWED_WORKFLOWS
 
     assert set(ALLOWED_WORKFLOWS) == set(ALLOWED)
-    assert len(ALLOWED_WORKFLOWS) == 3
+    assert len(ALLOWED_WORKFLOWS) == len(ALLOWED)
