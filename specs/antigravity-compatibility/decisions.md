@@ -24,3 +24,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 3: create-refuted
+
+- **At:** 2026-12-20T02:49:11Z
+- **Trigger:** create-refuted
+- **Claim:** antigravity-compatibility|refuted:V10 - The test plan still describes commands, record paths and result keys that the design and tasks replaced. Four of the listed live commands will not exist, because Task 12 builds only `commands` and `direct` in the script. Test authors and the maintainer read these rows directly.
+- **Tier:** normal
+- **Ruling:** spec_edit - The mismatch is real: test-plan.md's live Commands table and TC-1/TC-2 rows name agy_checks.py long-run, sandbox, roles and final, but Task 12 builds only commands and direct there, and design.md uses ck antigravity live-check, live-checks/<name>-<time>.json, status and resetsAt. The tasks.md convention covers the Harness Contract names for test authors, but the test plan's 'proposals' note does not cover the Commands table or the TC rows. Design ranks above the test plan, so the test plan should be aligned now: once implementation starts, agents may not reword existing test-plan.md rows, and the auditor checks tests against both documents. The fix changes names, paths and test file locations only, and must leave what each test case asserts unchanged.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
