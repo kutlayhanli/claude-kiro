@@ -18,7 +18,8 @@ async function test(name, fn) {
 const model = { model: 'sonnet', effort: 'medium' }
 const baseArgs = (extra = {}) => ({
   feature: 'demo', projectRoot: '/p', specDir: '/p/specs/demo', planPath: '/p/specs/demo/PLAN.md', date: '2026-12-20',
-  progressRun: 'demo--20261220T000000Z-abc123', etaLine: '', rerun: [], tickets: {},
+  progressRun: 'demo--20261220T000000Z-abc123', etaLine: '', rerun: [],
+  tickets: Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`R${i + 1}`, { researcher: `/p/.ck/research/demo/demo--20261220T000000Z-abc123/tickets/R${i + 1}.researcher.md`, verifier: `/p/.ck/research/demo/demo--20261220T000000Z-abc123/tickets/R${i + 1}.verifier.md` }])),
   agents: { researcher: model, verifier: model, orchestrator: model },
   researcherAgent: 'spec:researcher', verifierAgent: 'spec:verifier', runnerAgent: null, agentSlots: null,
   ...extra,
@@ -33,7 +34,7 @@ const at = (trace, label, ev) => { const e = trace.find(x => x.label === label &
 const gateFail = (n, extra = {}) => ({ [`gate R${n}`]: { exitCode: 1, json: { ok: false, checks: [{ name: `R${n} sources-fetched`, ok: false }], ...extra } } })
 const reasonOf = (list, task) => (list.find(x => x.task === task) || {}).reason
 
-await test('TC-10: answered tasks are skipped; rerun runs only the named task, then synthesis', async () => {
+await test('tc10_ answered tasks are skipped; rerun runs only the named task, then synthesis', async () => {
   const plan = { deps: { R1: [], R2: ['R1'], R3: [] }, answered: ['R1'] }
   const a = await go({ plan })
   assert.ok(!a.s.labels.includes('research R1'))
@@ -44,7 +45,7 @@ await test('TC-10: answered tasks are skipped; rerun runs only the named task, t
   assert.ok(!b.s.labels.some(l => /^(research|verify|gate|spend) R[23]$/.test(l)))
 })
 
-await test('TC-13: answered, failed, notStarted and unverifiedHeavy in the result', async () => {
+await test('tc13_ answered, failed, notStarted and unverifiedHeavy in the result', async () => {
   const plan = { deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: [] }, answered: ['R1'] }
   const { result } = await go({
     plan,
@@ -61,7 +62,7 @@ await test('TC-13: answered, failed, notStarted and unverifiedHeavy in the resul
   assert.ok(result.unverifiedHeavy.includes('R4'))
 })
 
-await test('TC-14: four independent tasks start together with slots 4; slots 2 starts the longest chain first', async () => {
+await test('tc14_ four independent tasks start together with slots 4; slots 2 starts the longest chain first', async () => {
   const clock = new VirtualClock()
   const four = await go({ plan: { deps: { R1: [], R2: [], R3: [], R4: [] } }, clock, delays: { 'research R*': 10 } }, { agentSlots: 4 }, { clock, slots: 4 })
   const starts = ['R1', 'R2', 'R3', 'R4'].map(n => at(four.trace, `research ${n}`, 'start'))
@@ -71,15 +72,19 @@ await test('TC-14: four independent tasks start together with slots 4; slots 2 s
   const two = await go({ plan: { deps: { R1: [], R2: [], R3: ['R1'], R4: [] } }, clock: clock2, delays: { 'research R*': 10 } }, { agentSlots: 2 }, { clock: clock2, slots: 2 })
   const started = two.trace.filter(e => e.ev === 'start' && /^research /.test(e.label)).map(e => e.label)
   assert.deepEqual(started.slice(0, 2), ['research R1', 'research R2'])
+  const clock3 = new VirtualClock()
+  const three = await go({ plan: { deps: { R1: [], R2: [], R3: [], R4: ['R3'] } }, clock: clock3, delays: { 'research R*': 10 } }, { agentSlots: 2 }, { clock: clock3, slots: 2 })
+  const started3 = three.trace.filter(e => e.ev === 'start' && /^research /.test(e.label)).map(e => e.label)
+  assert.deepEqual(started3.slice(0, 2), ['research R3', 'research R1'])
 })
 
-await test('TC-15: a dependent starts as soon as its dependency is answered, while a slow task still runs', async () => {
+await test('tc15_ a dependent starts as soon as its dependency is answered, while a slow task still runs', async () => {
   const clock = new VirtualClock()
   const { trace } = await go({ plan: { deps: { R1: [], R2: [], R3: ['R1'] } }, clock, delays: { 'research R1': 10, 'research R2': 1000 } }, {}, { clock })
   assert.ok(at(trace, 'research R3', 'start') < at(trace, 'research R2', 'end'))
 })
 
-await test('TC-16: a failed gate fails the task even when the verifier supports every claim; dependents never start', async () => {
+await test('tc16_ a failed gate fails the task even when the verifier supports every claim; dependents never start', async () => {
   const { result, s } = await go({ plan: { deps: { R1: [], R2: ['R1'], R3: [] } }, ...gateFail(1) })
   assert.ok(result.failed.some(f => f.task === 'R1'))
   assert.ok(!result.answered.includes('R1'))
@@ -88,7 +93,7 @@ await test('TC-16: a failed gate fails the task even when the verifier supports 
   assert.ok(result.answered.includes('R3'))
 })
 
-await test('TC-17: a thrown researcher or a cap-exhausted one with no answer fails the task, others continue', async () => {
+await test('tc17_ a thrown researcher or a cap-exhausted one with no answer fails the task, others continue', async () => {
   const plan = { deps: { R1: [], R2: ['R1'], R3: [] } }
   const thrown = await go({ plan, 'research R1': () => { throw new Error('agent crashed') } })
   const capped = await go({ plan, 'research R1': { task: 'R1', path: null, claims: [], capReached: true } })
@@ -100,13 +105,13 @@ await test('TC-17: a thrown researcher or a cap-exhausted one with no answer fai
   }
 })
 
-await test('TC-18: a cycle or an unknown dependency is refused before any researcher starts', async () => {
-  const cyc = researchPlan({ deps: { R1: ['R2'], R2: ['R1'], R3: ['R1'] }, cycles: [['R1', 'R2']], problems: ['dependency cycle: R1, R2'] })
+await test('tc18_ a cycle or an unknown dependency is refused before any researcher starts', async () => {
+  const cyc = researchPlan({ deps: { R1: ['R2'], R2: ['R1'], R3: ['R1'] }, cycles: [['R1', 'R2']], problems: [] })
   cyc.ready = []
-  const a = await go({ plan: cyc })
-  const unk = researchPlan({ deps: { R1: [], R3: ['R9'] }, unknownDeps: { R3: ['R9'] }, problems: ['R3 depends on unknown R9'] })
+  const a = await go({ plan: cyc, 'plan research': { exitCode: 1, json: cyc } })
+  const unk = researchPlan({ deps: { R1: [], R3: ['R9'] }, unknownDeps: { R3: ['R9'] }, problems: [] })
   unk.ready = []
-  const b = await go({ plan: unk })
+  const b = await go({ plan: unk, 'plan research': { exitCode: 1, json: unk } })
   for (const { result, s } of [a, b]) {
     assert.ok(!s.labels.some(l => /^(research|verify) /.test(l)))
     assert.equal(result.outcome, 'refused')
@@ -116,7 +121,7 @@ await test('TC-18: a cycle or an unknown dependency is refused before any resear
   assert.ok(/R3/.test(text(b)) && /R9/.test(text(b)))
 })
 
-await test('TC-47: every answered task has an earlier gate call that answered exit 0 with ok true', async () => {
+await test('tc47_ every answered task has an earlier gate call that answered exit 0 with ok true', async () => {
   const check = ({ result, s }) => {
     for (const n of result.answered) {
       const label = `gate ${n}`
@@ -137,14 +142,14 @@ await test('TC-47: every answered task has an earlier gate call that answered ex
   for (const n of ['R1', 'R2']) { assert.ok(idx(plain.s, `verify ${n}`) < idx(plain.s, `gate ${n}`)); assert.ok(idx(plain.s, `research ${n}`) < idx(plain.s, `verify ${n}`)) }
 })
 
-await test('TC-60: at the spend cap the second task gets no researcher and is listed with the reason', async () => {
+await test('tc60_ at the spend cap the second task gets no researcher and is listed with the reason', async () => {
   const { result, s } = await go({ plan: { deps: { R1: [], R2: [] }, spendCapUsd: 5 }, spend: [1.0, 5.0] })
   assert.ok(s.labels.includes('research R1'))
   assert.ok(!s.labels.includes('research R2'))
   assert.match(reasonOf(result.notStarted, 'R2') || '', /spend cap reached/)
 })
 
-await test('TC-61: running tasks finish, synthesis runs, and the run stops at the cap', async () => {
+await test('tc61_ running tasks finish, synthesis runs, and the run stops at the cap', async () => {
   const clock = new VirtualClock()
   const { result, s } = await go({
     plan: { deps: { R1: [], R2: [], R3: ['R1'] }, spendCapUsd: 5 },
@@ -159,7 +164,7 @@ await test('TC-61: running tasks finish, synthesis runs, and the run stops at th
   assert.match(reasonOf(result.notStarted, 'R3') || '', /spend cap reached/)
 })
 
-await test('TC-62: an unreadable spend answer holds the task back, its dependent too, and a later task still starts', async () => {
+await test('tc62_ an unreadable spend answer holds the task back, its dependent too, and a later task still starts', async () => {
   const forms = [
     ['exit 1', () => ({ exitCode: 1, json: { priced_usd: 1.0 } })],
     ['json null', () => ({ exitCode: 0, json: null })],
@@ -183,15 +188,15 @@ await test('TC-62: an unreadable spend answer holds the task back, its dependent
   }
 })
 
-await test('TC-87: the full workflow completes with Date and Math.random throwing', async () => {
+await test('tc87_ the full workflow completes with Date and Math.random throwing', async () => {
   const { result } = await go({ plan: { deps: { R1: [], R2: ['R1'], R3: [] } } }, {}, throwingGlobals())
   assert.deepEqual([...result.answered].sort(), ['R1', 'R2', 'R3'])
   assert.equal(result.outcome, 'completed')
 })
 
-await test('TC-95: the synthesis gate result is reported, passes --reject, and leaves answered tasks answered', async () => {
+await test('tc95_ the synthesis gate result is reported, passes --reject, and leaves answered tasks answered', async () => {
   const plan = { deps: { R1: [], R2: [] } }
-  const bad = await go({ plan, 'gate synthesis': { exitCode: 1, json: { ok: false, failures: ['synthesis-cites'], checks: [{ name: 'synthesis-cites', ok: false }], summary: { rejectedTo: 'RESEARCH.rejected.md' } } } })
+  const bad = await go({ plan, 'gate synthesis': { exitCode: 1, json: { ok: false, failures: [], checks: [{ name: 'synthesis-no-upgrade', ok: true }, { name: 'synthesis-cites', ok: false }], summary: { rejectedTo: 'RESEARCH.rejected.md' } } } })
   assert.deepEqual(bad.result.synthesis, { written: true, gateOk: false, failures: ['synthesis-cites'], rejectedTo: 'RESEARCH.rejected.md' })
   assert.deepEqual([...bad.result.answered].sort(), ['R1', 'R2'])
   assert.match(bad.s.prompts['gate synthesis'], /--reject/)
