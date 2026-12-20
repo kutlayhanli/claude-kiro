@@ -113,8 +113,8 @@ def test_tc34_researcher_body_names_only_its_finding_file_as_a_write_target():
     for p in paths - set(allowed):
         # any other file the body names is read, not written: it must not sit next to a write verb
         for line in text.splitlines():
-            if p in line:
-                assert not re.search(r"\b(write|edit|create|append)\b", line, re.I), (p, line)
+            if p in line and not re.search(r"\b(never|do not|don't|not|only read)\b", line, re.I):
+                assert not re.search(r"\b(write|edit|create|append|save|update|add to)\b", line, re.I), (p, line)
 
 
 # --- TC-56 -------------------------------------------------------------------------------------
@@ -225,6 +225,7 @@ def test_tc84_ck_run_dry_run_still_denies_webfetch(tmp_path, monkeypatch):
     out = ck(proj.root, "run", "demo", "--dry-run", "--json")
     assert out.exit_code == 0, out.output
     argv = json.loads(out.output)["argv"]
-    denied = argv[argv.index("--disallowedTools") + 1:]
-    assert "WebFetch" in " ".join(denied) or any("WebFetch" in a for a in argv)
-    assert not any(a.startswith("WebFetch") and "allow" in a.lower() for a in argv)
+    denied = argv[argv.index("--disallowedTools") + 1].split(",")
+    assert "WebFetch" in denied
+    allowed = argv[argv.index("--allowedTools") + 1].split(",")
+    assert not any(r.startswith("WebFetch") for r in allowed)

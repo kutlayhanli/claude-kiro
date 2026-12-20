@@ -935,7 +935,7 @@ update `tests/test_plugin.py` per the test plan's "Must be added" item 7. TC-26:
 by design only for its own finding; see TC-34 and Task 29); `researcher.md` includes `WebSearch`, `WebFetch`, `Read`
 and excludes `Edit`, `MultiEdit`, `Bash`, `NotebookEdit`. TC-27: the verifier body says re-fetch only the cited URL,
 never search, never substitute a source. TC-31: `ck agents --json` (CliRunner, isolated `CK_CONFIG_HOME`) shows
-researcher sonnet/medium, verifier sonnet/high; after `ck agents set researcher --model opus --effort high` the next
+researcher sonnet/medium, verifier sonnet/high; after `ck agents set researcher.model opus` and `ck agents set researcher.effort high` the next
 listing shows it. TC-32: frontmatter model/effort equal `ck agents` defaults
 (`test_agent_defaults_match_ck_agents_defaults` with the extended `AGENTS`). TC-34: the researcher body names only
 `specs/<f>/research/R<n>.md` as a write target. TC-56: `plugin/hooks/hooks.json` has a PreToolUse group matching
@@ -960,7 +960,8 @@ commands) and `test_tc19_registration` in `tests/test_guard_postcheck.py` (the `
 - `tests/test_plugin.py` - extend pinned lists, hooks.json parity test, launch-skill assertions and guide check (TC-32, TC-56, TC-82)
 - `tests/test_gate.py` - pinned installed-hook list gains `research-ledger`
 - `tests/test_guard_postcheck.py` - pinned registration set gains `research-ledger`
-**Verify:** `uv run pytest -q tests/test_research_registration.py tests/test_plugin.py` `uv run pytest -q tests/test_gate.py tests/test_guard_postcheck.py -k "init_installs_hooks or tc19_registration"`
+- `tests/test_upgrade.py` - the `ck upgrade --vendor` test's pinned PostToolUse list gains one `research-ledger` entry
+**Verify:** `uv run pytest -q tests/test_research_registration.py tests/test_plugin.py` `uv run pytest -q tests/test_gate.py tests/test_guard_postcheck.py -k "init_installs_hooks or tc19_registration"` `uv run pytest -q tests/test_upgrade.py -k refreshes_managed_files`
 **Verifies:** Task 27 (TC-26, TC-27, TC-31, TC-34), Task 28 (TC-56, the hooks.json parity test and the pinned hook lists), Task 52 (TC-32, TC-82, TC-84 and the test_plugin.py lists)
 
 **Acceptance:**
@@ -999,7 +1000,7 @@ Harness Contract: owns `plugin/agents/researcher.md`, `plugin/agents/verifier.md
 **Verified by:** Task 26
 
 **Acceptance:**
-- [ ] `ck agents --json` lists `researcher` (sonnet, medium) and `verifier` (sonnet, high), and `ck agents set researcher --model opus` changes it
+- [ ] `ck agents --json` lists `researcher` (sonnet, medium) and `verifier` (sonnet, high), and `ck agents set researcher.model opus` changes it
 - [ ] `researcher.md` grants only Read, Grep, Glob, Write, WebSearch and WebFetch; `verifier.md` has WebFetch and no WebSearch
 - [ ] Both agent bodies state the ticket-first, `unverified` and verdict rules above
 
@@ -1031,7 +1032,7 @@ Harness Contract: owns `ck --hook research-ledger` in `HookRegistry` and `HOOK_S
 - `src/claude_kiro/cli/main.py` - lazy fast path for `--hook research-ledger`; hook removal recognises the guarded command
 - `plugin/bin/ck-research-hook` - new fast-exit shim (executable)
 - `plugin/hooks/hooks.json` - PreToolUse `WebFetch|WebSearch|Read` and PostToolUse `WebFetch` entries
-**Verify:** `uv run pytest -q tests/test_research_hook.py tests/test_research_hook_noop_properties.py tests/test_research_redteam_story6.py` `uv run pytest -q tests/test_research_registration.py -k tc56_` `uv run pytest -q tests/test_plugin.py -k hooks_json_reproduces` `uv run pytest -q tests/test_gate.py tests/test_guard_postcheck.py -k "init_installs_hooks or tc19_registration"` `uv run pytest -q -m serial tests/test_research_hook_perf.py`
+**Verify:** `uv run pytest -q tests/test_research_hook.py tests/test_research_hook_noop_properties.py tests/test_research_redteam_story6.py` `uv run pytest -q tests/test_research_registration.py -k tc56_` `uv run pytest -q tests/test_plugin.py -k hooks_json_reproduces` `uv run pytest -q tests/test_gate.py tests/test_guard_postcheck.py -k "init_installs_hooks or tc19_registration"` `uv run pytest -q tests/test_upgrade.py -k refreshes_managed_files` `uv run pytest -q -m serial tests/test_research_hook_perf.py`
 **Verified by:** Task 22, Task 23, Task 24, Task 25, Task 26
 
 **Acceptance:**
