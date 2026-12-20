@@ -230,7 +230,7 @@ Harness Contract: owns `spec_parser.classify_track`, `validate_tracks`, `TrackEr
 ---
 
 ### Task 5: Property-test the research plan seam (ready order, cycles, monotonic readiness)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.1, 3.2, 3.4, 3.5
 **Description:** Properties P-1 (host TC-20), P-4 (host TC-19), P-6 (host TC-20). P-1: for acyclic graphs of 1-15
@@ -249,9 +249,9 @@ the real CLI) lives in Task 34. Module map `PROPERTIES = {"P-1": ..., "P-4": ...
 **Verifies:** Task 6 (parse_research_tasks_text, plan_research)
 
 **Acceptance:**
-- [ ] Generators cover every surface form and negative in the P-1, P-4, P-6 rows
-- [ ] Deterministic settings; properties call `plan_research`/`parse_research_tasks_text`
-- [ ] Fails before the implementation on the missing `claude_kiro.research_tasks` module
+- [x] Generators cover every surface form and negative in the P-1, P-4, P-6 rows
+- [x] Deterministic settings; properties call `plan_research`/`parse_research_tasks_text`
+- [x] Fails before the implementation on the missing `claude_kiro.research_tasks` module
 
 **Dependencies:** Task 1 (factory for research-tasks.md text)
 **Complexity:** Medium
