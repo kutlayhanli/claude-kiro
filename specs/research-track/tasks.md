@@ -1086,7 +1086,7 @@ gets the decision it gets today, and with no active run nothing changes.
 ---
 
 ### Task 30: Restrict researcher and verifier writes in the pre-tool guard
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.9, 6.9
 **Description:** In `src/claude_kiro/hooks/pre_tool_guard.py`, for an `Edit|Write|MultiEdit` call:
@@ -1100,10 +1100,10 @@ Keep the import lazy so the guard's cost with no active run is unchanged.
 **Verified by:** Task 29
 
 **Acceptance:**
-- [ ] During an active run, a bound researcher's Write to `research/R1.md` of its own task is allowed, and a Write to any other path (`research/R2.md`, `PLAN.md`, source files) is denied
-- [ ] A bound verifier's Edit of its task's finding is allowed, and a Write of a new file is denied
-- [ ] During an active run, a write to `research/ledger/<run>.jsonl` or under `.ck/research/` is denied for every caller, the main session included
-- [ ] With no active research run, every existing pre-tool-guard decision is unchanged
+- [x] During an active run, a bound researcher's Write to `research/R1.md` of its own task is allowed, and a Write to any other path (`research/R2.md`, `PLAN.md`, source files) is denied
+- [x] A bound verifier's Edit of its task's finding is allowed, and a Write of a new file is denied
+- [x] During an active run, a write to `research/ledger/<run>.jsonl` or under `.ck/research/` is denied for every caller, the main session included
+- [x] With no active research run, every existing pre-tool-guard decision is unchanged
 
 **Dependencies:** Task 8 (calls decide_write, attribute_agent, live_markers), Task 28 (its tests bind agents to tickets through the research hook), Task 29 (its tests are the oracle)
 **Complexity:** Low
