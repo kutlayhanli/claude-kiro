@@ -13,3 +13,16 @@
 - **Commit:** d9cdb395cfb40583871a98357dc1be10ddaf8e82
 - **Landed:** yes
 
+## Ruling 2: Task 37 (gate-failure)
+
+- **At:** 2026-12-20T06:42:20Z
+- **Trigger:** gate-failure
+- **Claim:** 37|gate:test_tc97_untouched_ledger_of_a_fetched_source_passes - Task 37 still fails its gate after 3 attempt(s) on sonnet, opus. Failures: tests/test_research_gate_isolation.py::test_tc97_untouched_ledger_of_a_fetched_source_passes: "tests/test_research_gate_isolation.py::test_tc97_untouched_ledger_of_a_fetched_source_passes (TC-97, line 278): value 0 does not match the test plan, expected 200"
+- **Tier:** risky
+- **Ruling:** spec_edit - The test is right and the TC-97 row was incomplete. The failure comes from the gate's row-fidelity check (src/claude_kiro/gate.py `_row_fidelity`, src/claude_kiro/fidelity.py `_check_numbers`), not from a failing assertion about the product. That check treats a lone number in a row's Scenario as the value the row's tests must assert. The only number in TC-97's Scenario was 200, the HTTP code of the hand-forged `result` line. Line 278 of the test is `assert code == 0`, where `code` is the exit code of `ck gate`. So the check compared a process exit code with an HTTP status. Exit 0 for the untouched ledger of a properly fetched source is the correct expectation: tasks.md Task 41 says exit 0 when all checks pass and 1 when any fails, and Task 37 says the untouched ledger passes. Asserting 200 there would be wrong, and dropping or disguising the exit-code assertion to satisfy the check would weaken the test. The row never stated the exit codes its tests assert, so I added them. I ran the fidelity functions on the Task 37 worktree's test file against both versions of the plan. Before the edit there was exactly this one mismatch. After it there are no mismatches for TC-39, TC-43, TC-45 or TC-97, and the `0` at line 278 becomes a reviewer-only item ('row states several thresholds'). I did not rerun the full `ck gate` for Task 37. No requirement changes, and what counts as verified does not change.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** specs/research-track/test-plan.md, TC-97 row, Then clause only. It now says the first three forged variants exit 1 and fail R1's hook-ledger check, the `seq` cases exit 1 and fail the readable check, and the untouched ledger exits 0 and passes both checks. The Given clause, including the 200 `result`, is unchanged. The test file /home/kutlay/Workspace/claude-kiro/.ck/worktrees/research-track-task-37/tests/test_research_gate_isolation.py needs no change for this claim; Task 37's branch needs this test-plan edit before its gate is rerun.
+- **Commit:** dda2a9bcf5413f819743ef17f52dca3665f3a482
+- **Landed:** yes
+
