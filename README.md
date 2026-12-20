@@ -12,7 +12,7 @@ Claude Kiro `ck` provides:
 - **Slash commands** for structured workflows
 - **Output styles** that enforce disciplined responses
 
-**Prompt → Plan → Requirements → Design → Tasks → Implementation**
+**Prompt → Plan → (Research) → Requirements → Design → Tasks → Implementation**
 
 ## OpenCode
 
@@ -86,7 +86,7 @@ Projects keep only their own choices in the repository: `.claude/settings.json` 
 ck init --vendor     # new project; or `ck vendor` in an existing one
 ```
 
-This copies the commands to `.claude/commands/spec/` (still `/spec:plan`, `/spec:create`, `/spec:review`, `/spec:implement`, `/spec:spawn-worktree`), the workflows to `.claude/workflows/`, the agent types (with this project's models) to `.claude/agents/ck-*.md`, and the hooks to `.claude/settings.local.json`, and switches the plugin off for that project so a machine that has it doesn't see each command twice. Commit the copies; re-run `ck vendor` (or `ck upgrade`) after updating ck. `ck upgrade --plugin` goes back to the plugin.
+This copies the commands to `.claude/commands/spec/` (still `/spec:plan`, `/spec:research`, `/spec:create`, `/spec:review`, `/spec:implement`, `/spec:spawn-worktree`), the workflows to `.claude/workflows/`, the agent types (with this project's models) to `.claude/agents/ck-*.md`, and the hooks to `.claude/settings.local.json`, and switches the plugin off for that project so a machine that has it doesn't see each command twice. Commit the copies; re-run `ck vendor` (or `ck upgrade`) after updating ck. `ck upgrade --plugin` goes back to the plugin.
 
 ### Updating an existing setup
 
@@ -172,6 +172,7 @@ The test plan has a required **Properties** section. Every universally quantifie
 1. **Initialize:** `ck setup` once per machine installs the `spec` plugin; `ck init` enables it in your project
 2. **Plan:** `/spec:plan "feature"` - Discuss interactively, decide one question at a time, record decisions in `specs/<name>/PLAN.md`
    - **Explore (optional):** `/spec:explore <name>` - Run quick, throwaway experiments on the plan's open questions and assumptions before committing to a spec; findings go to `specs/<name>/EXPLORE.md`, probes to `specs/<name>/explore/`, product code is only touched in a throwaway worktree. It ends by routing back to `/spec:plan`, on to `/spec:create`, "just do it", or drop it
+   - **Research (optional):** `/spec:research <name>` - Answer the plan's `## Research` questions from sources, each answer checked by a verifier; findings go to `specs/<name>/RESEARCH.md`. Route: plan -> research -> (back to plan | create). It runs in-session only, not under `ck run`; add `"WebFetch"` and `"WebSearch"` to `permissions.allow` so long runs are not stopped by per-domain prompts (documented only; `ck init` does not write it).
 3. **Create specs:** `/spec:create <name>` - A workflow writes requirements, then design and an integration-first test plan in parallel, then test and impl task tracks in parallel, then adversarially reviews and revises them. A fix that would change behaviour a criterion governs comes back to you as a decision, and a consistency check diffs the revision against a pre-revision snapshot to catch contradictions the fixes introduced
 4. **Implement:** `/spec:implement task` - Test-track tasks write integration tests first; impl-track tasks make them pass. Done only when `ck gate` passes
 5. **Parallelize:** `/spec:implement <spec>` (no task number) runs the whole spec as a workflow:
@@ -222,6 +223,7 @@ The test plan has a required **Properties** section. Every universally quantifie
 ### Claude Code Slash Commands (from the `spec` plugin)
 - `/spec:plan <feature>` - Discuss and decide the approach interactively (writes PLAN.md)
 - `/spec:explore <feature or question>` - Quick, throwaway experiments that settle what the plan depends on (writes EXPLORE.md)
+- `/spec:research <spec> [R<n> ...]` - Answer the plan's research questions from sources, each answer checked by a verifier (writes RESEARCH.md). Route: plan -> research -> (back to plan | create). Research runs in-session only, not under `ck run` (which denies WebFetch). To avoid per-domain prompts on long runs, add `"WebFetch"` and `"WebSearch"` to `permissions.allow` in your Claude Code settings (documented only; `ck init` does not write it)
 - `/spec:create <name>` - Write the spec as a workflow, ending in adversarial review
 - `/spec:implement <spec | task> [--model M] [--effort E] [--review-model M] [--no-review]` - Implement a task or a whole spec (Done is enforced by `ck gate`; models per role from `ck agents`)
 - `/spec:review <spec>` - Adversarially review an existing spec, apply surviving fixes, and check the revision for contradictions with the criteria

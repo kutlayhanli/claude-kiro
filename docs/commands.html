@@ -147,6 +147,37 @@
             "
           />
 
+          <h2>/spec:research</h2>
+
+          <p>
+            Answer the plan's research questions from sources, with a
+            verifier checking each answer. The route is
+            <code>plan -&gt; research -&gt; (back to plan | create)</code>:
+            use <code>/spec:explore</code> for experiments on code, and
+            <code>/spec:research</code> for questions that sources can answer.
+          </p>
+
+          <div class="code-block">
+            <code>/spec:research &lt;spec&gt; [R&lt;n&gt; ...]</code>
+          </div>
+
+          <p>
+            Research runs in-session only. It does not run under
+            <code>ck run</code>, which denies WebFetch. To keep long runs from
+            stopping at per-domain prompts, add
+            <code>"WebFetch"</code> and <code>"WebSearch"</code> to
+            <code>permissions.allow</code> in your settings (documented only;
+            <code>ck init</code> does not write it).
+          </p>
+
+          <hr
+            style="
+              margin: var(--space-8) 0;
+              border: 0;
+              border-top: 1px solid hsl(var(--border));
+            "
+          />
+
           <h2>/spec:create</h2>
 
           <p>

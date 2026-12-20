@@ -1769,7 +1769,7 @@ The explore-skill half of TC-7 is checked at Task 50, together with the output s
 ---
 
 ### Task 50: Document the research route in README, output style, without-workflow guide, plugin description and docs site
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 11.1, 11.3, 11.4, 2.9
 **Description:** Show `/spec:research` and the route `plan -> research -> (back to plan | create)` next to the existing routes in each of these:
@@ -1790,10 +1790,10 @@ The README half of TC-83 is checked at Task 51, together with the research skill
 **Verified by:** Task 47
 
 **Acceptance:**
-- [ ] Each of the five files mentions `/spec:research` and the route `plan -> research -> (back to plan | create)`
-- [ ] The README and docs state in-session only and show the WebFetch/WebSearch allow rule
-- [ ] The output style suggests `/spec:research` after `Research planned` and `/spec:explore` for code experiments
-- [ ] The without-workflow guide has a research section using `ck stats begin --kind research`, the `spec:researcher` and `spec:verifier` subagents and their tickets
+- [x] Each of the five files mentions `/spec:research` and the route `plan -> research -> (back to plan | create)`
+- [x] The README and docs state in-session only and show the WebFetch/WebSearch allow rule
+- [x] The output style suggests `/spec:research` after `Research planned` and `/spec:explore` for code experiments
+- [x] The without-workflow guide has a research section using `ck stats begin --kind research`, the `spec:researcher` and `spec:verifier` subagents and their tickets
 
 **Dependencies:** Task 49 (TC-7 also reads the explore-skill text that task edits), Task 47 (its tests are the oracle)
 **Complexity:** Low
