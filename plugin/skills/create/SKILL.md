@@ -51,6 +51,7 @@ Your job here is to set up the run, launch it, and bring back anything that need
 2. The spec directory is `specs/[feature-name]/` at the project root. If the project still has `.claude/specs/[feature-name]/`, tell me to run `ck migrate` first and stop.
 3. Read `specs/[feature-name]/PLAN.md` if it exists.
    - **Status `Decided`:** good, continue.
+   - **Status `Research planned`:** the plan is not Decided: its research questions are still open. List the open decisions (the `Informs` ones) and point me to `/spec:research` to answer them, or `/spec:plan` to decide now. Do not launch the workflow.
    - **Status `Discussing` or open questions remain:** list the open items and ask me (AskUserQuestion) whether to resolve them now with `/spec:plan`, or proceed and let the spec record assumptions.
    - **No PLAN.md:** say that `/spec:plan` is where we normally decide the approach, and ask whether to run it first (recommended for anything non-trivial) or proceed from the description. If I proceed and the description is ambiguous, ask at most 3 shaping questions now and pass the answers along as context.
 4. If `requirements.md`, `design.md`, or `tasks.md` already exist in that directory, ask whether to overwrite them, evolve them into a new spec (new name, `evolvesFrom` set), or stop.

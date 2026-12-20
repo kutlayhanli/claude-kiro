@@ -1733,7 +1733,7 @@ workflow does not appear before the approval paragraph. Tests named `test_tc8_re
 ---
 
 ### Task 49: Route the plan, create and explore skills to research
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9
 **Description:**
@@ -1754,13 +1754,13 @@ The explore-skill half of TC-7 is checked at Task 50, together with the output s
 **Verified by:** Task 47
 
 **Acceptance:**
-- [ ] The plan skill's template has a `## Research` section with question, scope, depth, cap, Informs and a run spend cap
-- [ ] The template's `## Research` example passes `research_tasks.research_readiness` unchanged
-- [ ] The plan skill sets `Research planned` only after `ck principles check` passes and every question names a decision, confirms it with `ck principles check --research`, and then says to run `/spec:research <f>`
-- [ ] The plan skill reads `RESEARCH.md` on resume and cites findings and still-unknown items, and never cites `RESEARCH.rejected.md` (8.6)
-- [ ] The create skill refuses to treat `Research planned` as Decided and lists the open decisions
-- [ ] The explore skill distinguishes experiments on code from research from sources
-- [ ] `tests/test_skill_contracts.py` still passes
+- [x] The plan skill's template has a `## Research` section with question, scope, depth, cap, Informs and a run spend cap
+- [x] The template's `## Research` example passes `research_tasks.research_readiness` unchanged
+- [x] The plan skill sets `Research planned` only after `ck principles check` passes and every question names a decision, confirms it with `ck principles check --research`, and then says to run `/spec:research <f>`
+- [x] The plan skill reads `RESEARCH.md` on resume and cites findings and still-unknown items, and never cites `RESEARCH.rejected.md` (8.6)
+- [x] The create skill refuses to treat `Research planned` as Decided and lists the open decisions
+- [x] The explore skill distinguishes experiments on code from research from sources
+- [x] `tests/test_skill_contracts.py` still passes
 
 **Dependencies:** Task 6 (TC-1 compares the stated default caps with research_tasks.DEFAULT_CAPS), Task 47 (its tests are the oracle)
 **Complexity:** Low
