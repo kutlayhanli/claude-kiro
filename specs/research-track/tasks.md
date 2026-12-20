@@ -788,7 +788,7 @@ Harness Contract: owns run activation and deactivation (the test plan's `ck rese
 ---
 
 ### Task 22: Test the research-ledger hook (recording, attribution, caps, no-run pass-through, write failure, two runs)
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 1.8, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 7.3, 7.8
 **Description:** Implement TC-48, TC-49, TC-50, TC-51, TC-52, TC-53, TC-54 (hook part), TC-55, TC-57, TC-58, TC-59,
