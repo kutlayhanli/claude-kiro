@@ -50,7 +50,10 @@ the agent to `Read` its ticket as its first step. The `research-ledger` hook als
 `Read` of a ticket path binds that `agent_id` to (run, task, role) in the hook ledger, before the agent can search
 or fetch. From then on every WebSearch/WebFetch from that `agent_id` is attributed at call time (6.3), so the
 per-task cap can be enforced before the call runs. An agent that never read a ticket, or read tickets of two
-different tasks, is unattributed: its calls count against the run cap and prove nothing (6.4). The rejected
+different tasks, is unattributed: its calls count against the run cap and prove nothing (6.4). When several runs are
+live in one checkout, the binds of all of them decide: an agent bound to one task of one live run is attributed, and its
+calls are recorded and counted in that run only (6.8). An agent bound in no live run, or to two tasks (of one run or of
+two runs), is unattributed, and its calls are recorded and counted in every live run (6.4). The rejected
 alternative, a task tag inside each WebFetch prompt, cannot cover WebSearch (the tag would pollute the query) and so
 cannot enforce the "searches plus fetches" cap.
 
@@ -811,14 +814,19 @@ sequenceDiagram
   check.
 - **6.2** Failed/blocked fetch: no PostToolUse or a non-2xx `code` -> no `result` with `ok: true`; `is_success` is the
   only test.
-- **6.4** Unattributed fetch: `attribute_agent` returns `task: None`; the call is recorded with `task: null`,
-  counted in `CallCounts.total` of every live run of the project (it cannot be assigned to one, so each run's cap
-  counts it), and the gate only accepts `result` events whose `task` equals the claim's task.
+- **6.4** Unattributed fetch: the agent is bound in no live run, or to more than one task counted over all live runs
+  (R1 of two specs is two tasks). The call is recorded with `task: null`, counted in `CallCounts.total` of every live
+  run of the project (it cannot be assigned to one, so each run's cap counts it), and the gate only accepts `result`
+  events whose `task` equals the claim's task.
 - **6.7** Ledger write failure: PreToolUse cannot write a `call` event -> the call is denied with "research ledger
   unavailable: <error>" (the cap cannot be counted, so the call does not run and leaves no record); PostToolUse
   cannot write a `result` -> the fetch has no record (proves nothing) and the hook returns `additionalContext`
   telling the agent; the researcher/verifier returns it in `ledgerErrors`, and the workflow puts it in the run
   summary. The hook also tries to append an `error` event and writes the message to stderr.
+- **6.8** Several live runs: `attribute_agent` reads one run's events, so "no ticket read" in one run does not make the
+  call unattributed while the agent is bound in another. The hook asks it for every live run first. When exactly one run
+  has binds of the agent and they name one task, the `call`, `blocked` and `result` events go to that run's ledger only
+  and only its caps apply; the other runs record and count nothing.
 - **6.9** Write to the ledger, marker or tickets during an active run: the pre-tool guard denies it for every caller with
   "the research hook ledger is written by the hook only". The guard covers the Edit, Write and MultiEdit tools; a shell
   command is not covered by it, and a partial line added that way still fails the 5.16 and `seq` rules.
@@ -934,7 +942,7 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 6.5 | verifier tickets bind to the verified task; verifier calls count in that task's `by_task` |
 | 6.6 | shell guard fast exit (`ck-research-hook`, `RESEARCH_HOOK_COMMAND`); `checkout_root`; `marker_is_live`; hook returns None with no live marker |
 | 6.7 | PreToolUse deny on write failure; PostToolUse `additionalContext`; `ledgerErrors` in the summary |
-| 6.8 | per-spec marker `.ck/research/active/<spec>.json` and per-run ledger file |
+| 6.8 | per-spec marker `.ck/research/active/<spec>.json` and per-run ledger file; an attributed call is recorded and counted only in the run its agent is bound in |
 | 6.9 | `decide_write` protected paths in `pre_tool_guard.py` |
 | 7.1 | `decide_call` task cap deny |
 | 7.2 | `decide_call` run call cap deny (attributed + unattributed) |
