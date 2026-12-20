@@ -599,7 +599,7 @@ question) when one does not.
 ---
 
 ### Task 16: Test research runs in ck reporting (progress, eta, stats, cost, share, graph, labels)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.9, 7.4, 7.6, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9
 **Description:** Implement TC-12 (CLI part), TC-69, TC-70, TC-71, TC-72, TC-73, TC-74, TC-75, TC-93 and TC-102. TC-12: `ck
@@ -629,9 +629,9 @@ is the sum of those two agents only; with one of the two transcripts removed the
 **Verifies:** Task 19 (TC-12, TC-71, TC-72, TC-74, TC-93), Task 20 (TC-73, TC-102), Task 21 (TC-69, TC-70), Task 35 (TC-75)
 
 **Acceptance:**
-- [ ] Real `ck progress|eta|stats|cost|graph` subprocesses and a fake Claude home on disk (`FakeClaudeHome`); analytics code not mocked
-- [ ] Existing implement/create outputs are compared byte for byte under a fixed clock
-- [ ] Tests fail before the implementation on the rejected `--kind research` choice or the dropped `spec-research` run
+- [x] Real `ck progress|eta|stats|cost|graph` subprocesses and a fake Claude home on disk (`FakeClaudeHome`); analytics code not mocked
+- [x] Existing implement/create outputs are compared byte for byte under a fixed clock
+- [x] Tests fail before the implementation on the rejected `--kind research` choice or the dropped `spec-research` run
 
 **Dependencies:** Task 1 (`FakeSession.research_run`, factory, `write_ledger`), Task 2 (TC-93 reads the stub's label corpus, TC-73 its captured cost answer)
 **Complexity:** High
