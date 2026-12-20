@@ -1470,7 +1470,7 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 ---
 
 ### Task 42: Test the research workflow's scheduling, failure propagation, gate requirement and spend cap
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 2.7, 2.8, 2.10, 3.1, 3.2, 3.3, 3.4, 3.8, 5.14, 7.4, 7.5, 7.6, 8.2, 8.4, NFR-1, NFR-2, NFR-5
 **Description:** Implement TC-10, TC-13 (workflow part), TC-14, TC-15, TC-16, TC-17, TC-18, TC-47, TC-60, TC-61,
