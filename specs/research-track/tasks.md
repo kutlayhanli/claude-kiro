@@ -1139,7 +1139,7 @@ task with no `**Cap:**` and lists it in `capsDefaulted` (1.8/7.8 visibility).
 ---
 
 ### Task 32: Test fail-closed unknown tracks in tasks.md through `ck plan` and `ck gate`
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.1, 10.2, 10.3, 10.4, 10.5
 **Description:** Implement TC-76, TC-77, TC-78, TC-79 and TC-80. TC-76: tasks.md with Tracks `test`, `Test`, `impl`,
@@ -1160,10 +1160,10 @@ their branches, and the result reports the track error and no fallback schedule;
 **Verifies:** Task 35 (TC-76, TC-77, TC-80 through ck plan; TC-79 in the implement workflow), Task 41 (TC-78 through ck gate)
 
 **Acceptance:**
-- [ ] Real `ck plan` / `ck gate` subprocesses on real tasks.md files
-- [ ] TC-77/TC-78 fail today because an unknown Track parses as impl (exit 0), the right reason
-- [ ] TC-78 proves no command ran (sentinel) and no status changed
-- [ ] TC-79 drives the real spec-implement.js and fails today because `runPlan` falls back to the args-seeded ready list
+- [x] Real `ck plan` / `ck gate` subprocesses on real tasks.md files
+- [x] TC-77/TC-78 fail today because an unknown Track parses as impl (exit 0), the right reason
+- [x] TC-78 proves no command ran (sentinel) and no status changed
+- [x] TC-79 drives the real spec-implement.js and fails today because `runPlan` falls back to the args-seeded ready list
 
 **Dependencies:** Task 1 (`sentinel_ck_json`)
 **Complexity:** Medium
