@@ -1627,7 +1627,7 @@ the failed task as answered from a stale finding. Tests named `tc16_redteam ...`
 ---
 
 ### Task 46: Write the research workflow orchestration (wake loop, agents, gate, synthesis)
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.7, 2.8, 3.1, 3.2, 3.3, 3.4, 3.7, 3.8, 4.1, 4.2, 4.5, 4.8, 5.14, 6.7, 7.4, 7.5, 7.6, 7.7, 8.1, 8.2, 8.3, 8.4, 8.5, 9.1, NFR-1, NFR-2, NFR-5
 **Description:** Below the decisions block in `plugin/workflows/spec-research.js`, write the workflow body using the spec-create skeleton (`plugin/workflows/spec-create.js`: args validation, `pagent` progress wrapper, `thinCk` runner steps) and the spec-implement `call`/`poke`/`signal` wake loop (around 1587). No worktree, branch, merge or landing code.
@@ -1647,18 +1647,20 @@ Harness Contract: owns the workflow args, agent labels, the `research R<n>` / `v
 **Verified by:** Task 40, Task 42, Task 43, Task 44, Task 45
 
 **Acceptance:**
-- [ ] With N independent ready tasks and N slots, all N researchers start before any finishes
-- [ ] A task whose gate fails is marked failed, its dependents end in `notStarted` with "depends on failed R<n>", and independent tasks continue
-- [ ] When `ck cost` reports spend at the cap, no further task starts, running tasks finish, synthesis runs and the outcome is `stopped-spend-cap`
-- [ ] When `ck cost` fails at one start, only that task and its dependents end in `notStarted` ("spend unknown: ..."); later tasks get their own check
-- [ ] A resumed run does not start answered tasks; `rerun: ['R2']` re-runs and re-gates R2 alone, then re-runs synthesis
-- [ ] `synthesis.gateOk` is true only when the synthesis gate answered exit 0 with `ok: true`
-- [ ] Researcher and verifier launches use the model and effort passed in `args.agents`
-- [ ] The script contains no worktree, merge or landing step and passes the throwing-globals loader
+- [x] With N independent ready tasks and N slots, all N researchers start before any finishes
+- [x] A task whose gate fails is marked failed, its dependents end in `notStarted` with "depends on failed R<n>", and independent tasks continue
+- [x] When `ck cost` reports spend at the cap, no further task starts, running tasks finish, synthesis runs and the outcome is `stopped-spend-cap`
+- [x] When `ck cost` fails at one start, only that task and its dependents end in `notStarted` ("spend unknown: ..."); later tasks get their own check
+- [x] A resumed run does not start answered tasks; `rerun: ['R2']` re-runs and re-gates R2 alone, then re-runs synthesis
+- [x] `synthesis.gateOk` is true only when the synthesis gate answered exit 0 with `ok: true`
+- [x] Researcher and verifier launches use the model and effort passed in `args.agents`
+- [x] The script contains no worktree, merge or landing step and passes the throwing-globals loader
 
 **Dependencies:** Task 13 (edits the same new file and calls its decisions), Task 35 (calls ck plan --research), Task 41 (calls ck gate --research), Task 21 (calls ck progress event for research), Task 20 (calls ck cost --run for a research key), Task 40 (its tests are the oracle), Task 42 (its tests are the oracle), Task 43 (its tests are the oracle), Task 44 (its tests are the oracle), Task 45 (its tests are the oracle)
 **Complexity:** High
 **Risk:** safety (launches paid agents and enforces the run spend cap before each start)
+
+**Implementation notes:** Beyond the listed file, `ck progress begin --kind research` (`src/claude_kiro/cli/eta.py`) now issues tickets for every task of research-tasks.md, answered ones too, so a re-run of an answered task (2.8, TC-11) has tickets to bind. With no answered task, synthesis and its gate are skipped (nothing to synthesise; `synthesis.written` false).
 
 ---
 

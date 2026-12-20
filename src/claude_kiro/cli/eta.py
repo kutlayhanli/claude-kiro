@@ -328,7 +328,8 @@ def progress_begin(spec: str, kind: str, mode: str, as_json: bool) -> None:
             result["run"], result["file"] = key, str(prog.run_file(key, env))
             if kind == "research":
                 if research_info is None:
-                    research_info = _activate_research(research_ctx, spec, key, research_tasks_open)
+                    # every task gets tickets, answered ones too: a re-run (2.8) names a task the gate already answered
+                    research_info = _activate_research(research_ctx, spec, key, list(research_ctx[2].tasks))
                 result["research"] = research_info
             if view is not None:
                 view["run"], view["progressFile"] = key, result["file"]
