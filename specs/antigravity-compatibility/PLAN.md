@@ -49,11 +49,11 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Decided by:** user
 
 ### D3: What runs the workflows?
-**Choice:** rewrite them as Antigravity Python workflows (`/run-workflow`).
-**Why:** chosen by the user. Offered trade-off: progress can show inside Antigravity, at the price of a second version to maintain.
-**Rejected:** the shared JS runner with one `agy -p` process per agent - recommended by Claude and shown working in Q3 and Q5, not chosen
+**Choice:** Antigravity Python workflows (`/run-workflow`), built as a small Python host that runs the existing JS scripts unchanged.
+**Why:** chosen by the user. Phases and agents show inside Antigravity, and the logic stays in one copy.
+**Rejected:** full Python rewrite - every fix would be made twice; one `agy -p` process per agent - progress stays outside Antigravity
 **Decided by:** user
-**Note:** tested after the choice. Q6 shows Python workflows run headless once the script is approved; Q7 shows a small Python workflow can host the unmodified JS scripts. Full rewrite or host is open.
+**Note:** tested after the choice. Q6 shows Python workflows run headless once the script is approved; Q7 shows the host working with a toy JS workflow; `spec-implement.js` has not run this way. Needs Node.
 
 ### D4: Which models?
 **Choice:** Gemini only, configurable per role.
@@ -62,7 +62,7 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Decided by:** user
 
 ### D5: What may leave the sandbox?
-**Choice:** Antigravity's `auto` mode decides.
+**Choice:** Antigravity's `auto` mode decides in interactive sessions. Unattended runs follow D7.
 **Why:** a deliberate exception to guarantees-first: fewer blocked commands matter more to the user here than a strict sandbox.
 **Rejected:** an allowlist of git and ck commands enforced by our hook - recommended by Claude, not chosen
 **Decided by:** user
@@ -74,25 +74,39 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Rejected:** block the action
 **Decided by:** user
 
+### D7: What approves actions in unattended runs?
+**Choice:** skip all permissions (`--dangerously-skip-permissions`).
+**Why:** chosen by the user; `auto` mode alone refuses to start the workflow script (Q6). The reason for the exception to the principles is still to be given.
+**Rejected:** a hook that approves only ck's own unchanged workflow file - recommended by Claude, not chosen; approving each run by hand - not fully unattended
+**Decided by:** user
+**Note:** whether ck's guard hook and the sandbox still apply under this flag is untested.
+
+### D8: How do skills, agents and hooks get into Antigravity?
+**Choice:** ck generates an Antigravity plugin from `plugin/` and installs it.
+**Why:** `agy plugin import` yields no agents, drops 2 of 6 skills and leaves the guard silently off (Q1).
+**Rejected:** a separate hand-kept copy - drifts
+**Decided by:** user
+
 ## Delegated to Spec
 - Model mapping per role, file layout and timeouts (the user agreed these need no further question).
 
 ## Risks
-- Two workflow versions (5,001 lines of JS today) drift apart -> open
+- Unattended agents act without approval on the user's machine -> open, see D7
 - Five-hour quota runs out mid-run -> open
 - An `agy` update breaks the port -> open
 
 ## Open Questions
-- [ ] D3 detail: rewrite all the workflow logic in Python, or host the JS scripts from a small Python workflow?
-- [ ] What approves the workflow script in unattended runs? `auto` mode alone refuses it (Q6).
+- [ ] D7: what is the reason for the exception to guarantees-first and fail-closed?
+- [ ] D7: do ck's guard denials and the sandbox still hold under `--dangerously-skip-permissions`?
+- [ ] D7: are some actions always denied (push, destructive git, credential files), as `ck run` does today?
 - [ ] Does a workflow survive a run of several hours? Not tested.
-- [ ] Packaging: does ck generate the Antigravity plugin from `plugin/`? (Proposed, not yet accepted.)
 - [ ] How are unattended runs launched?
 - [ ] What breaks without each In item?
 
 ## Research Notes
 ### Codebase
-- `plugin/workflows/spec-implement.js` (3,679 lines), `plugin/workflows/spec-create.js` (1,322 lines) - what D3 rewrites
+- `plugin/workflows/spec-implement.js` (3,679 lines), `plugin/workflows/spec-create.js` (1,322 lines) - what the host runs
+- `opencode/src/runner.mjs` - the runner the host starts
 - `opencode/src/` (5,188 lines with its sync script) - the existing second-harness port
 - `src/claude_kiro/harnesses.py` - registry for bench and doctor harnesses
 - `src/claude_kiro/hooks/pre_tool_guard.py` - the guard; expects Claude Code tool names and fields
