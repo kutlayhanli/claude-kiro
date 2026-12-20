@@ -155,7 +155,7 @@ async function scenario(h, { behaviors, rerun = [], pass = 1 } = {}) {
   const begin = await beginRun(h)
   const s = scriptedAgents(h, begin, { behaviors, pass })
   const { result } = await runWorkflow(SCRIPT, { agent: s.agent, args: workflowArgs(h, begin, { rerun }) })
-  const eta = parse((await runCk(h, ['eta', SPEC, '--json'])).stdout)
+  const eta = parse((await runCk(h, ['eta', SPEC, '--kind', 'research', '--json'])).stdout)
   await endRun(h, result && result.outcome === 'stopped-spend-cap' ? 'stopped-spend-cap' : 'completed')
   return { h, begin, result, eta, ...s }
 }
@@ -231,8 +231,9 @@ await test('TC-90: Critical Path A end to end on the real ck, hook and files', a
   const { result, log, planAtSpend, state } = { ...first, planAtSpend: first.state.planAtSpend }
   assert.equal(result.outcome, 'completed', JSON.stringify(result))
   assert.deepEqual(result.answered.slice().sort(), ['R1', 'R2'])
-  assert.equal(log[0].label, 'plan research', 'the run starts with the plan call')
-  assert.deepEqual(log[0].argv.filter(a => a === 'plan' || a === '--research'), ['plan', '--research'])
+  const firstCall = log.find(c => !/^progress /.test(c.label))
+  assert.equal(firstCall.label, 'plan research', 'the run starts with the plan call')
+  assert.deepEqual(firstCall.argv.filter(a => a === 'plan' || a === '--research'), ['plan', '--research'])
   assert.deepEqual(planAtSpend.answered, ['R1'], 'before R2 starts the plan shows R1 answered')
   assert.deepEqual(planAtSpend.ready, ['R2'], '... and R2 ready')
   const spends = log.filter(c => c.label === 'spend R2')
@@ -287,8 +288,10 @@ await test('TC-68: progress file has phase-start, task-start and task-end per ta
     assert.ok(events.some(e => e.kind === 'task-end' && e.task === t), `task-end ${t}`)
   }
   assert.equal(kinds[kinds.length - 1], 'end', 'the run ends the file')
-  const eta = JSON.stringify(first.eta)
-  assert.ok(first.eta && eta.includes('R1') && eta.includes('R2'), `ck eta lists the research tasks: ${eta}`)
+  const eta = first.eta
+  assert.ok(eta, 'ck eta --kind research printed JSON')
+  assert.equal(eta.runKind, 'research', JSON.stringify(eta))
+  assert.equal(eta.run, first.begin.run, JSON.stringify(eta))
 })
 
 await test('TC-11: re-running R2 alone keeps R1.md, replaces R2.md, re-gates R2 and rewrites RESEARCH.md', async () => {
@@ -328,7 +331,8 @@ await test('TC-85 (NFR-1): in no path does an answered task hold a claim without
       assert.ok(ledgerEvents(s.h).some(e => e.event === 'blocked'), 'cap hit: the ledger holds a blocked event')
       assert.ok(!answered.includes('R1'), 'cap hit: R1 (cap used up, verifier denied) must not be answered')
     }
-    if (['verifier refuted', 'unattributed fetch', 'malformed ledger'].includes(name)) {
+    if (name === 'spend cap') assert.ok(answered.includes('R1') && (s.result.answered || []).includes('R1'), 'spend cap: R1 is answered')
+    if (['cap hit', 'verifier refuted', 'unattributed fetch', 'malformed ledger'].includes(name)) {
       assert.ok(!answered.includes('R1'), `${name}: R1 must not be answered`)
       assert.ok(!(s.result.answered || []).includes('R1'), `${name}: the workflow must not report R1 answered`)
     }

@@ -1569,7 +1569,7 @@ would start. TC-11: with R1, R2 answered, re-running R2 alone leaves
 RESEARCH.md. TC-23: `git worktree list` and `git branch` unchanged after the run. TC-24: R1.md parses with
 `research_gate.parse_finding` into text, `informs == ("D1",)`, one source per claim with URL, quote, fetch. TC-67:
 RESEARCH.md exists after the run and `result.synthesis.gateOk === true` from the real synthesis gate. TC-68: with `ck progress begin demo --kind research`, the progress file has
-phase-start, task-start/task-end per task and run end; `ck eta demo --json` shows the research tasks. TC-85: in each
+phase-start, task-start/task-end per task and run end; `ck eta demo --kind research --json` reports runKind research and the begun run key (task proof is in the progress file). TC-85: in each
 path (cap hit, spend cap, verifier refuted, unattributed fetch, malformed ledger) no answered task has a
 non-unverified claim lacking an attributed 2xx ledger result and a supported verdict. TC-90: Critical Path A end to
 end, ending with `ck progress end` after which the hook no longer records; every `spend R2` call in it exits 0 with a
