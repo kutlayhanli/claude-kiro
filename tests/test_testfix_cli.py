@@ -10,6 +10,7 @@ line to a counter file per run, so "no proof run" is asserted as "the counter fi
 """
 
 import json
+import sys
 from pathlib import Path
 from typing import Mapping, Optional
 
@@ -156,6 +157,35 @@ def test_tc41_prove_import_error_for_name_task_owns_is_proved(tmp_path):
     assert obj["proof"]["proved"] is True, obj["proof"]
     out = outcome_for(obj)
     assert out["passed"] is False and out["cls"] == "not-built", out
+
+
+def set_verify(root: Path, command: str) -> None:
+    path = integration_worktree(root) / "specs" / "ck.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "verify": [command]}))
+
+
+def test_prove_runs_the_projects_own_pytest_launcher(tmp_path):
+    # An installed ck has its own Python, without pytest: the proof must start pytest as the project's verify does.
+    launched = HEADER + (f"def {TEST_NAME}():\n    _count({TEST_NAME!r})\n"
+                         f'    assert os.environ.get("PROJECT_LAUNCHER") == "1"\n')
+    root = make_scenario(tmp_path, base={TEST_FILE: feat4_test(41)}, fix={TEST_FILE: launched})
+    set_verify(root, f"env PROJECT_LAUNCHER=1 {sys.executable} -m pytest -q -x tests")
+    code, obj, err = ck_json(root, "testfix", "prove", "demo", "testfix1", "--blocked", "4", "--test", NODE, "--json")
+    assert obj is not None, f"no JSON (exit {code}): {err}"
+    assert obj["proof"]["proved"] is True, obj["proof"]
+
+
+def test_prove_says_when_pytest_did_not_run_at_all(tmp_path):
+    root = make_scenario(tmp_path, base={TEST_FILE: feat4_test(41)}, fix={TEST_FILE: passing_test()})
+    bare = tmp_path / "bare" / "python3"
+    bare.parent.mkdir()
+    bare.write_text('#!/bin/sh\necho "No module named pytest" >&2\nexit 1\n')
+    bare.chmod(0o755)
+    set_verify(root, f"{bare} -m pytest -q")
+    code, obj, err = ck_json(root, "testfix", "prove", "demo", "testfix1", "--blocked", "4", "--test", NODE, "--json")
+    assert obj is not None, f"no JSON (exit {code}): {err}"
+    assert obj["proof"]["proved"] is False
+    assert "pytest did not run" in obj["proof"]["reason"] and "No module named pytest" in obj["proof"]["reason"]
 
 
 def test_tc41_prove_fixture_assertion_is_not_proved(tmp_path):

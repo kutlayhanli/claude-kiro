@@ -401,6 +401,21 @@ def _context(co: Path, spec: str, config: Mapping[str, Any], changed: Sequence[C
     return dataclasses.replace(ctx, test_paths=frozenset(paths), test_sources=sources)
 
 
+class ProofDidNotRun(Exception):
+    """pytest never started for a proof, so its outcomes would say nothing about the tests."""
+
+
+def _proof_launcher(config: Mapping[str, Any]) -> str:
+    """The project's own pytest launcher, from its first direct pytest verify command (`uv run pytest`). ck's own
+    Python is only the fallback: an installed ck has its own environment, without pytest or the project's packages."""
+    from . import gate
+
+    for command in [*(config.get("verify") or []), *(config.get("verify_light") or [])]:
+        if isinstance(command, str) and gate._direct_pytest(command):
+            return gate._launcher(command)
+    return f"{shlex.quote(sys.executable)} -m pytest"
+
+
 def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Mapping[str, Any],
                changed: Sequence[Change]) -> List[ProofOutcome]:
     from . import gate
@@ -414,7 +429,7 @@ def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Map
         args.append(arg or node.split("::", 1)[0])
         if arg is None:
             only.append(node)
-    command = " ".join([shlex.quote(sys.executable), "-m", "pytest", "-q", "-p", "no:cacheprovider",
+    command = " ".join([_proof_launcher(config), "-q", "-p", "no:cacheprovider",
                         f"--rootdir={shlex.quote(str(co))}"] + [shlex.quote(a) for a in dict.fromkeys(args)])
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join(p for p in (str(PLUGIN_DIR), env.get("PYTHONPATH", "")) if p)
@@ -422,6 +437,9 @@ def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Map
     env["CK_TESTFIX_OUTCOMES"] = str(outcomes_file)
     run = gate._run_command(command, co, PROOF_TIMEOUT, env, tmp, collect=True, only=only or None)
     status = _read_outcomes(outcomes_file)
+    # pytest exits 2-5 when it ran but selected or collected nothing: those nodes are missing, as below
+    if not run.check.ok and run.returncode not in (2, 3, 4, 5) and not (run.failures or run.collected or status):
+        raise ProofDidNotRun(f"pytest did not run for the proof (`{command}`): {run.check.detail.strip()[-300:]}")
     ctx = _context(co, spec, config, changed)
     result: List[ProofOutcome] = []
     for node in nodes:
@@ -472,6 +490,9 @@ def prove(root: Path, spec: str, fix_id: str, blocked: Optional[str], held: Sequ
             _git(co, "merge", "--abort", check=False)
             return verdict(False, f"the fix does not merge into {base_branch}: "
                                   f"{(merged.stdout + merged.stderr).strip()[-300:]}")
-        outcomes = _run_proof(co, tmp, spec, list(nodes), scope_config(config), changes)
+        try:
+            outcomes = _run_proof(co, tmp, spec, list(nodes), scope_config(config), changes)
+        except ProofDidNotRun as exc:
+            return verdict(False, str(exc))
     decided = proof_decision(outcomes)
     return ProveResult(scope, dataclasses.replace(decided, against=against), changed_tests, against)

@@ -41,7 +41,7 @@ const REG_A = failure('tests/test_a.py', 'alpha', { tcId: 'TC-11', tasks: ['3'],
 const REG_B = failure('tests/test_b.py', 'beta', { tcId: 'TC-12', tasks: ['4'], kind: 'error', message: 'ValueError: bad rate' })
 const full = (ok, failures = [], extra = {}) => ({
   schema: 'ck-gate/1', spec: 'demo', tasks: [], ok, attribute: true, checks: [], failures,
-  summary: { regressions: failures.filter(f => f.status === 'regression').length, excused: failures.filter(f => f.status === 'excused').length, flaky: failures.filter(f => f.status === 'flaky').length, unattributed: 0 },
+  summary: { regressions: failures.filter(f => f.status === 'regression').length, excused: failures.filter(f => f.status === 'excused').length, flaky: failures.filter(f => f.status === 'flaky').length, unattributed: failures.filter(f => f.status === 'unattributed').length },
   warnings: [], report: '/repo/.git/ck/demo/gate-reports/20261108T100000Z-42.json', durationS: 1, ...extra,
 })
 const red = regs => full(false, regs)
@@ -254,6 +254,21 @@ await test('TC-24: a green gate with 2 excused and 1 flaky entry starts no fixer
   assert.ok(result.fullGates.length >= 1 && result.fullGates.every(g => typeof g.afterMerges === 'number' && g.green === true), JSON.stringify(result.fullGates))
   assert.equal(result.fullGates[0].afterMerges, 2)
   assert.equal(result.finalGate.green, true)
+})
+
+await test('a suite that timed out (an unattributed entry with a command but no node or file) is a red gate, never a gate error or green (2.9)', async () => {
+  const timeout = failure('tests/test_z.py', 'zeta', { node: null, file: null, kind: 'timeout', tasks: [], status: 'unattributed', command: 'uv run pytest -q', message: 'timed out after 540s' })
+  const deps = linear(1)
+  const p = project({ deps, gateAnswers: Array.from({ length: 8 }, () => red([timeout])) })
+  const { result } = await runDirect(p, { deps })
+  assert.ok(result.gates.length >= 1)
+  assert.ok(result.gates.every(g => g.state === 'red' && g.green === false), JSON.stringify(result.gates))
+  assert.notEqual(result.outcome, 'complete')
+  const nothing = { ...timeout, command: '' }
+  const bad = project({ deps, gateAnswers: Array.from({ length: 8 }, () => red([nothing])) })
+  const { result: r2 } = await runDirect(bad, { deps })
+  assert.ok(r2.gates.some(g => g.state === 'error'), 'an entry that names nothing is still a gate error')
+  assert.ok(r2.gates.every(g => g.green === false))
 })
 
 // TC-25: the seven gate-error forms.

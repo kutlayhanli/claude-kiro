@@ -627,7 +627,7 @@ Test tasks written in parallel drift apart: two test files can each look right o
 1. First pass: run "ck -C ${TARGET} lint ${SPEC} --contracts --json" and read its "unknown" list (names the tests use that design.md never defines; a heuristic, so judge each one).
 2. In ${TARGET}, read the test files of Tasks ${tasks.join(', ')} (their **Files:** in specs/${SPEC}/tasks.md), the spec's other test files that exercise the same models or endpoints, and design.md's Data Models and API tables.
 3. For each model, endpoint and status set those tests touch, compare how every test file uses it, with each other and with design.md.
-Report each disagreement with both files and lines and the design text. It is "blocking" when two tests (or a test and design.md) cannot both be satisfied by one implementation; otherwise "minor". verdict is "changes" only if there is at least one blocking finding. In summary, list the models and endpoints you compared.`
+Report each disagreement with both files and lines (in issue) and the design text. file is a path without a line number; test is one test as "path/to/test_file.py::test_name", the test that shows the problem, also when the fix belongs in a helper. It is "blocking" when two tests (or a test and design.md) cannot both be satisfied by one implementation; otherwise "minor". verdict is "changes" only if there is at least one blocking finding. In summary, list the models and endpoints you compared.`
 
 const revisePrompt = (n, review, round, cf = '') => `${MANDATE}${READ_DECISION(n)}Revise Task ${n} of spec ${SPEC} (review round ${round}). The task's gate passed, but the reviewer found blocking problems:
 ${trim(review && review.findings, FINDINGS_LIMIT)}
@@ -1096,7 +1096,7 @@ function thinAgentMode({ runnerAgent, unavailable, direct } = {}) {
 // or a self-contradicting one, so the gate never counts green (2.9, 19.5).
 const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 // One failure entry must match the ck-gate/1 failure schema (design D3): required fields of the right type, a known status,
-// and a node or a file to point at.
+// and a node, a file or (a suite that timed out names neither) the command to point at.
 const FAILURE_KINDS = ['assertion', 'import', 'collection', 'timeout', 'error']
 const FAILURE_STATUSES = ['regression', 'excused', 'flaky', 'unattributed']
 const strOrNull = v => v === null || typeof v === 'string'
@@ -1106,7 +1106,7 @@ function failureProblem(f) {
     if (!(k in f)) return `an entry without ${k}`
   }
   if (!strOrNull(f.node) || !strOrNull(f.file) || !strOrNull(f.command)) return 'an entry with a node, file or command of the wrong type'
-  if (f.node === null && f.file === null) return 'an entry with neither node nor file'
+  if (f.node === null && f.file === null && !f.command) return 'an entry with neither node, file nor command'
   if (f.tcId !== null && !(typeof f.tcId === 'string' && /^TC-[0-9]+$/.test(f.tcId))) return 'an entry with a bad tcId'
   if (!Array.isArray(f.tasks) || !f.tasks.every(t => typeof t === 'string')) return 'an entry whose tasks are not strings'
   if (!['tc', 'file', 'command', 'none'].includes(f.attributedBy)) return 'an entry with a bad attributedBy'
@@ -2471,19 +2471,30 @@ async function parkTestFix(n, rec, reasons, records, extra = {}) {
   return rec
 }
 
+// A cross-test finding as conflict entries. A reviewer may point at a helper file (`tests/helpers.py:81`) and name the
+// tests with their own path (`tests/test_a.py::test_x, test_y`): each test then gets its own file, so the proof runs a
+// real node, and the helper is kept in the reason. A bare test name belongs to the finding's file, as before.
+function crossConflicts(f) {
+  const test = String(f.test || '')
+  const file = String(f.file || '').trim().replace(/:\d+(?:[-,:]\d+)*$/, '')
+  const base = { criterion: String(f.criterion || ''), reason: String(f.issue || f.reason || ''), fix: String(f.fix || '') }
+  const found = []
+  let at = ''
+  for (const m of test.matchAll(/([\w./-]+\.\w+)::([\w:]+(?:\[[^\]]*\])?)|(?<![\w./:-])(test_\w+(?:\[[^\]]*\])?)(?![\w./])/g)) {
+    if (m[1]) at = m[1]
+    if (at) found.push({ file: at, test: m[2] || m[3] })
+  }
+  if (!found.length) return file ? [{ file, test, ...base }] : []
+  return found.map(x => ({ ...x, ...base, reason: file && file !== x.file ? `In ${file}: ${base.reason}` : base.reason }))
+}
+
 // Task 87 (7.2, 7.4): the findings of a cross-test check are test conflicts with no blocked task. The impl tasks
 // their tests verify wait (crossHeld) until the fix lands; a fix that does not land keeps them waiting and goes to me.
 async function routeCrossFindings(w, findings, replan, entry0 = null) {
-  const conflicts = findings.map(f => ({
-    file: String(f.file || (f.test && String(f.test).includes('::') ? String(f.test).split('::')[0] : '') || ''),
-    test: String(f.test || ''),
-    criterion: String(f.criterion || ''),
-    reason: String(f.issue || f.reason || ''),
-    fix: String(f.fix || ''),
-  })).filter(c => c.file)
+  const conflicts = findings.flatMap(crossConflicts)
   // The proof and the record name every verified task (ck refuses a proof with neither --blocked nor --held). A file
   // no impl task verifies falls back to the wave's test tasks, so the list is never empty.
-  const verified = [...heldByCrossTest({ findings, testVerifies: current && current.testVerifies })]
+  const verified = [...heldByCrossTest({ findings: [...findings, ...conflicts], testVerifies: current && current.testVerifies })]
   const proofHeld = verified.length ? verified : testTasksOf(w).map(String)
   // The scheduler holds only the verified tasks not yet done or merged.
   const held = verified.filter(t => !view.done.has(t) && !mergedInRun.has(t))

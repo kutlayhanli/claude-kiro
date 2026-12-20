@@ -84,6 +84,16 @@ await test('tc65_ every cross-test finding is blocking: turned into conflict ent
   assert.ok(none.result.merged.includes('2'), 'a run with no findings proceeds')
 })
 
+await test('tc186_ a finding on a helper file names its tests by their own path: each becomes a real node, and Task 2 is held', async () => {
+  const f = finding(`${FILE}::test_tc7_one, test_tc7_two`, { file: 'tests/helpers.py:81' })
+  const { p, trace } = await run([f])
+  const prove = p.state.prompts['testfix prove 1'] || ''
+  assert.ok(prove.includes(`${FILE}::test_tc7_one`) && prove.includes(`${FILE}::test_tc7_two`), prove)
+  assert.doesNotMatch(prove, /helpers\.py/, 'the helper file is not glued to the test name')
+  assert.match(prove, /--held[ =]2\b/)
+  assert.match(p.state.prompts[fixers(trace)[0]], /In tests\/helpers\.py: /, 'the fixer is told where the problem is')
+})
+
 await test('tc186_ a cross-test fix proves with --held 2 and no --blocked, Task 2 starts after the fix lands, the record says so', async () => {
   const { p, trace, result } = await run([finding('test_tc7_one')])
   const prove = p.state.prompts['testfix prove 1']
