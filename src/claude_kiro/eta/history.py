@@ -25,6 +25,7 @@ MIN_SIZED = 30
 MIN_DEFAULT_RUNS = 20
 N_IMPLEMENT = 1000
 N_CREATE = 4000
+N_RESEARCH = 4000
 
 CREATE_PHASES = (
     "Requirements",
@@ -36,6 +37,8 @@ CREATE_PHASES = (
     "Revise",
     "Consistency Check",
 )
+
+RESEARCH_PHASES = ("Plan", "Research", "Synthesis")
 
 MODEL_SCHEMA = "ck-eta-model/1"
 DEFAULTS_SCHEMA = "ck-eta-defaults/1"
@@ -707,3 +710,43 @@ def build_defaults(records: Sequence[Mapping], *, min_runs: int = MIN_DEFAULT_RU
     if not ok:
         raise ValueError("built defaults fail the shape check: " + "; ".join(problems))
     return DefaultsResult(payload, n)
+
+
+# --------------------------------------------------------------------------- research (research-track 9.3)
+
+
+def research_history(records: Sequence[Mapping]) -> List[Mapping]:
+    """Only the `spec-research` records, newest `N_RESEARCH` kept, in input order. Never implement or create runs."""
+    kept = [r for r in records if isinstance(r, Mapping) and r.get("workflow") == "spec-research"]
+    return kept[-N_RESEARCH:]
+
+
+def fit_research_model(records: Sequence[Mapping]) -> Model:
+    """A model whose `phases` come from research records only; empty history gives no phases and source `none`."""
+    recs = research_history(records)
+    timed: List[Dict[str, Tuple[float, Optional[float]]]] = []
+    for rec in recs:
+        phases = rec.get("phases")
+        if not isinstance(phases, dict):
+            continue
+        agents = rec.get("agents") if isinstance(rec.get("agents"), list) else []
+        sample: Dict[str, Tuple[float, Optional[float]]] = {}
+        for title, minutes in phases.items():
+            m = _num(minutes)
+            if title in RESEARCH_PHASES and m is not None and m > 0:
+                rows = [a for a in agents if isinstance(a, dict) and a.get("phase") == title]
+                sample[title] = (_r(m), _usd(rows))
+        if sample:
+            timed.append(sample)
+    phases_out: Dict[str, dict] = {}
+    for title in RESEARCH_PHASES:
+        got = sorted(((s[title][0], s[title][1]) for s in timed if title in s), key=_sort_key)
+        if got:
+            phases_out[title] = {"presence": _r(len(got) / len(timed)), "minutes": [g[0] for g in got],
+                                 "usd": [g[1] for g in got]}
+    basis = {"tasks": 0, "runs": 0, "createRuns": 0, "researchRuns": len(recs),
+             "source": "local" if phases_out else "none"}
+    model = Model(basis=basis, bundled_parts=(), task_pools={}, bundled_tasks={}, bundled_waits={}, bundled_usd=(),
+                  size=SizeFit(1.0, 0, 0, "none"), phases=phases_out, phase_source="local" if phases_out else "none",
+                  create_totals=(), rates={"retry": None, "escalation": None})
+    return replace(model, digest=_digest(_body(model)))

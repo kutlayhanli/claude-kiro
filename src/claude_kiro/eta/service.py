@@ -23,7 +23,7 @@ from claude_kiro import notify as notify_mod
 from claude_kiro import progress
 from claude_kiro.analytics import store
 from claude_kiro.eta import decide, history, simulate
-from claude_kiro.eta.history import CREATE_PHASES, N_CREATE, N_IMPLEMENT, Graph, Model
+from claude_kiro.eta.history import CREATE_PHASES, N_CREATE, N_IMPLEMENT, N_RESEARCH, RESEARCH_PHASES, Graph, Model
 
 SCHEMA = "ck-eta/1"
 DEFAULT_LINE_BUDGET_S = 3.0
@@ -238,6 +238,14 @@ def _fit(env: Mapping[str, str]) -> Model:
     return history.fit_model(records, history.load_defaults(env))
 
 
+def _research_model(env: Mapping[str, str]) -> Model:
+    try:
+        records = store.load_records(env)
+    except Exception:  # noqa: BLE001 - an unreadable store is an empty history
+        records = []
+    return history.fit_research_model(records)
+
+
 def _load_model(key: Optional[str], spec: str, env: Mapping[str, str]) -> Model:
     pdir = progress.progress_dir(env)
     if key:
@@ -441,6 +449,8 @@ def _core(project_dir: Path, spec: str, kind: str, *, key: Optional[str], events
           model: Model, settings: Mapping[str, Any], deadline: Optional[float] = None,
           extra_notes: Sequence[str] = ()) -> Tuple[Dict[str, Any], _Aux]:
     now = _aware(now)
+    if kind == "research":  # research history only; never implement or create history (9.3)
+        model = _research_model(env)
     aux = _Aux()
     state = progress.fold(events)
     aux.state = state
@@ -482,11 +492,11 @@ def _core(project_dir: Path, spec: str, kind: str, *, key: Optional[str], events
 
     # ---- basis and confidence
     basis_src = str(model.basis.get("source", "none"))
-    parts = [p for p in model.bundled_parts if (p == "phases") == (kind == "create")]
+    parts = [p for p in model.bundled_parts if (p == "phases") == (kind == "create") and kind != "research"]
     if basis_src == "mixed" and not parts:  # bundled parts of the other kind of run do not make this estimate mixed
         basis_src = "local"
     view["basis"] = {"source": basis_src, "tasks": int(model.basis.get("tasks", 0)),
-                     "runs": int(model.basis.get("runs" if kind == "implement" else "createRuns", 0)),
+                     "runs": int(model.basis.get("runs" if kind == "implement" else "researchRuns" if kind == "research" else "createRuns", 0)),
                      "widestMatch": "none", "bundledParts": parts,
                      "sizeSignal": "off" if model.size.source == "none" else model.size.source}
     view["retryRate"], view["escalationRate"] = model.rates.get("retry"), model.rates.get("escalation")
@@ -522,7 +532,7 @@ def _core(project_dir: Path, spec: str, kind: str, *, key: Optional[str], events
                      "safetyTagged": sum(1 for t in open_ids if graph.risk.get(t) == "safety")})
         view["criticalPath"] = {"tasks": [t for t in graph.critical if t not in graph.done], "medianMinutes": None}
     else:
-        phases_known = [t for t in CREATE_PHASES if t in model.phases or t in state.phases_done]
+        phases_known = [t for t in _phase_order(kind) if t in model.phases or t in state.phases_done]
         view["open"] = sum(1 for t in phases_known if t not in state.phases_done)
         view["merged"] = len(state.phases_done)
 
@@ -562,6 +572,9 @@ def _core(project_dir: Path, spec: str, kind: str, *, key: Optional[str], events
     elif kind == "create" and run_sim:
         sim = _run_sim(simulate.simulate_create, deadline, N_CREATE, model=model, state=state, now_min=now_eff,
                        seed=seed_v)
+    elif kind == "research" and run_sim:
+        sim = _run_sim(simulate.simulate_create, deadline, N_RESEARCH, model=model, state=state, now_min=now_eff,
+                       seed=seed_v, order=RESEARCH_PHASES)
     elif kind == "implement" and not run_sim and open_ids:
         notes.append("no estimate: no history and no bundled defaults")
 
@@ -619,11 +632,15 @@ def _core(project_dir: Path, spec: str, kind: str, *, key: Optional[str], events
     return view, aux
 
 
+def _phase_order(kind: str) -> Sequence[str]:
+    return RESEARCH_PHASES if kind == "research" else CREATE_PHASES
+
+
 def _fill_phases(view: Dict[str, Any], kind: str, model: Model, state: progress.RunState, sim: Any) -> None:
-    if kind != "create":
+    if kind not in ("create", "research"):
         return
     out = []
-    for t in CREATE_PHASES:
+    for t in _phase_order(kind):
         if t not in model.phases and t not in state.phases_done and t != state.phase_running:
             continue
         st = "done" if t in state.phases_done else "running" if t == state.phase_running else "pending"

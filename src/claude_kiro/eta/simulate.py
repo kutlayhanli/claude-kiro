@@ -325,7 +325,8 @@ def simulate_implement(graph: Graph, model: Model, state: RunState, *, now_min: 
 # --------------------------------------------------------------------------- create
 
 
-def simulate_create(model: Model, state: RunState, *, now_min: float, n: int, seed: int) -> SimResult:
+def simulate_create(model: Model, state: RunState, *, now_min: float, n: int, seed: int,
+                    order: Sequence[str] = CREATE_PHASES) -> SimResult:
     """Finish quantiles for a create run: the running phase by S4, each pending phase included with its presence.
 
     Phases run in order, so the finish is now plus the sum of the included phase durations. Cost is not simulated for
@@ -345,7 +346,7 @@ def simulate_create(model: Model, state: RunState, *, now_min: float, n: int, se
     if run_name is not None and state.phase_started_min is not None:
         elapsed = max(0.0, now - effective_min(state.waits, state.phase_started_min))
     pending = []
-    for t in CREATE_PHASES:
+    for t in order:
         if t not in phases or t in state.phases_done or t == state.phase_running or float(phases[t]["presence"]) <= 0:
             continue
         if not phases[t]["minutes"]:

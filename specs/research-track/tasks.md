@@ -666,7 +666,7 @@ map `PROPERTIES = {"P-23": "test_tc74_p23_share_no_leak"}`.
 ---
 
 ### Task 18: Add the research ETA history and estimator
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 9.3, NFR-4
 **Description:** Foundation task. In `src/claude_kiro/eta/history.py`, add `RESEARCH_PHASES = ("Plan", "Research", "Synthesis")`, an `N_RESEARCH` history cap, and the pure seam `research_history(records) -> List[Mapping]`, which keeps only `spec-research` records. In `src/claude_kiro/eta/service.py`, support kind `research` in `estimate` and `launch_estimate`: use only `research_history`, and return confidence `none` with no estimate when that history is empty, never falling back to implement or create history. Implement and create estimates must not change.
@@ -678,9 +678,9 @@ Its criteria are reachable only through `ck eta --kind research`, so they are ve
 **Verified by:** None
 
 **Acceptance:**
-- [ ] With only implement and create history, a research estimate has confidence `none` and no ETA
-- [ ] With research history, the estimate uses research records only
-- [ ] Implement and create estimates are byte-identical to before
+- [x] With only implement and create history, a research estimate has confidence `none` and no ETA
+- [x] With research history, the estimate uses research records only
+- [x] Implement and create estimates are byte-identical to before
 
 **Dependencies:** None
 **Complexity:** Medium
