@@ -458,5 +458,5 @@ def test_tc4_research_flag_fails_naming_the_question_without_informs(tmp_path):
     out, data = _research_check(tmp_path, research=True, drop_informs_of="Q2")
     assert out.exit_code == 1, out.output
     assert data is not None and data["ok"] is False
-    assert "Q2" in json.dumps(data["problems"])
-    assert "Q1" not in json.dumps(data["problems"])
+    assert any("question 2 names no decision it informs" in p for p in data["problems"])
+    assert not any("question 1 " in p for p in data["problems"])
