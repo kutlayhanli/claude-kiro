@@ -14,7 +14,7 @@ from . import roles
 
 RUN_ID_RE = re.compile(r"ag_[0-9a-f]{8}")
 MARKER_RE = re.compile(r"\[ck:(ag_[0-9a-f]{8})\]")
-KINDS = ("implement", "create", "review")
+KINDS = ("implement", "create", "review", "research")
 STALE_MS = 6 * 60 * 60 * 1000
 MERGE_SLACK_MS = 30 * 60 * 1000
 MANIFEST_SCHEMA = "ck-run-manifest/1"

@@ -689,7 +689,7 @@ Its criteria are reachable only through `ck eta --kind research`, so they are ve
 ---
 
 ### Task 19: Keep research runs in analytics, stats and sharing
-**Status:** Not Started
+**Status:** In Progress
 **Track:** impl
 **Requirements:** 9.4, 9.5, 9.6, 9.8, 2.9
 **Description:**

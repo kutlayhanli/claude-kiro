@@ -26,16 +26,16 @@ OUTCOMES = ("complete", "blocked", "halted", "refused", "ready", "ready_after_de
 VERDICTS = ("approve", "changes", "unreviewed", "other")
 EFFORTS = ("low", "medium", "high", "xhigh", "max", "inherit")
 STACK_HINTS = ("python", "node", "go", "rust", "java", "ruby", "dotnet", "other")
-WORKFLOWS = ("spec-implement", "spec-create", "spec-plan", "other")
+WORKFLOWS = ("spec-implement", "spec-create", "spec-research", "spec-plan", "other")
 VARIANTS = ("default", "iso", "other")
-CONFIG_ROLES = ("implementer", "test_writer", "reviewer", "reviewer_risky", "fixer", "orchestrator", "resolver")
+CONFIG_ROLES = ("implementer", "test_writer", "reviewer", "reviewer_risky", "fixer", "orchestrator", "resolver", "researcher", "verifier")
 TRACKS = ("impl", "test", "unknown", "other")
 RISKS = ("normal", "safety", "other")
 COST_SOURCES = ("priced_from_transcripts", "estimate", "agent_transcripts")
 SOURCES = ("workflow", "agents")
 MISSING_KINDS = ("result", "runfile", "agent_entries", "transcripts", "meta", "timing", "ck_version")
 PHASES = ("plan", "wave", "tasks", "final_gate", "report", "requirements", "design_test_plan", "task_tracks", "link",
-          "adversarial_review", "revise", "consistency_check", "other")
+          "adversarial_review", "revise", "consistency_check", "research", "synthesis", "other")
 HARNESSES = ("claude", "opencode", "other")
 FAILURE_LABELS = ("model", "port", "throttle", "spec", "env", "other")
 DEGRADED_KINDS = ("compaction", "other")
@@ -373,7 +373,7 @@ _PHASE_NAMES = {
     "plan": "plan", "tasks": "tasks", "final_gate": "final_gate", "report": "report",
     "requirements": "requirements", "design_test_plan": "design_test_plan", "task_tracks": "task_tracks",
     "link": "link", "adversarial_review": "adversarial_review", "revise": "revise",
-    "consistency_check": "consistency_check",
+    "consistency_check": "consistency_check", "research": "research", "synthesis": "synthesis",
 }
 
 

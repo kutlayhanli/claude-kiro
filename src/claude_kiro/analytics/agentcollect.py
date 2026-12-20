@@ -55,6 +55,9 @@ class AgentRunContext:
 # ---------------------------------------------------------------- begin
 
 
+_WORKFLOW_OF_KIND = {"implement": "spec-implement", "research": "spec-research"}
+
+
 def _now_ms(now: datetime) -> int:
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
@@ -331,7 +334,7 @@ def collect_agent_run(home: Path, run_id: str, *, now: datetime, pricing: Option
         start_ms, agents_cfg, done = None, None, None
 
     ctx = AgentRunContext(
-        run_id=run_id, kind=kind, workflow_name="spec-implement" if kind == "implement" else "spec-create",
+        run_id=run_id, kind=kind, workflow_name=_WORKFLOW_OF_KIND.get(kind, "spec-create"),
         matcher=_marker_matcher, spec=spec, root=root, into=into, start_ms=start_ms, end_ms=None,
         roles=agents_cfg, done_at_start=done, manifest="present" if has_manifest else "missing",
         partial=bool(partial or not has_manifest), backfill=False, gap_minutes=None)
@@ -428,7 +431,7 @@ def collect_supplied_run(home: Path, run_id: str, rows: object, *, now: datetime
         start_ms, agents_cfg, done = None, None, None
 
     ctx = AgentRunContext(
-        run_id=run_id, kind=kind, workflow_name="spec-implement" if kind == "implement" else "spec-create",
+        run_id=run_id, kind=kind, workflow_name=_WORKFLOW_OF_KIND.get(kind, "spec-create"),
         matcher=_marker_matcher, spec=spec, root=root, into=into, start_ms=start_ms, end_ms=None,
         roles=agents_cfg, done_at_start=done, manifest="present" if has_manifest else "missing",
         partial=True, backfill=False, gap_minutes=None, supplied=True)

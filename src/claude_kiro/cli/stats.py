@@ -205,7 +205,7 @@ def _is_partial(record: Optional[dict]) -> bool:
 
 
 @stats.command("begin")
-@click.option("--kind", required=True, type=click.Choice(["implement", "create", "review"]), help="Kind of agent-mode run")
+@click.option("--kind", required=True, type=click.Choice(["implement", "create", "review", "research"]), help="Kind of agent-mode run")
 @click.option("--spec", default=None, help="The spec this run works on")
 @click.option("--into", default=None, help="Target branch of the run")
 @click.option("--session", "session_id", default=None, help="Claude Code session id (default: the newest one here)")

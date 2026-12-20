@@ -150,10 +150,14 @@ def _minutes(ms: Any) -> Optional[float]:
     return None
 
 
+# `--kind research` names the spec-research workflow; other kinds are matched as the workflow name.
+_KIND_WORKFLOW = {"research": "spec-research"}
+
+
 def _filtered(records: Sequence[Mapping[str, Any]], f: ShowFilters) -> List[Mapping[str, Any]]:
     out = []
     for rec in records:
-        if f.kind and rec.get("workflow") != f.kind:
+        if f.kind and rec.get("workflow") != _KIND_WORKFLOW.get(f.kind, f.kind):
             continue
         if f.project and rec.get("projectPseudonym") != f.project:
             continue

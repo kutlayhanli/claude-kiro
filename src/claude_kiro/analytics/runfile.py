@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, List, Literal, Mapping, Optional, Sequence, Tuple
 
-ALLOWLISTED_WORKFLOWS = frozenset({"spec-implement", "spec-implement-iso", "spec-create"})
+ALLOWLISTED_WORKFLOWS = frozenset({"spec-implement", "spec-implement-iso", "spec-create", "spec-research"})
 ALLOWED_WORKFLOWS = ALLOWLISTED_WORKFLOWS
 
 RunState = Literal["finished", "unfinished"]
@@ -195,7 +195,7 @@ def recover_workflow_name(launches: Sequence[Tuple[Mapping, str]], run_id: str) 
             sp = inp.get("scriptPath") if isinstance(inp, Mapping) else None
             if isinstance(sp, str):
                 base = sp.replace("\\", "/").rsplit("/", 1)[-1]
-                if base in ("spec-implement.js", "spec-create.js"):
+                if base in ("spec-implement.js", "spec-create.js", "spec-research.js"):
                     name = base[:-3]
         return name if is_allowlisted(name) else None
     return None

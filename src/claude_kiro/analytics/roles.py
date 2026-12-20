@@ -10,7 +10,7 @@ from typing import Dict, FrozenSet, Optional, Tuple
 
 ROLES = (
     "implementer", "test-writer", "reviewer", "fixer", "resolver", "plan", "land", "gate",
-    "cross-test", "report", "other",
+    "cross-test", "report", "researcher", "verifier", "synthesis", "other",
 )
 
 
@@ -248,6 +248,27 @@ def _create(label: str) -> LabelMatch:
     return _OTHER
 
 
+_RESEARCH_RX = [
+    ("research", "researcher", _c(rf"research R(?P<n>{_NUM})")),
+    ("verify", "verifier", _c(rf"verify R(?P<n>{_NUM})")),
+    ("plan", "plan", _c(r"plan research")),
+    ("spend", "gate", _c(rf"spend R(?P<n>{_NUM})")),
+    ("gate", "gate", _c(rf"gate R(?P<n>{_NUM})")),
+    ("gate", "gate", _c(r"gate synthesis")),
+    ("progress", "gate", _c(r"progress [A-Za-z][\w-]*")),
+]
+
+
+def _research(label: str) -> LabelMatch:
+    """The spec-research.js labels: researchers and verifiers per question, one synthesis, thin ck steps."""
+    if label == "synthesis":
+        return LabelMatch(role="synthesis", matched=True, step="synthesis")
+    for step, role, rx in _RESEARCH_RX:
+        if rx.fullmatch(label):
+            return LabelMatch(role=role, matched=True, step=step)
+    return _OTHER
+
+
 def match_label(label: object, workflow: str) -> LabelMatch:
     """Parse `label` for `workflow` into a LabelMatch; `other` / `matched=False` when nothing fits."""
     if not isinstance(label, str):
@@ -256,6 +277,8 @@ def match_label(label: object, workflow: str) -> LabelMatch:
         return _implement(label)
     if workflow == "spec-create":
         return _create(label)
+    if workflow == "spec-research":
+        return _research(label)
     return _OTHER
 
 
@@ -273,6 +296,7 @@ SPEC_AGENT_TYPES: FrozenSet[str] = frozenset({
     "spec:arbiter", "spec:auditor",
     "ck-implementer", "ck-test-writer", "ck-reviewer", "ck-fixer", "ck-resolver",
     "ck-arbiter", "ck-auditor",
+    "spec:researcher", "spec:verifier", "ck-researcher", "ck-verifier",
 })
 _TEST_WRITER_TYPES: FrozenSet[str] = frozenset({"spec:test-writer", "ck-test-writer"})
 _TYPE_ROLE: Dict[str, str] = {
@@ -284,6 +308,8 @@ _TYPE_ROLE: Dict[str, str] = {
     # The arbiter rules claims (the resolver family); the auditor reads tests and reports (the reviewer family).
     "spec:arbiter": "resolver", "ck-arbiter": "resolver",
     "spec:auditor": "reviewer", "ck-auditor": "reviewer",
+    "spec:researcher": "researcher", "ck-researcher": "researcher",
+    "spec:verifier": "verifier", "ck-verifier": "verifier",
 }
 
 MAX_CONSISTENCY_PASSES = 2

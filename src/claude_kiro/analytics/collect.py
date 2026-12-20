@@ -206,6 +206,8 @@ def _iso(ms: Optional[int]) -> Optional[str]:
 def _kind_of(name: str) -> str:
     if name == "spec-create":
         return "spec-create"
+    if name == "spec-research":
+        return "spec-research"
     if name in ("spec-implement", "spec-implement-iso"):
         return "spec-implement"
     return "other"
@@ -865,12 +867,29 @@ def _result_terms(result: Any) -> set:
     return out
 
 
+def _research_phases(rows: List[dict]) -> Optional[Dict[str, float]]:
+    """Per-phase minutes (title -> minutes) of a spec-research run, computed as `_create_metrics` does."""
+    spans: Dict[str, Optional[List[int]]] = {}
+    for r in rows:
+        ph, s, ms = r["phase"], r["startedAtMs"], r["ms"]
+        if not isinstance(ph, str):
+            continue
+        spans.setdefault(ph, None)
+        if s is None or ms is None:
+            continue
+        cur = spans[ph]
+        spans[ph] = [s, s + ms] if cur is None else [min(cur[0], s), max(cur[1], s + ms)]
+    return {p: (None if sp is None else (sp[1] - sp[0]) / 60000) for p, sp in spans.items()} or None
+
+
 def _workflow_metrics(kind: str, workflow_name: str, result: Any, rows: List[dict], run_data: Optional[Mapping]) -> dict:
     """The spec-implement / spec-create metrics, `outcome` and `agentsConfig` (1.2, 1.5, 1.6, 1.7)."""
     out: Dict[str, Any] = {"outcome": None, "outcomeInferred": False, "agentsConfig": None}
     if kind == "spec-create":
         out.update({"mode": None, "reviewResult": None, "openQuestions": None, "review": None,
                     "consistency": None, "phases": None})
+    elif kind == "spec-research":
+        out.update({"phases": None})
     elif kind == "spec-implement":
         out.update({"reportSource": None, "taskSpanMinutes": None, "tasks": None, "landings": None, "fullGates": None, "finalGate": None, "crossTests": None,
                     "fixerEscalations": None, "phases": None, "stats": None})
@@ -880,6 +899,9 @@ def _workflow_metrics(kind: str, workflow_name: str, result: Any, rows: List[dic
         out.update(_create_metrics(result, rows))
         out["outcome"] = out["reviewResult"]
         out["outcomeInferred"] = False
+    elif kind == "spec-research":
+        out["outcome"], out["outcomeInferred"] = derive_outcome(result)
+        out["phases"] = _research_phases(rows)
     elif kind == "spec-implement":
         out["outcome"], out["outcomeInferred"] = derive_outcome(result)
         args = run_data.get("args") if run_data else None
