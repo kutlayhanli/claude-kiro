@@ -449,7 +449,7 @@ Harness Contract: owns the test plan's `research_gate.evaluate`, `CHECKS`, `load
 ---
 
 ### Task 11: Property-test the research workflow decisions (slots, failure, rerun, spend)
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 2.7, 2.8, 3.1, 3.3, 7.4, 7.5, 7.6, NFR-5
 **Description:** Seeded table-driven properties over `tests/js/research_gen.mjs` (mulberry32 seed 42, 200 cases plus
@@ -475,10 +475,10 @@ claim) lives in Task 43. Export `export const PROPERTIES = { 'P-2': 'tc14_p2 ...
 **Verifies:** Task 13 (readyResearch, readSpend, mayLaunch, taskOutcome)
 
 **Acceptance:**
-- [ ] Generators cover every surface form and negative in the rows
-- [ ] Deterministic (seed 42, no Math.random, no new dependency)
-- [ ] Calls the decisions block seams, not the workflow body
-- [ ] Fails before the implementation on the missing spec-research.js decisions
+- [x] Generators cover every surface form and negative in the rows
+- [x] Deterministic (seed 42, no Math.random, no new dependency)
+- [x] Calls the decisions block seams, not the workflow body
+- [x] Fails before the implementation on the missing spec-research.js decisions
 
 **Dependencies:** Task 2 (generators, decisions loader)
 **Complexity:** High
