@@ -93,7 +93,7 @@ IMPLEMENTER = {"task", "retry", "revise"}  # agents that hold an implementing sl
 # started them, so their `end` can fall between a trigger and the script's follow-up request without the script
 # having waited for anything. Every other fake agent (task, review, land, and plan with `planDurations`, which
 # `prepare` always sets) ends from a timer, so a new flush always begins with one of their `end` events.
-INSTANT = {"full gate", "fix", "re-check", "resolve", "final gate", "report"}
+INSTANT = {"run start", "full gate", "fix", "re-check", "resolve", "final gate", "report"}
 PLAN_MS = {str(k): 1 for k in range(1, 400)}  # plan k takes 1 ms, as a real plan agent takes time
 
 
@@ -425,7 +425,11 @@ def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) ->
     agents requested and not ended plus the non-task requests the script makes before the next `end` leave a
     runtime slot free, a first-attempt task request comes before the next `end`. "Next end" skips INSTANT agents,
     which end inside e's own microtask flush; counting their requests and keeping them in flight only makes the
-    check apply less often."""
+    check apply less often.
+
+    One hold is allowed (run-principles 12.11): while a plan is in flight or requested before the next `end`, a task
+    that depends on a task merged since the last plan was read waits for that plan, which may still hold it. Tasks
+    that were ready before that merge, and every ready task once no plan is pending, must still start."""
     trace = out["trace"]
     deps = sc["project"]["deps"]
     order = sc["args"]["remaining"]
@@ -454,6 +458,12 @@ def assert_starts_at_first_free_slot(out: Dict[str, Any], sc: Dict[str, Any]) ->
         window = trace[i + 1: nxt]
         window_requests = [w["label"] for w in window if w["ev"] == "request"]
         in_flight = sum(c for c in not_ended.values() if c > 0) + sum(1 for w in window_requests if not first_task(w))
+        if any(c > 0 and kind(lb) == "plan" for lb, c in not_ended.items()) or any(kind(w) == "plan" for w in window_requests):
+            read = max((j for j in range(i + 1) if trace[j]["ev"] == "end" and kind(trace[j]["label"]) == "plan"), default=-1)
+            fresh = set().union(*[ts for at, ts in resolutions if read < at <= i])
+            ready = [t for t in ready if not fresh & set(deps[t])]
+            if not ready:
+                continue
         working = sum(c for lb, c in not_ended.items() if c > 0 and kind(lb) in IMPLEMENTER) + sum(1 for w in window_requests if kind(w) in ("retry", "revise"))
         if working >= max_c or in_flight >= slots:
             continue
