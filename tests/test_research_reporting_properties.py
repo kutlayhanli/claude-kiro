@@ -103,8 +103,10 @@ def test_tc74_p23_share_no_leak(texts: List[str]) -> None:
             ]
             session.research_run(
                 "wf_p23research", agents=agents,
-                args={"feature": feature, "projectRoot": str(proj), "question": prompt},
-                result={"outcome": "completed", "answered": [answered], "failed": [tool], "notStarted": [], "summary": result},
+                args={"feature": feature, "projectRoot": str(proj), "etaLine": prompt},
+                result={"outcome": "completed", "answered": [answered],
+                        "failed": [{"task": "R3", "reason": tool}],
+                        "notStarted": [{"task": "R4", "reason": result}]},
             )
         checkout, records = exported_records(Path(env["HOME"]).parent, env, make)
         assert records, "the spec-research run was dropped from the exported analytics"
