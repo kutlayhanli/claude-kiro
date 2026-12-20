@@ -58,7 +58,7 @@ These apply to every test task below.
 ## Task Breakdown
 
 ### Task 1: Build the Python research test harness (research_helpers, research stats run, hook payloads)
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 4.1, 5.1, 6.1, 6.3, 9.4
 **Description:** Create the one module that knows the research file formats, so every Python test (and the Node E2E

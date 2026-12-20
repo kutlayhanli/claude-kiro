@@ -620,6 +620,16 @@ class FakeSession:
                                result=create_result() if result is _UNSET else result,
                                agents=agents if agents is not None else _default_create_agents(), extra_keys=extra_keys, launch=launch)
 
+    def research_run(self, run_id: Optional[str] = None, *, name: str = "spec-research", status: str = "completed",
+                     start: str = "2026-10-12T10:00:00Z", duration_ms: int = 480_000, args: Optional[dict] = None,
+                     result: Any = _UNSET, agents: Optional[List[AgentSpec]] = None, extra_keys: Optional[dict] = None,
+                     launch: Any = True) -> FakeRun:
+        """A spec-research run (launch `name: "spec:spec-research"`, scriptPath `.../spec-research.js`) with its transcripts."""
+        return self._write_run(run_id, name, status=status, start=start, duration_ms=duration_ms,
+                               args=args if args is not None else {"feature": "demo", "projectRoot": str(self.cwd)},
+                               result={"outcome": "completed", "answered": ["R1"], "failed": [], "notStarted": []} if result is _UNSET else result,
+                               agents=agents if agents is not None else _default_research_agents(), extra_keys=extra_keys, launch=launch)
+
     def foreign_run(self, run_id: Optional[str] = None, *, name: str = "competitor-teardown-q4", status: str = "completed",
                     start: str = "2026-10-12T07:00:00Z", duration_ms: int = 300_000, args: Optional[dict] = None,
                     result: Any = _UNSET, agents: Optional[List[AgentSpec]] = None, extra_keys: Optional[dict] = None,
@@ -644,6 +654,15 @@ def _default_create_agents() -> List[AgentSpec]:
         AgentSpec("write requirements.md", phase="Requirements"),
         AgentSpec("write design.md", phase="Design + Test Plan"),
         AgentSpec("review: fidelity", phase="Adversarial Review", model="claude-opus-5-5"),
+    ]
+
+
+def _default_research_agents() -> List[AgentSpec]:
+    return [
+        AgentSpec("plan research", phase="Plan", model="claude-haiku-5-5"),
+        AgentSpec("research R1", phase="Research", extra_meta={"agentType": "spec:researcher"}),
+        AgentSpec("verify R1", phase="Research", extra_meta={"agentType": "spec:verifier"}),
+        AgentSpec("synthesis", phase="Synthesis", model="claude-opus-5-5"),
     ]
 
 
