@@ -36,3 +36,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 4: create-drift
+
+- **At:** 2026-12-20T02:59:33Z
+- **Trigger:** create-drift
+- **Claim:** antigravity-compatibility|drift:D1 - D1
+- **Tier:** normal
+- **Ruling:** spec_edit - PLAN.md's Order of Work puts the long-run and sandbox checks "before anything is built on top", but Task 13 (Story 14 evidence tests) depended only on Task 3, so it could start before Tasks 7 and 8 had passed. The decided order ranks above task wiring, so only the wiring moved; Tasks 3 and 4 stay ahead of the checks because the checks are built from them.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** tasks.md: Task 13 now also depends on Tasks 7 and 8. The Order convention at the top covers Story 14 tasks, and the dependency graph matches. `ck lint` passes, and every task except 1-8 now depends on both checks.
+- **Commit:** none
+
