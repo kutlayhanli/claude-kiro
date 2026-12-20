@@ -60,3 +60,15 @@
 - **What changed:** tasks.md: Task 78 now also depends on Tasks 20, 77 and 81, so it is the last task. The Order convention, the dependency graph and the critical path (now 18 of 81 tasks, ending 50 -> 67 -> 75 -> 81 -> 78) are updated. `ck lint` passes with no cycles.
 - **Commit:** none
 
+## Ruling 6: create-drift
+
+- **At:** 2026-12-20T02:59:33Z
+- **Trigger:** create-drift
+- **Claim:** antigravity-compatibility|drift:D3 - D3
+- **Tier:** normal
+- **Ruling:** spec_edit - The design.md Overview summed up D3 as "JS unchanged", while its Existing Components section and Task 18 add an optional `agentRoles` argument to both workflow files. I read D3's "runs the existing JS scripts unchanged" through its stated reason ("the logic stays in one copy") and requirement 8.1: the host runs the same files as Claude Code, byte for byte, so only the summary was wrong.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** design.md, Overview, D3 bullet: the heading now says "one copy of the JS". The text says that the host runs the same files as Claude Code, and that both gain the optional `agentRoles` argument, which only `prepare` sets and without which their calls stay as before.
+- **Commit:** none
+
