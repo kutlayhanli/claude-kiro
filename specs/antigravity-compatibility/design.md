@@ -183,7 +183,8 @@ calls: known tools, harmless tools, and unrecognized file-changing calls. A call
 or shell tool lacks its expected arguments, or when an unknown tool's name or arguments show that it writes files.
 Each known file-changing or shell tool has a fixed set of accepted argument names, taken from the captured payloads: its
 change fields, plus harmless metadata listed by name. Any other argument name puts the call in the last group, so a new
-change field cannot pass unseen (6.10).
+change field cannot pass unseen (6.10). `BypassSandbox` is an accepted argument of `run_command`: Antigravity decides what
+leaves the sandbox (3.6, D5), and agents set it for git writes in linked worktrees, which unattended runs need (1.2).
 Other unknown tools pass, because blocking them would also block Antigravity's own new tools.
 
 **Caller identity.**
@@ -193,7 +194,7 @@ Other unknown tools pass, because blocking them would also block Antigravity's o
 - Unattended means `is_headless(os.environ)` from `src/claude_kiro/handoff.py`, as today.
 - The arbiter has its own lane in the guard, chosen by agent type, which the payload lacks. The host therefore starts the
   arbiter's prompt with the line `[ck-role: ck-arbiter]`. On a subagent's first call, the hook entry reads that line from
-  `lastUserInput` and stores the role by conversation ID in the hook cache. Later input cannot change it. Without the
+  `lastUserInput`, accepts it only as the first line, and stores the role by conversation ID in the hook cache. Later input cannot change it. Without the
   marker, the arbiter is an ordinary task agent and cannot edit a frozen test plan; its ruling then goes to the user.
 
 **Done check.** The hook entry runs `done_verify` in a child process group with a budget of 570 s. If it does not finish,
@@ -245,15 +246,17 @@ checkout, with the same content each time, so an "always allow" answer stays val
 **Role calls.** With `workflow: "role-call"`, the host runs role agents without Node, because `invoke_subagent` cannot set
 a model (5.3). Its arguments are `RoleCallArgs` (see Data Models): groups of calls. Calls in a group run in order, and a
 failed call ends its group only. Groups run at the same time, behind the same `maxAgents` semaphore as a hosted workflow.
-- `implement` with a task number uses one group: the auditor, implementer and reviewer of that task.
+- `implement` with a task number uses one group: the auditor, the implementer or (for a test-track task) the test writer,
+  and the reviewer of that task (4.1).
 - `spawn-worktree` uses one group per task that starts now, each with the implementer or test writer (3.7). Reviews and
   revisions are later launches of the same form. The skill counts agents that are still running against the cap. Its
   approval question before the launch and its merge choices stay in the skill text; a role call never merges.
 
 **Quota stop.** After a failed agent call, `classify_failure` looks at the error text and, if the call could run, the
 output of `agy usage --json`. Antigravity reports a reached limit in either of two ways (12.1): its refusal text, or a
-usage window with nothing left. Either one makes the failure `quota`, whatever the other says; otherwise it is an
-ordinary failure. `resets_at` is the time in the refusal text, else the latest reset time of the used-up windows, else
+Gemini usage window with nothing left. Either one makes the failure `quota`, whatever the other says; otherwise it is an
+ordinary failure. Claude and GPT models have a separate quota (EXPLORE.md Q5) that our runs never use, so a used-up window
+of theirs does not count. `resets_at` is the time in the refusal text, else the latest reset time of the used-up windows, else
 `None` (12.3). On a quota failure the host:
 1. starts no further agents and does not answer the failed call, so the workflow never counts it as an attempt (12.1);
 2. sends `{t:"stop"}`: the runner starts no new `ck` command, waits for running ones (a landing finishes or rolls back),
@@ -374,7 +377,7 @@ Every function here is pure: no files, clock, environment or network. Callers ga
 | `decide_options(given, configured) -> OptionVerdict` | `run.py` | options set on the command line and in config | 9.8, 10.6 |
 | `build_argv(request, slug) -> tuple[str, ...]` | `run.py` | run request | 10.1 |
 | `decide_outcome(exit_code, result) -> RunVerdict` | `run.py` | exit code, result file or `None` | 9.7, 12.1 |
-| `decide_live(name, record) -> LiveVerdict` | `live.py` | live check record | 1.1, 1.2, 1.4, 4.4, 14.1, 14.2, 14.3, 14.5, and the live side of 6.4, 6.6, 7.2, 7.4, 7.5 |
+| `decide_live(name, record) -> LiveVerdict` | `live.py` | live check record | 1.1, 1.2, 1.3, 1.4, 4.4, 14.1, 14.2, 14.3, 14.4, 14.5, and the live side of 6.4, 6.6, 7.2, 7.4, 7.5 |
 | `version_notice(found, tested) -> str \| None` | `cli/doctor_antigravity.py` | versions | 13.2 |
 
 Existing seams in `src/claude_kiro/hooks/_shared/guard_policy.py` keep deciding what weakens a test. Nothing here repeats
@@ -530,12 +533,14 @@ For a step that an agent did, the workflow writes the event after it has checked
 starts and returns from this file, and checks commits and merges in git as well. A file without `end` is a failed check.
 
 **`hooks` live check.** In a throwaway repo with the installed plugin, `evidence` records five parts, each with `ok`:
-`doneRed` (a Done mark with a red gate: the appended text is in the agent's tool result), `slowGate` (a gate of several
-minutes completes under the configured 600 s timeout), `turnEnd` (`PostInvocation` fires on the last response of a turn and
+`doneRed` (a Done mark with a red gate: the appended text is in the agent's tool result), `slowGate` (a gate of at least 3
+minutes completes under the configured 600 s timeout; `seconds` holds how long it ran), `turnEnd` (`PostInvocation` fires on the last response of a turn and
 its message is shown), `bashWeakening` (a `sed -i` weakening is reported after the command), and `interactiveAsk` (a
 `force_ask` shows a question in `auto` mode). The gate output and messages hold a random token that no prompt contains, so a
 token in the agent's answer proves that the text arrived. A person confirms `interactiveAsk` when the command asks for it
 on the terminal. Without a terminal that part stays open, and the check does not pass.
+`CK_AGY_HOOK_TIMEOUT_S`, which only tests set, shortens the slow gate in step. The check can then still pass, but TC-107
+does not accept its record.
 
 **`create` live check.** It writes a small decided PLAN.md into a throwaway repo, runs
 `ck run <spec> --harness antigravity --command create`, and records the run's result, the spec files, the models, and the
@@ -739,7 +744,7 @@ sequenceDiagram
 | 11.3 | `CK_RUN_HEADLESS=1` and `--no-server` in the command |
 | 12.1 | `classify_failure`; no answer to the failed call; `{t:"stop"}` |
 | 12.2 | Runner waits for running `ck` commands; `finish`, also called by `ck run` when the main agent was refused |
-| 12.3 | `Failure.resets_at` from `agy usage --json` |
+| 12.3 | `Failure.resets_at` from the refusal text, else from `agy usage --json` |
 | 12.4 | Existing skip of Done tasks; claims released by `finish` |
 | 13.1 | `doctor_antigravity`; sample test deletion through the installed `ck-hook.sh` in a temporary repository |
 | 13.2 | `version_notice` |

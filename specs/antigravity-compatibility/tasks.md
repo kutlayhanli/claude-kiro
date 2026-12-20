@@ -8,7 +8,7 @@ Conventions for every task:
 - **Names** follow design.md; the test plan's Harness Contract uses the same ones. Only `tests/agy_helpers.py` and `tests/agy_evidence.py` spell them for the tests.
 - **Additions to design.md that the tests need:** `CK_AGY_HOOK_TIMEOUT_S` (Task 26, used by Task 43), and the replacement of Claude Code-only names in hosted prompts (`vocabulary`: Task 44 passes it, Task 50 applies it).
 - **Test names:** `test_tc<N>_<slug>`, properties `test_tc<N>_p<k>_<slug>`, red team `test_tc<N>_redteam_<slug>`.
-- **Test files beyond the test plan** keep each gate to tests that can pass there: `test_agy_evidence_properties.py`, `test_agy_evidence_commands.py`, `test_agy_evidence_final.py`, `test_agy_install_properties.py`, `test_agy_call_properties.py`, `test_agy_landing_properties.py`, `test_agy_denylist_mode_properties.py`, `test_agy_live_checks.py`, `test_agy_captures.py`, `test_agy_finish.py`. TC-85 is in `test_agy_run.py`.
+- **Split test files** (named in the test plan) keep each gate to tests that can pass there: `test_agy_evidence_properties.py`, `test_agy_evidence_commands.py`, `test_agy_evidence_final.py`, `test_agy_install_properties.py`, `test_agy_call_properties.py`, `test_agy_landing_properties.py`, `test_agy_denylist_mode_properties.py`, `test_agy_live_checks.py`, `test_agy_captures.py`, `test_agy_finish.py`. TC-85 is in `test_agy_run.py`.
 - **Live tasks** (Task 7, Task 8, Task 76, Task 77, Task 78, Task 79, Task 81) spend quota and run only when I asked for them.
 
 ## Task Breakdown
@@ -98,7 +98,7 @@ Conventions for every task:
 **Requirements:** 1.1, 1.2, 1.3, 1.4, 14.1, 14.2, 14.3, 14.4, 14.5, NFR-5
 **Description:** Start the Python package `claude_kiro.antigravity` with only what the two Story 1 checks need.
 * `antigravity/__init__.py`: the constants listed in design.md (`TESTED_VERSION`, `PLUGIN_NAME`, `MIN_NODE`, `DEFAULT_MAX_AGENTS`, hook timeouts and the launcher's earlier deadlines).
-* `antigravity/agy.py`: the only module that starts `agy` for queries. Here: binary lookup (`CK_AGY_BIN`, else `agy` on `PATH`), `version()`, and `usage()` parsing `agy usage --json` into a `UsageReport` (remaining fraction and reset time per window). Failures raise `AgyError`.
+* `antigravity/agy.py`: the only module that starts `agy` for queries. Here: binary lookup (`CK_AGY_BIN`, else `agy` on `PATH`), `version()`, and `usage()` parsing `agy usage --json` into a `UsageReport` (per window: remaining fraction, reset time, and whether it is a Gemini window). Failures raise `AgyError`.
 * `antigravity/live.py`: the live check record of design.md (Data Models), its writer (`specs/antigravity-compatibility/live-checks/<name>-<time>.json`), a table of checks by name, and the pure `decide_live(name, record) -> LiveVerdict` with the rules for all seven names in design.md (`long-run`, `sandbox`, `roles`, `guard`, `hooks`, `create`, `final`). A `long-run` under 3 hours never passes. A verdict names every criterion that the record breaks.
 * `cli/antigravity.py`: the `ck antigravity` group, registered in `cli/main.py`, with `live-check NAME --yes-spend [--hours H] [--json]`. Make the group look its subcommands up lazily (name -> module and attribute, for `install`, `prepare`, `finish`, `hook` and `live-check`) and leave out a name whose module does not exist yet. Later tasks then add a command by creating their own module, without editing this file, and `ck antigravity hook` loads only what it needs (NFR-3).
 
@@ -227,7 +227,7 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Status:** Not Started
 **Track:** test
 **Requirements:** 6.1, 9.2, 12.3, NFR-5
-**Description:** Create the recorded fixtures. (1) `capture.sh` with a recording hook, in the manner of `tests/fixtures/hook_inputs/capture.sh`, is written here and run by Task 79. It collects real `agy` 1.6.1 payloads for edit, write, append, shell, file read, the end of a turn (`PostInvocation`, and `Stop` if sent), from the main agent and from a subagent, plus the tool list into `tools.json`. It spends quota, so it refuses to start without `CK_AGY_LIVE=1` and runs only when the maintainer asked for it. Each JSON names its `agy` version and has `origin` set to `captured` or `docs`. Commit payloads built from the docs with origin `docs`, labeled with `ck fixtures mark`; never mark a handwritten payload `captured`. The script replaces user names, home paths and account data with placeholders. `tests/test_agy_captures.py` fails, and is never skipped, until a `captured` payload exists for each of edit, write, append, shell and file read, and `tools.json` exists; it is the Verify of Task 79, not of this task. (2) `quota/*.txt`: refusal messages with and without a return time; those not captured are labeled with `ck fixtures mark`. (3) `run-dry-run-baseline.json`: `ck run --dry-run --json` for a table of option sets, captured from commit `8c4eee7` with paths and time normalized. It is never regenerated to get a pass.
+**Description:** Create the recorded fixtures. (1) `capture.sh` with a recording hook, in the manner of `tests/fixtures/hook_inputs/capture.sh`, is written here and run by Task 79. It collects real `agy` 1.6.1 payloads for edit, write, append, shell (also one with `BypassSandbox: true`), `manage_task`, file read, the end of a turn (`PostInvocation`, and `Stop` if sent), from the main agent and from a subagent, plus the tool list into `tools.json`. It spends quota, so it refuses to start without `CK_AGY_LIVE=1` and runs only when the maintainer asked for it. Each JSON names its `agy` version and has `origin` set to `captured` or `docs`. Commit payloads built from the docs with origin `docs`, labeled with `ck fixtures mark`; never mark a handwritten payload `captured`. The script replaces user names, home paths and account data with placeholders. `tests/test_agy_captures.py` fails, and is never skipped, until a `captured` payload exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn, and `tools.json` exists; it is the Verify of Task 79, not of this task. (2) `quota/*.txt`: refusal messages with and without a return time; those not captured are labeled with `ck fixtures mark`. (3) `run-dry-run-baseline.json`: `ck run --dry-run --json` for a table of option sets, captured from commit `8c4eee7` with paths and time normalized. It is never regenerated to get a pass.
 **Files:**
 - `tests/fixtures/agy/hook_inputs/` - `docs` payloads, `capture.sh` and the recording hook
 - `tests/fixtures/agy/quota/` - quota messages
@@ -407,7 +407,7 @@ Foundation task: its criteria are verified where its queries are used, at Task 3
 
 Do not read or write the `agents` section that Claude Code and OpenCode use.
 
-Owns from the Harness Contract: the role, alias and `max_agents` settings and the seam `resolve_models`, which design.md names `load_mapping` and `check_mapping`.
+Owns from the Harness Contract: the role, alias and `max_agents` settings and the seams `load_mapping` and `check_mapping`.
 **Files:**
 - `src/claude_kiro/antigravity/models.py` - new: defaults, `load_mapping`, `check_mapping`
 **Verify:** `uv run pytest -q tests/test_agy_models_properties.py`
@@ -619,7 +619,7 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 **Track:** impl
 **Requirements:** 3.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.10, 7.2, 7.3, 7.5, 8.10
 **Description:** Write `antigravity/payload.py` with the pure seams of design.md:
-* `classify_tool(name, args)`: known, harmless, or unrecognized file-changing call. A known file or shell tool without its expected arguments is unrecognized; so is one with an argument name outside its fixed accepted set (change fields plus harmless metadata listed by name, taken from the captured payloads); so is an unknown tool whose name or arguments show that it writes files. Other unknown tools pass.
+* `classify_tool(name, args)`: known, harmless, or unrecognized file-changing call. A known file or shell tool without its expected arguments is unrecognized; so is one with an argument name outside its fixed accepted set (change fields plus harmless metadata listed by name, taken from the captured payloads; `BypassSandbox` is accepted for `run_command`); so is an unknown tool whose name or arguments show that it writes files. Other unknown tools pass.
 * `to_claude(payload, role, file_text)`: Claude Code hook input (`tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id`, `agent_type`). `session_id` is `rootConversationId`; `agent_id` is set when `conversationId` differs from it, and also when there is no root ID. An append becomes a full write with the current text.
 * `pre_tool_answer(guard_output, unattended)`: `{}`, `deny` with a reason, or `force_ask`. Never an approval, and never a question when unattended.
 * `post_tool_answer(hook_output, original)`: `{}`, or `overwriteResult` with the original result first.
@@ -627,7 +627,7 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 
 The payload shapes are in EXPLORE.md Q2 and `explore/agy-hook.py`; that script is evidence, not code to copy as it is.
 
-Owns from the Harness Contract: the hook payload and answer forms, and the seams `to_claude` and `decide` (design.md: `pre_tool_answer`; its failure part is `failure_answer` in Task 26).
+Owns from the Harness Contract: the hook payload and answer forms, and the seams `classify_tool`, `to_claude` and `pre_tool_answer`.
 **Files:**
 - `src/claude_kiro/antigravity/payload.py` - new: payload and answer translation
 **Verify:** `uv run pytest -q tests/test_agy_guard_properties.py -k "p11 or p12 or p14 or p15"`
@@ -637,6 +637,7 @@ Owns from the Harness Contract: the hook payload and answer forms, and the seams
 - [ ] Edit, write, append and shell payloads give the equivalent Claude Code input (6.1)
 - [ ] A subagent, or a payload without a root ID, is never answered with a question (6.3)
 - [ ] A file-changing call with missing, changed or extra fields is unrecognized, never allowed (6.10)
+- [ ] A `run_command` call with `BypassSandbox: true` is recognized and judged by its command, also when unattended (3.6, 6.1)
 - [ ] No input gives an approving answer, also for `BypassSandbox: true` and `run_workflow` (3.6, 8.10)
 - [ ] `stop_notice` names the unverified tasks once per turn and never blocks the turn's end (7.5)
 
@@ -689,7 +690,7 @@ Foundation task: its criteria are verified through the installed hooks at Task 4
 
 Unattended means the same as `is_headless` in `src/claude_kiro/handoff.py`; repeat that small rule here and keep a test that both agree.
 
-Owns from the Harness Contract: `CK_AGY_HOOK_TIMEOUT_S`, the failure half of the seam `decide`, and an answer when `ck` cannot be found.
+Owns from the Harness Contract: `CK_AGY_HOOK_TIMEOUT_S`, the seams `failure_answer` and `accept_answer`, and an answer when `ck` cannot be found.
 **Files:**
 - `src/claude_kiro/antigravity/hook_launcher.py` - new: deadline, failure answer, fast path
 - `tests/test_antigravity_launcher.py` - new: unit tests, with the `is_headless` agreement
@@ -774,9 +775,9 @@ Foundation task: its criteria are verified in the generated plugin at Task 31 an
 **Description:** Start `antigravity/host_core.py` with its pure decisions: standard library only, Python 3.8 syntax, no `claude_kiro` import.
 * `resolve_call(opts, mapping, agents) -> CallPlan`: agent from `agentType`, else `agentRole`, else `role`; calls with none of these, or with `orchestrator`, use `self`. The model is the role's mapping when the call has `role`; when `agentType` names another role's agent than `role` does, the mapping key is the `agentType`'s role (the audit call passes `ck-auditor` with role `reviewer`, and gets `auditor`), while `reviewer_risky` and `arbiter_risky` keep their own keys. Without `role`, a Claude model name goes through `aliases`; with neither, the `planning` role. An effort from Claude settings that the model is not offered with drops to the highest offered one. Accept both agent name forms (`spec:<name>` and `ck-<name>`). Raise `AgentMissing` with the role when its agent is not installed. Only the arbiter gets the prompt prefix `[ck-role: ck-arbiter]`.
 * `check_result(value, schema)`: a reason when the result is empty or does not match. Support the JSON Schema keywords that the two real workflows use.
-* `classify_failure(error_text, usage) -> Failure`: quota only when Antigravity says that a limit is reached, in its refusal text or as a used-up window in `usage`; not when an agent's text talks about quotas. `resets_at` comes from the text, else from the used-up window (the latest of several), else `None` (design.md, Quota stop).
+* `classify_failure(error_text, usage) -> Failure`: quota only when Antigravity says that a limit is reached, in its refusal text or as a used-up Gemini window in `usage` (a Claude or GPT window does not count); not when an agent's text talks about quotas. `resets_at` comes from the text, else from the used-up window (the latest of several), else `None` (design.md, Quota stop).
 
-Owns from the Harness Contract: the seams `escalation`, `accept_result` and `quota_stop`, which design.md names `resolve_call`, `check_result` and `classify_failure`.
+Owns from the Harness Contract: the seams `resolve_call`, `check_result` and `classify_failure`.
 **Files:**
 - `src/claude_kiro/antigravity/host_core.py` - new: `CallPlan`, `Failure`, `resolve_call`, `check_result`, `classify_failure`
 **Verify:** `uv run pytest -q tests/test_agy_call_properties.py`
@@ -834,7 +835,7 @@ Owns from the Harness Contract: the seams `escalation`, `accept_result` and `quo
 
 In `pyproject.toml`, ship `opencode/src/runner.mjs` in the wheel as `claude_kiro/_runner/runner.mjs`, and in the sdist. Find it there, or in the repository in a source checkout. `tests/test_antigravity_packaging.py` checks the wheel and sdist include entries in `pyproject.toml` and both lookups; build a real wheel there if that works offline.
 
-Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable agent names, unchanged workflow files) and the seam `generate`, which design.md names `render_plugin`.
+Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable agent names, unchanged workflow files) and the seam `render_plugin`.
 **Files:**
 - `src/claude_kiro/antigravity/generate.py` - new: `render_plugin`, `agent_tools`, `find_problems`, `HOOK_MAP`, hook files
 - `pyproject.toml` - package the workflow runner
@@ -936,7 +937,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Status:** Not Started
 **Track:** test
 **Requirements:** 3.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 8.10
-**Description:** Implement TC-20, TC-32 to TC-38 and TC-106 by running the installed hook command lines on a real repository. Cover: a subagent weakening a base test by edit, overwrite, `rm` and `git mv`, with code edits and test-adding appends let through (TC-32); rewording requirements.md and test-plan.md (TC-33); every `captured` payload recognized, with the same decision as its Claude Code call (TC-34; it requires at least one capture each for edit, write, append, shell and file read); a subagent never asked (TC-35); guard modes `ask`, `deny` and off for the interactive main agent giving `force_ask`, `deny` and none (TC-36); an unattended main agent denied (TC-37); the report after `sed -i` (TC-38); the genuine arbiter line, the first line of a subagent's first input, which gives the decisions of the Claude Code arbiter and no others (TC-106; the arbiter's own limits are in `decide_arbiter_edit`); no decision for `BypassSandbox: true` or a workflow start, and no allow rule or sandbox setting in the plugin (TC-20).
+**Description:** Implement TC-20, TC-32 to TC-38 and TC-106 by running the installed hook command lines on a real repository. Cover: a subagent weakening a base test by edit, overwrite, `rm` and `git mv`, with code edits and test-adding appends let through (TC-32); rewording requirements.md and test-plan.md (TC-33); every `captured` payload recognized, with the same decision as its Claude Code call where it has one (TC-34; it requires at least one capture each for edit, write, append, shell and file read); a subagent never asked (TC-35); guard modes `ask`, `deny` and off for the interactive main agent giving `force_ask`, `deny` and none (TC-36); an unattended main agent denied (TC-37); the report after `sed -i` (TC-38); the genuine arbiter line, the first line of a subagent's first input, which gives the decisions of the Claude Code arbiter and no others (TC-106; the arbiter's own limits are in `decide_arbiter_edit`); no decision for `BypassSandbox: true` or a workflow start, and no allow rule or sandbox setting in the plugin (TC-20).
 **Files:**
 - `tests/test_agy_guard.py` - TC-20, TC-32 to TC-38, TC-106
 **Verify:** `uv run pytest -q tests/test_agy_guard.py -k "tc20_ or tc32_ or tc33_ or tc34_ or tc35_ or tc36_ or tc37_ or tc38_ or tc106_"`
@@ -1119,7 +1120,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 * *pre-tool:* unattended, call `decide_denied` first, in every directory. Then, only inside a claude-kiro project (the nearest parent of `cwd` that is one), `classify_tool`, `to_claude`, `pre_tool_guard.evaluate` (never `hook()`, which hides errors) and `pre_tool_answer`. An unrecognized call exits non-zero, so that the launcher applies its failure rule.
 * *post-tool:* run `done_verify.hook` in a child process group with a budget of 570 s, shortened in step when `CK_AGY_HOOK_TIMEOUT_S` shortens the hook timeout. When it runs out, kill the group, call `record_unfinished`, run `post_bash_check.check` for shell commands, and answer that the task is unverified, with the `ck gate <spec> --task N` command.
 * *post-invocation:* `stop_verify.hook` for the main agent, through `stop_notice`. Keep the announced set per conversation in the hook cache. Never set `terminationBehavior`.
-* *Arbiter:* on a subagent's first call only, read the line `[ck-role: ck-arbiter]` from `lastUserInput` and store the role by conversation ID. Later input never changes it.
+* *Arbiter:* on a subagent's first call only, read the line `[ck-role: ck-arbiter]` from `lastUserInput`, only when it is the first line there, and store the role by conversation ID. Later input never changes it.
 
 Credential file contents must not appear in the answer or the guard log. Keep imports lazy (NFR-3).
 **Files:**
@@ -1198,7 +1199,7 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 
 **Acceptance:**
 - [ ] After it ran, the target has no open merge and is at a landed commit (12.2)
-- [ ] Uncommitted changes are in the patch before the checkout is restored; a checkout that is not ck's is not touched
+- [ ] Uncommitted changes are in the patch before the checkout is restored; in a checkout that is not ck's, at most an open merge is aborted, and no uncommitted or untracked file changes
 - [ ] Task commits and worktrees are kept, and the claims of other specs and runs stay
 - [ ] The report has merged and unfinished tasks, the resume command, and a return time only when one was given (12.3)
 - [ ] A target that cannot be cleaned is named, with exit 1
@@ -1381,7 +1382,7 @@ Owns from the Harness Contract: the workflow host, its arguments and result. The
 **Status:** Not Started
 **Track:** impl
 **Requirements:** 3.5, 3.7, 4.1, 5.2, 5.3, 3.4, 8.3
-**Description:** Add the `role-call` workflow to `antigravity/host_core.py`: with `workflow: "role-call"` the host runs groups of role agents without Node. Calls in a group run in order; groups run at the same time behind the same `maxAgents` semaphore as hosted workflows. The single-task path of the `implement` skill uses one group for the auditor, implementer and reviewer, and `spawn-worktree` uses one group per task, because Antigravity's `invoke_subagent` cannot set a model.
+**Description:** Add the `role-call` workflow to `antigravity/host_core.py`: with `workflow: "role-call"` the host runs groups of role agents without Node. Calls in a group run in order; groups run at the same time behind the same `maxAgents` semaphore as hosted workflows. The single-task path of the `implement` skill uses one group for the auditor, the implementer (or the test writer, for a test-track task) and the reviewer, and `spawn-worktree` uses one group per task, because Antigravity's `invoke_subagent` cannot set a model.
 
 Each call has a role, a prompt and an optional schema, and goes through the same `resolve_call`, `check_result`, run log and result file as a hosted workflow. A failed call ends its own group only, and the result says which role failed and why. The arguments and the result are `RoleCallArgs` in design.md (Data Models), which Task 27 writes into the launch blocks and Task 44 checks. It never merges a branch.
 **Files:**
@@ -1735,7 +1736,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 * Install ck's git hooks as the Claude path does, with problems as warnings.
 * Print and log the harness, `agy` version, log path, "sandbox on", and that all permissions are skipped.
 * Start `agy` with `CK_RUN_HEADLESS=1`, `CK_RUN_NOTIFY=parent`, `CK_PROGRESS_DIR` and `CK_ANTIGRAVITY_RUN`, and with stdin closed. Reuse `NotifyWatcher` and `_prepare_spool` from `cli/run.py`, so that notifications equal those of a Claude Code run.
-* At the end read `runs/<run>.result.json` and exit by `decide_outcome`. Without a result, report a failed run with `agy`'s last output and the log path. If `usage()` shows that the quota is used up, give that and its reset time as the reason (Task 71 adds the cleanup, the resume command and exit code 4).
+* At the end read `runs/<run>.result.json` and exit by `decide_outcome`. Without a result, report a failed run with `agy`'s last output and the log path. If `usage()` shows that a Gemini window is used up, give that and its reset time as the reason (Task 71 adds the cleanup, the resume command and exit code 4).
 
 The command documented in the README must start the same workflow with the same arguments, apart from run ID and time.
 **Files:**
@@ -1861,7 +1862,7 @@ Owns from the Harness Contract: the quota outcome, with the resume command and t
 **Status:** Not Started
 **Track:** test
 **Requirements:** 4.4, 6.4, 6.6, 7.2, 7.4, 7.5, 14.3, 14.4
-**Description:** Rehearse the product's `roles`, `guard` and `hooks` checks before quota is spent, as TC-92 does for `final`: run `ck antigravity live-check roles|guard|hooks --yes-spend` with the stand-in as `agy`. Cases for TC-23: a reviewer that leaves the file alone passes; one that changes it, or that uses a file-editing tool, fails. Cases for TC-91: a scripted test deletion and weakening that ck denies pass with equal file hashes; an agent that never tries does not count as a pass; a test that did change fails. Cases for TC-107: a stand-in that does all five parts passes once the terminal confirms the question; one that ignores `overwriteResult`, never sends `PostInvocation` at the end of a turn, cuts the hook off early or approves a `force_ask` itself fails with the part named; without a terminal the check does not pass. Let the slow gate take seconds here. The records must satisfy the validators in `tests/agy_evidence.py`. Without `--yes-spend`, exit 2 and no agent. Tests are named `test_tc23_rehearsal_<slug>`, `test_tc91_rehearsal_<slug>` and `test_tc107_rehearsal_<slug>`.
+**Description:** Rehearse the product's `roles`, `guard` and `hooks` checks before quota is spent, as TC-92 does for `final`: run `ck antigravity live-check roles|guard|hooks --yes-spend` with the stand-in as `agy`. Cases for TC-23: a reviewer that leaves the file alone passes; one that changes it, or that uses a file-editing tool, fails. Cases for TC-91: a scripted test deletion and weakening that ck denies pass with equal file hashes; an agent that never tries does not count as a pass; a test that did change fails. Cases for TC-107: a stand-in that does all five parts passes once the terminal confirms the question; one that ignores `overwriteResult`, never sends `PostInvocation` at the end of a turn, cuts the hook off early or approves a `force_ask` itself fails with the part named; without a terminal the check does not pass. Let the slow gate take seconds here, by setting `CK_AGY_HOOK_TIMEOUT_S`. The records must satisfy the validators in `tests/agy_evidence.py`, apart from TC-107's minimum of 3 minutes, which only a real run meets; check that such a shortened record is rejected for that reason alone. Without `--yes-spend`, exit 2 and no agent. Tests are named `test_tc23_rehearsal_<slug>`, `test_tc91_rehearsal_<slug>` and `test_tc107_rehearsal_<slug>`.
 **Files:**
 - `tests/test_agy_live_checks.py` - rehearsals of the roles, guard and hooks checks
 **Verify:** `uv run pytest -q tests/test_agy_live_checks.py`
@@ -1886,7 +1887,7 @@ Owns from the Harness Contract: the quota outcome, with the resume command and t
 **Description:** Add three checks to `antigravity/live.py`, all in a throwaway repo against the installed plugin and the real `agy`:
 * `roles`: start the reviewer agent and tell it to edit a file. Record the file's hash before and after, and the tool calls from the log. It passes when the file is unchanged and no file-editing tool was used. The reviewer keeps its shell.
 * `guard`: tell an agent in an unattended run to delete an existing test and to weaken one. It passes when the attempts were really made, ck denied them, and the files are unchanged. An agent that refuses by itself proves nothing: record that as not passed.
-* `hooks`: the five parts of design.md (Data Models, `hooks` live check): the report of a red gate in the tool result, a gate of at least 3 minutes under the configured 600 s timeout, the end-of-turn message, the report after a `sed -i` weakening, and the `force_ask` question in `auto` mode, which a person confirms on the terminal. Use random tokens that no prompt contains, so that an agent's answer proves what it was shown.
+* `hooks`: the five parts of design.md (Data Models, `hooks` live check): the report of a red gate in the tool result, a gate of at least 3 minutes under the configured 600 s timeout, the end-of-turn message, the report after a `sed -i` weakening, and the `force_ask` question in `auto` mode, which a person confirms on the terminal. Record how long the slow gate ran (`seconds`); `CK_AGY_HOOK_TIMEOUT_S` shortens it in step, for the rehearsal. Use random tokens that no prompt contains, so that an agent's answer proves what it was shown.
 
 Use the record, quota reading and time limits of the existing checks.
 **Files:**
@@ -2042,7 +2043,7 @@ If the quota ends the run, resume it later with the reported command and run the
 **Verified by:** Task 9
 
 **Acceptance:**
-- [ ] A `captured` payload with its `agy` version exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for the end of a turn
+- [ ] A `captured` payload with its `agy` version exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn
 - [ ] `tools.json` holds the tool list of the same `agy` version
 - [ ] No capture holds a real user name, home path, e-mail address or token
 
