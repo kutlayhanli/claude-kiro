@@ -17,7 +17,7 @@ The output is `specs/[feature-name]/EXPLORE.md` (findings) plus throwaway probes
 - Never leave changes in product code. If a probe needs to patch real code, do it in a throwaway git worktree (`git worktree add ../<repo>-explore-<n> -b explore/<feature>-<n>`), and remove the worktree and branch when done. Keep only the diff, pasted into EXPLORE.md, if it's informative.
 - Every finding cites what you ran and what you saw (command plus trimmed output). "Should work" and "the docs say" are not findings; mark those as **unverified**.
 - Time-box each experiment. If one takes more than a few attempts, stop, record what you learned and what blocked you, and ask me whether to keep digging.
-- Don't decide for me. Findings narrow the options; decisions still go through `/spec:plan`.
+- Findings narrow the options; new decisions still go through `/spec:plan`. Always tell me what you recommend, and when a finding only confirms what we discussed earlier, go with that instead of asking. `${CLAUDE_PLUGIN_ROOT}/resources/asking-me.md` says how.
 
 ---
 
@@ -43,7 +43,7 @@ If a result surprises you, say so and tell me which plan assumption it breaks be
 
 ## Step 3: Report and route
 
-1. Summarize in under 10 lines: what we confirmed, what we disproved, what is still unknown, which decisions this changes.
+1. Report as a decision brief (`${CLAUDE_PLUGIN_ROOT}/resources/asking-me.md`), not a list of findings: where we are, starting from the original problem; the decision this leaves me; your recommendation; a simple rule or cheap test for deciding; what can wait. Then, in under 10 lines, what we confirmed, what we disproved, what is still unknown, and which decisions this changes. The details stay in EXPLORE.md.
 2. Recommend one next step and ask me with AskUserQuestion:
    - **Back to planning** (`/spec:plan [feature-name]`): findings change or settle decisions. If PLAN.md exists, offer to add the findings to its Research Notes and turn answered Open Questions into notes that point at EXPLORE.md. Don't change its Decisions; that stays in `/spec:plan` with me.
    - **Straight to spec** (`/spec:create [feature-name]`): the plan is Decided and the findings confirm it.

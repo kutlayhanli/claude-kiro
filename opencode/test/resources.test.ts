@@ -7,11 +7,11 @@ import { RESOURCES, materializeResources } from "../src/resources.ts";
 
 const PACKAGE_ROOT = join(import.meta.dirname, "..");
 
-test("both resources are materialized under the project with OpenCode names", () => {
+test("all resources are materialized under the project with OpenCode names", () => {
   const dir = mkdtempSync(join(tmpdir(), "ck-resources-"));
   try {
     const written = materializeResources(dir, PACKAGE_ROOT);
-    assert.equal(written.length, 2);
+    assert.equal(written.length, 3);
     assert.deepEqual(
       written.map((path) => path.split("/").pop()).sort(),
       RESOURCES.map((resource) => resource.file).sort(),
@@ -27,6 +27,10 @@ test("both resources are materialized under the project with OpenCode names", ()
     const brief = readFileSync(join(dir, ".opencode", "ck", "spec-implement-brief.md"), "utf8");
     assert.match(brief, /webfetch/);
     assert.doesNotMatch(brief, /WebFetch|Claude Code/);
+
+    const asking = readFileSync(join(dir, ".opencode", "ck", "asking-me.md"), "utf8");
+    assert.match(asking, /decision brief/);
+    assert.doesNotMatch(asking, /AskUserQuestion/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

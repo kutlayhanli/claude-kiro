@@ -51,7 +51,7 @@ export function rewriteText(text: string, options: RewriteOptions): string {
   const workflowName = options.workflowName ?? "spec:spec-create";
   let out = text;
 
-  // The two resources the plugin materializes into the project, outside the worktree.
+  // The resources the plugin materializes into the project, outside the worktree.
   out = out.replaceAll(
     `${CLAUDE_PLUGIN_ROOT}/resources/without-workflow-tool.md`,
     `${projectDir}/.opencode/ck/without-workflow-tool.md`,
@@ -59,6 +59,10 @@ export function rewriteText(text: string, options: RewriteOptions): string {
   out = out.replaceAll(
     `${CLAUDE_PLUGIN_ROOT}/resources/spec-implement-brief.md`,
     `${projectDir}/.opencode/ck/spec-implement-brief.md`,
+  );
+  out = out.replaceAll(
+    `${CLAUDE_PLUGIN_ROOT}/resources/asking-me.md`,
+    `${projectDir}/.opencode/ck/asking-me.md`,
   );
   out = out.replaceAll(CLAUDE_PLUGIN_ROOT, `${packageRoot}/vendor`);
 

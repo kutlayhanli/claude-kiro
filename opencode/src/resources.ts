@@ -1,5 +1,5 @@
 /**
- * The two resources the skill text points at must be readable by an OpenCode agent in the project, with
+ * The resources the skill text points at must be readable by an OpenCode agent in the project, with
  * OpenCode tool names. The plugin materializes rewritten copies under `.opencode/ck/`.
  */
 
@@ -10,6 +10,7 @@ import { rewriteText } from "./rewrite.ts";
 export const RESOURCES: ReadonlyArray<{ file: string; workflowName: string }> = [
   { file: "without-workflow-tool.md", workflowName: "spec:spec-create" },
   { file: "spec-implement-brief.md", workflowName: "spec:spec-implement" },
+  { file: "asking-me.md", workflowName: "spec:spec-create" },
 ];
 
 export function materializeResources(projectDir: string, packageRoot: string): string[] {

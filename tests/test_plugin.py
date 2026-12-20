@@ -63,6 +63,7 @@ def test_every_skill_agent_workflow_resource_and_hook_is_present():
     assert sorted(p.name for p in (PLUGIN / "workflows").iterdir()) == ["spec-create.js", "spec-implement.js"]
     assert (PLUGIN / "resources/spec-implement-brief.md").exists()
     assert (PLUGIN / "resources/without-workflow-tool.md").exists()
+    assert (PLUGIN / "resources/asking-me.md").exists()
     assert frontmatter((PLUGIN / "output-styles/spec-driven.md").read_text())["name"]
     assert os.access(PLUGIN / "bin/ck", os.X_OK)
 
@@ -117,6 +118,17 @@ def test_skills_use_the_plugin_root_and_namespaced_workflows():
     guide = (PLUGIN / "resources/without-workflow-tool.md").read_text()
     for agent in AGENTS:
         assert f"`spec:{agent}`" in guide
+
+
+def test_skills_settle_discussed_questions_and_brief_the_user_on_the_rest():
+    guide = (PLUGIN / "resources/asking-me.md").read_text()
+    assert "pick that answer, apply it, and don't ask me to confirm it" in guide
+    assert "Never pick these for me" in guide and "never as `user`" in guide
+    for name in ("create", "review", "explore", "implement"):
+        text = (PLUGIN / "skills" / name / "SKILL.md").read_text()
+        assert "${CLAUDE_PLUGIN_ROOT}/resources/asking-me.md" in text, name
+        assert "discussed earlier" in text, name
+        assert "don't pick one yourself" not in text and "Don't decide for me" not in text, name
 
 
 @pytest.mark.skipif(shutil.which("claude") is None, reason="claude CLI not installed")

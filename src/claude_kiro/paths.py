@@ -44,6 +44,8 @@ IMPLEMENT_WORKFLOW = ".claude/workflows/spec-implement.js"
 IMPLEMENT_BRIEF = ".claude/workflows/spec-implement-brief.md"
 # How the spec commands run when the Workflow tool is unavailable (Agent tool + task list).
 NO_WORKFLOW_GUIDE = ".claude/workflows/without-workflow-tool.md"
+# When the spec commands settle a question themselves, and how they ask the user the rest.
+ASKING_GUIDE = ".claude/workflows/asking-me.md"
 
 # Where `ck worktree` puts task worktrees by default (relative to the main checkout;
 # specs/ck.json "worktree_dir" overrides it). Not under .claude/: Claude Code's Bash

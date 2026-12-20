@@ -119,7 +119,7 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Choice:** [what we picked]
 **Why:** [rationale]
 **Rejected:** [option] - [why not]; [option] - [why not]
-**Decided by:** user | accepted default
+**Decided by:** user | accepted default | earlier discussion (<where>)
 
 ### D2: ...
 

@@ -20,7 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .paths import IMPLEMENT_BRIEF, IMPLEMENT_WORKFLOW, NO_WORKFLOW_GUIDE, SPEC_WORKFLOW
+from .paths import ASKING_GUIDE, IMPLEMENT_BRIEF, IMPLEMENT_WORKFLOW, NO_WORKFLOW_GUIDE, SPEC_WORKFLOW
 
 PLUGIN_NAME = "spec"
 MARKETPLACE_NAME = "claude-kiro"
@@ -53,6 +53,7 @@ VENDOR_MAP: List[Tuple[str, str]] = [
     (IMPLEMENT_WORKFLOW, "workflows/spec-implement.js"),
     (IMPLEMENT_BRIEF, "resources/spec-implement-brief.md"),
     (NO_WORKFLOW_GUIDE, "resources/without-workflow-tool.md"),
+    (ASKING_GUIDE, "resources/asking-me.md"),
     (RUNNER_AGENT, "agents/runner.md"),
 ]
 

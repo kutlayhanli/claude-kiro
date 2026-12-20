@@ -35,6 +35,7 @@ test("plugin-root paths point at the package or the project resources", () => {
   const text = rewriteText(
     "${CLAUDE_PLUGIN_ROOT}/resources/without-workflow-tool.md " +
       "${CLAUDE_PLUGIN_ROOT}/resources/spec-implement-brief.md " +
+      "${CLAUDE_PLUGIN_ROOT}/resources/asking-me.md " +
       "${CLAUDE_PLUGIN_ROOT}/skills/implement/SKILL.md",
     OPTIONS,
   );
@@ -42,6 +43,7 @@ test("plugin-root paths point at the package or the project resources", () => {
     text,
     "/proj/.opencode/ck/without-workflow-tool.md " +
       "/proj/.opencode/ck/spec-implement-brief.md " +
+      "/proj/.opencode/ck/asking-me.md " +
       "/pkg/vendor/skills/implement/SKILL.md",
   );
 });

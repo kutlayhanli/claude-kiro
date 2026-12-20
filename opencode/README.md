@@ -47,7 +47,7 @@ npm registry, so an unpublished package must be a path):
 ```
 
 Setup registers the five commands, materializes six flat `.opencode/agents/ck-*.md` files, writes
-two rewritten resources under `.opencode/ck/`, and installs an `AGENTS.md` block between
+three rewritten resources under `.opencode/ck/`, and installs an `AGENTS.md` block between
 `<!-- ck:begin -->` and `<!-- ck:end -->`. Run it once and restart OpenCode.
 
 ## What it writes
@@ -57,6 +57,7 @@ two rewritten resources under `.opencode/ck/`, and installs an `AGENTS.md` block
 | `.opencode/agents/ck-*.md` | role agents; digest-guarded, a user-edited file is kept |
 | `.opencode/ck/without-workflow-tool.md` | the no-workflow fallback |
 | `.opencode/ck/spec-implement-brief.md` | the task agents' operating brief |
+| `.opencode/ck/asking-me.md` | when to settle a question and how to ask the rest |
 | `AGENTS.md` | the spec-driven instructions, between markers |
 | `.opencode/ck/status/<runId>.json` | live workflow status for the TUI footer |
 | `<state>/runs/<runId>/record.json` | native telemetry (`ck-opencode-run/1`) |
