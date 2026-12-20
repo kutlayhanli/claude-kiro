@@ -10,7 +10,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from hypothesis import HealthCheck, given, settings, strategies as st
+from hypothesis import HealthCheck, example, given, settings, strategies as st
 
 import research_helpers as rh
 
@@ -40,6 +40,14 @@ def calls(draw):
     }
 
 
+@example({"event": "PreToolUse", "tool": "Read", "target": "TICKET", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": True})
+@example({"event": "PreToolUse", "tool": "Read", "target": "TICKET", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": False})
+@example({"event": "PreToolUse", "tool": "Read", "target": "TICKET", "query": "", "code": 200, "agent_id": "agent-0001", "role": "verifier", "begun_then_ended": True})
+@example({"event": "PreToolUse", "tool": "Read", "target": "TICKET", "query": "", "code": 200, "agent_id": "agent-0001", "role": "verifier", "begun_then_ended": False})
+@example({"event": "PreToolUse", "tool": "WebFetch", "target": "https://example.test/a", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": True})
+@example({"event": "PreToolUse", "tool": "WebFetch", "target": "https://example.test/a", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": False})
+@example({"event": "PostToolUse", "tool": "WebFetch", "target": "https://example.test/a", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": True})
+@example({"event": "PostToolUse", "tool": "WebFetch", "target": "https://example.test/a", "query": "", "code": 200, "agent_id": "agent-0001", "role": "researcher", "begun_then_ended": False})
 @given(calls())
 @HOOK_SETTINGS
 def test_tc53_p20_no_run_no_write(call):
@@ -49,13 +57,14 @@ def test_tc53_p20_no_run_no_write(call):
         ticket = None
         if call["begun_then_ended"]:
             info = rh.begin_run(project)
-            ticket = (info.tickets.get("R1") or {}).get(call["role"])
+            ticket = info.tickets["R1"][call["role"]]
             result = rh.end_run(project)
             assert result.exit_code == 0, result.output
         assert project.current_run is None
         target = call["target"]
         if target == "TICKET":
-            target = ticket or str(project.root / ".ck" / "research" / "tickets" / "R1-researcher.md")
+            target = ticket or str(project.root / ".ck" / "research" / project.spec / "run-0001" / "tickets"
+                                   / f"R1.{call['role']}.md")
         before = rh.snapshot_tree(project.root, project.env["XDG_DATA_HOME"], project.env["CK_CONFIG_HOME"])
         tool = call["tool"]
         res = rh.hook_inproc(project, call["event"], tool, target, query=call["query"], agent_id=call["agent_id"],
@@ -85,4 +94,5 @@ class _env:
 
 def _apply_env(project):
     os.environ.update(project.env)
+    os.environ["CLAUDE_PROJECT_DIR"] = str(project.root)
     os.chdir(project.root)
