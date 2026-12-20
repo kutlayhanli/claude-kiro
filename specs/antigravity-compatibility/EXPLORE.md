@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-19
 **Plan:** none yet
-**Outcome:** In progress (experiments done with `agy` 1.6.1; next step not chosen yet)
+**Outcome:** In progress (Q1-Q5 done with `agy` 1.6.1; next step not chosen yet)
 
 ## Questions
 | # | Question | Informs | Result |
@@ -11,6 +11,7 @@
 | Q2 | Does a ck guard denial block a real edit, also in subagents? | Whether ck's guarantees hold | Confirmed for `edit_file`, with a translator |
 | Q3 | Can the JS workflows run unchanged with `agy -p --json-schema` as `agent()`? | JS bridge or Python rewrite | Confirmed for a toy workflow; real spec workflows not run |
 | Q4 | Can headless role agents commit in a `.ck/worktrees` worktree, with per-role effort and read-only tools? | Unattended runs, role mapping | Confirmed for commit and read-only; effort accepted, effect not established |
+| Q5 | Does the real `spec-implement.js` finish a small spec on Gemini, and what does it cost? | Full unattended runs or interactive only; which plan | Confirmed on a 2-task spec, clean path only |
 
 ## Findings
 
@@ -79,8 +80,26 @@ CK_RUN_HEADLESS=1   hook deny, agent quotes ck's reason                         
 
 ### Usage and terms
 **Saw:** `agy -p /usage` went from 100% to 83% of the weekly Gemini limit over 13 short headless runs, one of which also started a subagent. `agy models` lists only Gemini Helium and Gemini Hydrogen on this account.
-**Means:** about 1.3% of the week per trivial run, if nothing else used the account meanwhile. A whole-spec run with dozens of agents is unlikely to fit this plan.
+**Means:** this was the free tier: about 1.3% of the week per trivial run. Q5 has the paid figures.
 The terms (antigravity.google/terms) and FAQ permit running the unmodified harness headless and calling it from another harness. They prohibit using it as a raw model proxy for an external agent loop, using its credentials outside the runtime, and sharing entitlements.
+
+### Q5: real spec-implement.js on a 2-task spec
+**Ran:** `bash explore/q5-run-spec.sh "$(bash explore/q5-make-spec.sh)"` on paid Google AI Pro. Implementer and test writer on Gemini Hydrogen medium, reviewer and auditor on Hydrogen high, `--mode auto`, ck guard hook on. Progress tracking was off.
+**Saw:**
+```
+outcome complete, targetGreen true, merged 1 and 2, no retries, 7.5 min
+task 1 [test]   204 s  75,722 tokens     review-wave 1   23 s  24,650
+audit task 2      7 s  21,174            review-wave 2   16 s  21,532
+task 2          188 s  91,443
+total 234,521 tokens (cache reads not included)
+usage: weekly 100% -> 99%, five-hour 100% -> 97%
+ck gate slugify on the integration branch: all checks pass, 3 tests OK
+```
+**Means:** the workflow script, brief, gate, reviews and landing work unmodified through the bridge. At about 3% of the five-hour window for 2 tiny tasks, that window is the tighter limit. The percentages are rounded and the tasks trivial, so scaling them to real specs is a guess.
+
+**Sandbox:** 18 of 52 shell commands had `BypassSandbox: true`: the `git add`, `commit`, `merge` and `ck worktree` commands. `auto` mode approved them without asking. So in this setup Antigravity's sandbox does not contain git writes in linked worktrees.
+
+**Models after the subscription refreshed:** Gemini Neon, Carbon, Helium, Hydrogen, Claude Opus 5.5 and Claude Sonnet 5.5. Claude and GPT models have a separate quota, which this run did not touch.
 
 ## From the docs (unverified)
 Source: antigravity.google/docs, read 2026-12-19 (hooks, plugins, build-plugins, subagents, skills, cli/headless, dynamic-workflows, migration/claude-code).
@@ -97,7 +116,10 @@ Source: antigravity.google/docs, read 2026-12-19 (hooks, plugins, build-plugins,
 - `agy plugin import` exits 0 and counts agents that the loader then skips. Run `agy plugin validate` after it.
 
 ## Still Unknown
-- [ ] Whether `spec-create.js` and `spec-implement.js` complete end to end on the bridge. Costs real quota; needs a larger plan or a very small spec.
+- [ ] `spec-create.js` on the bridge.
+- [ ] The unhappy paths of `spec-implement.js` on Gemini: retries, escalation, merge conflicts, fixer, arbiter.
+- [ ] A spec with realistic tasks: quality, and how much of the five-hour window it uses.
+- [ ] Which allow rules or sandbox settings avoid the sandbox bypass for git in worktrees.
 - [ ] Test weakening through `run_command` (e.g. `sed -i`), which ck catches after the fact with a PostToolUse check.
 - [ ] `done-verify` and `stop-verify` live, including a gate that runs for minutes.
 - [ ] Whether a hook timeout lets the tool call through, as the docs say.
