@@ -216,7 +216,7 @@ def _specs(draw):
     for i in range(1, n + 1):
         deps = tuple(f"R{j}" for j in range(1, i) if draw(st.booleans()))
         tasks.append(rh.RTask(f"R{i}", question=draw(st.sampled_from(["What?", "Which API supports x?", "Pricing | tiers"])),
-                              deps=deps, depth=draw(st.sampled_from(["quick", "standard", "deep"]))))
+                              deps=deps, depth=draw(st.sampled_from(["brief", "standard", "deep"]))))
     answered = [t.id for t in tasks if draw(st.booleans())]
     corrupt_one = draw(st.booleans())
     return tasks, answered, corrupt_one
