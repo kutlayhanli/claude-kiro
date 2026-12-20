@@ -32,6 +32,7 @@ It worked when `agy` loads all skills and role agents, a ck denial blocks a real
 Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 - **guarantees-first:** when goals conflict, the same guarantees as in Claude Code win over shipping sooner.
 - **Overrides guarantees-first for the sandbox:** Antigravity's `auto` mode decides what leaves the sandbox (D5). **Reason:** fewer blocked commands matter more to the user here than a strict sandbox.
+- **Overrides fail-closed for unattended runs:** all permissions are skipped, apart from ck's guard and the always-denied list (D7). **Reason:** a run that stalls on a permission costs the user more than the extra risk on their own machine.
 - **agent-latitude:** model mapping, file layout and timeouts may change without asking; guard and sandbox rules never.
 
 ## Decisions
@@ -76,10 +77,11 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 
 ### D7: What approves actions in unattended runs?
 **Choice:** skip all permissions (`--dangerously-skip-permissions`).
-**Why:** chosen by the user; `auto` mode alone refuses to start the workflow script (Q6). The reason for the exception to the principles is still to be given.
+**Why:** chosen by the user; an unattended run that stops or silently fails on a permission costs more than the extra risk on the user's own machine. `auto` mode alone refuses to start the workflow script (Q6).
 **Rejected:** a hook that approves only ck's own unchanged workflow file - recommended by Claude, not chosen; approving each run by hand - not fully unattended
 **Decided by:** user
-**Note:** whether ck's guard hook and the sandbox still apply under this flag is untested.
+**Still denied:** ck's hook always denies `git push`, destructive git (hard reset, clean, forced worktree removal) and reading credential files. It matches command text, so it does not stop a determined workaround.
+**Note:** ck's guard denials hold under the flag. The flag alone turns the sandbox off; `--sandbox` keeps it on (Q8).
 
 ### D8: How do skills, agents and hooks get into Antigravity?
 **Choice:** ck generates an Antigravity plugin from `plugin/` and installs it.
@@ -87,20 +89,23 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Rejected:** a separate hand-kept copy - drifts
 **Decided by:** user
 
+### D9: How are unattended runs started?
+**Choice:** both `ck run` with a harness option, and `agy` directly with the implement command.
+**Why:** stated by the user. `ck run` keeps logs, spec checks and notifications; a direct `agy` run has none of these around it.
+**Rejected:** a separate ck command - duplicated code
+**Decided by:** user
+
 ## Delegated to Spec
 - Model mapping per role, file layout and timeouts (the user agreed these need no further question).
 
 ## Risks
-- Unattended agents act without approval on the user's machine -> open, see D7
+- Unattended agents act without approval on the user's machine -> accepted by the user (D7); ck's guard and the always-denied list remain
 - Five-hour quota runs out mid-run -> open
 - An `agy` update breaks the port -> open
 
 ## Open Questions
-- [ ] D7: what is the reason for the exception to guarantees-first and fail-closed?
-- [ ] D7: do ck's guard denials and the sandbox still hold under `--dangerously-skip-permissions`?
-- [ ] D7: are some actions always denied (push, destructive git, credential files), as `ck run` does today?
+- [ ] D7: do unattended runs keep the sandbox on with `--sandbox`?
 - [ ] Does a workflow survive a run of several hours? Not tested.
-- [ ] How are unattended runs launched?
 - [ ] What breaks without each In item?
 
 ## Research Notes

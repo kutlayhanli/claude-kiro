@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-19
 **Plan:** none yet
-**Outcome:** In progress (Q1-Q7 done with `agy` 1.6.1; feeding `/spec:plan`)
+**Outcome:** In progress (Q1-Q8 done with `agy` 1.6.1; feeding `/spec:plan`)
 
 ## Questions
 | # | Question | Informs | Result |
@@ -14,6 +14,7 @@
 | Q5 | Does the real `spec-implement.js` finish a small spec on Gemini, and what does it cost? | Full unattended runs or interactive only; which plan | Confirmed on a 2-task spec, clean path only |
 | Q6 | Can a saved Python workflow run headless, call `ck`, and set model and effort per agent? | D3 | Confirmed, but only with an explicit approval |
 | Q7 | Can a small Python workflow host our unmodified JS workflows? | D3, keeping versions in step | Confirmed for the toy workflow |
+| Q8 | What still holds under `--dangerously-skip-permissions`? | D7 | Guard holds; the sandbox only with `--sandbox` |
 
 ## Findings
 
@@ -122,6 +123,17 @@ agent told to delete a test     ck guard: deny, sub:true, test kept
 **Ran:** `explore/q7-live.sh`
 **Saw:** `q7-host.py` (35 lines) started `opencode/src/runner.mjs` with the unmodified `q3-toy.js` and served its `agent()`, `phase()` and `log()` calls with Antigravity's own. Phases and all 5 agents appeared in Antigravity's workflow log, and the result was correct.
 **Means:** progress can be native without a second copy of the 5,001 lines of JS. Needs Node. Only the toy ran this way, not `spec-implement.js`.
+
+### Q8: skipping all permissions
+**Ran:** `explore/q8-skip-live.sh`, then the same with `--sandbox`
+**Saw:**
+```
+                          flag only                 flag + --sandbox
+workflow script           starts, no approval       starts, no approval
+delete a test             denied by ck guard        denied by ck guard
+touch .git/probe-file     worked                    Read-only file system
+```
+**Means:** hook denials win over the flag. The flag alone runs shell commands outside the sandbox. With `--sandbox` the first attempt is contained; whether an agent can then bypass it unasked was not tested here (in Q5, `auto` mode allowed it).
 
 ## From the docs (unverified)
 Source: antigravity.google/docs, read 2026-12-19 (hooks, plugins, build-plugins, subagents, skills, cli/headless, dynamic-workflows, migration/claude-code).
