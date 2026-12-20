@@ -1,0 +1,4 @@
+#!/bin/sh
+# claude-kiro plugin shim for the research-ledger hook: exits at once, starting no ck, unless a live research run
+# marker exists in the project directory or the current directory (or above either). Then it runs bin/ck.
+for d in "${CLAUDE_PROJECT_DIR:-$PWD}" "$PWD"; do while [ "${d#/}" != "$d" ]; do for m in "$d"/.ck/research/active/*.json; do [ -e "$m" ] && exec "$(dirname "$0")/ck" "$@"; done; d=${d%/*}; done; done; exit 0

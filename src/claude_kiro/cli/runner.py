@@ -1,6 +1,7 @@
 """Hook execution runner for Claude Code integration."""
 
 import importlib
+import re
 from typing import Any, Dict, List, Optional
 
 
@@ -13,6 +14,7 @@ class HookRegistry:
         "done-verify": "claude_kiro.hooks.done_verify:hook",
         "post-bash-check": "claude_kiro.hooks.post_bash_check:hook",
         "stop-verify": "claude_kiro.hooks.stop_verify:hook",
+        "research-ledger": "claude_kiro.hooks.research_ledger:hook",
     }
 
     descriptions: Dict[str, str] = {
@@ -21,6 +23,7 @@ class HookRegistry:
         "done-verify": "Runs the task's verification gate when it is marked Done; reports a failure to Claude",
         "post-bash-check": "Reports a Bash command that weakened or deleted an existing test (also run by done-verify)",
         "stop-verify": "Warns at the end of a turn about Done tasks that never passed the gate (runs no tests)",
+        "research-ledger": "Records research WebFetch/WebSearch calls in the run's ledger and enforces the call caps",
     }
 
     def get_hook(self, name: str) -> Optional[str]:
@@ -44,12 +47,44 @@ class HookRegistry:
 
 
 
+# Shell guard for the research-ledger hook: starts no process unless a live-run marker exists in the project
+# directory or the current directory, or in a directory above either (Read is the most frequent tool call).
+RESEARCH_HOOK_COMMAND = (
+    'for d in "${CLAUDE_PROJECT_DIR:-$PWD}" "$PWD"; do while [ "${d#/}" != "$d" ]; do '
+    'for m in "$d"/.ck/research/active/*.json; do [ -e "$m" ] && exec ck --hook research-ledger; done; '
+    'd=${d%/*}; done; done; exit 0'
+)
+
+_GUARDED_HOOK = re.compile(r"exec ck --hook ([\w-]+);")
+
+
+def ck_hook_name(command: Any) -> Optional[str]:
+    """The ck hook a settings command runs: `ck --hook <name>` or the guarded research form; None for others."""
+    if not isinstance(command, str):
+        return None
+    if command.startswith("ck --hook "):
+        parts = command.split()
+        return parts[-1] if parts else None
+    if command.startswith("for d in ") and "/.ck/research/active/" in command:
+        m = _GUARDED_HOOK.search(command)
+        return m.group(1) if m else None
+    return None
+
+
+def _spec_command(spec: Dict[str, Any]) -> str:
+    return spec.get("command") or f"ck --hook {spec['hook']}"
+
+
 # Claude Code settings entries that `ck init` installs. Timeouts are in seconds.
 HOOK_SETTINGS: List[Dict[str, Any]] = [
     {"event": "PreToolUse", "matcher": "Edit|Write|MultiEdit|Bash", "hook": "pre-tool-guard", "timeout": 30},
     {"event": "PostToolUse", "matcher": "Edit|Write|MultiEdit", "hook": "post-file-ops", "timeout": 10},
     {"event": "PostToolUse", "matcher": "Edit|Write|MultiEdit|Bash", "hook": "done-verify", "timeout": 600},
     {"event": "Stop", "matcher": None, "hook": "stop-verify", "timeout": 30},
+    {"event": "PreToolUse", "matcher": "WebFetch|WebSearch|Read", "hook": "research-ledger", "timeout": 30,
+     "command": RESEARCH_HOOK_COMMAND},
+    {"event": "PostToolUse", "matcher": "WebFetch", "hook": "research-ledger", "timeout": 30,
+     "command": RESEARCH_HOOK_COMMAND},
 ]
 
 
@@ -60,7 +95,7 @@ def install_hook_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
     SubagentStop gate) are removed. Hooks from other tools are left untouched.
     """
     hooks = settings.setdefault("hooks", {})
-    wanted = {(spec["event"], f"ck --hook {spec['hook']}") for spec in HOOK_SETTINGS}
+    wanted = {(spec["event"], _spec_command(spec)) for spec in HOOK_SETTINGS}
     for event in list(hooks):
         groups = hooks[event] if isinstance(hooks[event], list) else []
         kept_groups = []
@@ -71,7 +106,7 @@ def install_hook_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
                 for h in entries
                 if not (
                     isinstance(h, dict)
-                    and str(h.get("command", "")).startswith("ck --hook ")
+                    and ck_hook_name(h.get("command", "")) is not None
                     and (event, h["command"]) not in wanted
                 )
             ]
@@ -82,13 +117,14 @@ def install_hook_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
         else:
             del hooks[event]
     for spec in HOOK_SETTINGS:
-        command = f"ck --hook {spec['hook']}"
+        command = _spec_command(spec)
         groups = [
             g
             for g in hooks.get(spec["event"], [])
             if not any(
                 isinstance(h, dict)
-                and (h.get("command", "") == command or "ckh-" in h.get("command", ""))
+                and (h.get("command", "") == command or "ckh-" in h.get("command", "")
+                     or (ck_hook_name(h.get("command", "")) == spec["hook"] and g.get("matcher") == spec["matcher"]))
                 for h in g.get("hooks", [])
             )
         ]
@@ -107,8 +143,9 @@ def configured_hooks(settings: Dict[str, Any]) -> Dict[str, List[str]]:
         for group in groups if isinstance(groups, list) else []:
             for h in group.get("hooks", []) if isinstance(group, dict) else []:
                 cmd = h.get("command", "") if isinstance(h, dict) else ""
-                if cmd.startswith("ck --hook "):
-                    found.setdefault(event, []).append(cmd.split()[-1])
+                name = ck_hook_name(cmd)
+                if name:
+                    found.setdefault(event, []).append(name)
     return found
 
 

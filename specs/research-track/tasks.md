@@ -1011,7 +1011,7 @@ Harness Contract: owns `plugin/agents/researcher.md`, `plugin/agents/verifier.md
 ---
 
 ### Task 28: Add the research-ledger hook entry, its registration and the fast shell shim
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 7.3, NFR-3
 **Description:** Create `src/claude_kiro/hooks/research_ledger.py` with `hook(input_data: dict) -> Optional[dict]`. It looks for live markers under `research_ledger.checkout_root` of `CLAUDE_PROJECT_DIR` and of the payload's `cwd` (once when they are the same). When no live marker exists it returns None and writes nothing.
@@ -1036,14 +1036,14 @@ Harness Contract: owns `ck --hook research-ledger` in `HookRegistry` and `HOOK_S
 **Verified by:** Task 22, Task 23, Task 24, Task 25, Task 26
 
 **Acceptance:**
-- [ ] With no active run the hook writes nothing and allows every call, and both the shim and the vendored command exit without starting Python
-- [ ] With an active run, the shipped commands record and deny when run from a subdirectory or a linked worktree
-- [ ] A researcher that read its ticket has its WebFetch/WebSearch recorded with its task at PreToolUse, and is blocked once the task's cap is reached
-- [ ] A fetch from an agent that read no ticket (or two tasks' tickets) is recorded with `task: null`, counts toward the run cap, and is blocked at the run cap
-- [ ] A PostToolUse with a non-2xx or missing code records `ok: false`; a failed ledger write returns `additionalContext` and leaves no success record
-- [ ] A verifier WebSearch, or a verifier WebFetch of an uncited URL, is blocked
-- [ ] Two live runs for different specs write separate ledgers: a call by an agent bound in one run is recorded and counted in that run only, and a call by an agent bound in neither, or in both, is recorded with `task: null` and counted in both
-- [ ] The median time the hook adds per call over 20 calls with an active run, relative to `ck --version` startup, is under 200 ms (NFR-3)
+- [x] With no active run the hook writes nothing and allows every call, and both the shim and the vendored command exit without starting Python
+- [x] With an active run, the shipped commands record and deny when run from a subdirectory or a linked worktree
+- [x] A researcher that read its ticket has its WebFetch/WebSearch recorded with its task at PreToolUse, and is blocked once the task's cap is reached
+- [x] A fetch from an agent that read no ticket (or two tasks' tickets) is recorded with `task: null`, counts toward the run cap, and is blocked at the run cap
+- [x] A PostToolUse with a non-2xx or missing code records `ok: false`; a failed ledger write returns `additionalContext` and leaves no success record
+- [x] A verifier WebSearch, or a verifier WebFetch of an uncited URL, is blocked
+- [x] Two live runs for different specs write separate ledgers: a call by an agent bound in one run is recorded and counted in that run only, and a call by an agent bound in neither, or in both, is recorded with `task: null` and counted in both
+- [x] The median time the hook adds per call over 20 calls with an active run, relative to `ck --version` startup, is under 200 ms (NFR-3)
 
 **Dependencies:** Task 53 (confirms the Read and WebSearch hook events it relies on), Task 8 (calls the research_ledger seams and I/O), Task 21 (its tests start and end runs through ck progress begin/end --kind research), Task 22 (its tests are the oracle), Task 23 (its tests are the oracle), Task 24 (its tests are the oracle), Task 25 (its tests are the oracle), Task 26 (its tests are the oracle)
 **Complexity:** High

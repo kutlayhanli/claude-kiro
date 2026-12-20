@@ -4,6 +4,10 @@
       {
         "matcher": "Edit|Write|MultiEdit|Bash",
         "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ck\" --hook pre-tool-guard --plugin-hook", "timeout": 30 }]
+      },
+      {
+        "matcher": "WebFetch|WebSearch|Read",
+        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook\" --hook research-ledger --plugin-hook", "timeout": 30 }]
       }
     ],
     "PostToolUse": [
@@ -14,6 +18,10 @@
       {
         "matcher": "Edit|Write|MultiEdit|Bash",
         "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ck\" --hook done-verify --plugin-hook", "timeout": 600 }]
+      },
+      {
+        "matcher": "WebFetch",
+        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook\" --hook research-ledger --plugin-hook", "timeout": 30 }]
       }
     ],
     "Stop": [

@@ -32,7 +32,7 @@ from .fixtures import fixtures
 from .testfix import testfix
 from .githooks import git_hook
 from .arbiter import arbiter, principles
-from .runner import HOOK_SETTINGS, configured_hooks, execute_hook, install_hook_settings
+from .runner import HOOK_SETTINGS, ck_hook_name, configured_hooks, execute_hook, install_hook_settings
 
 
 # Configure logging
@@ -81,7 +81,8 @@ def cli(ctx: click.Context, hook_name: Optional[str], plugin_hook: bool, directo
 
             # A user-scope plugin loads in every project; its hooks only act in ck projects.
             cwd_hint = input_json.get("cwd") if isinstance(input_json, dict) else None
-            if plugin_hook and not _is_ck_project(Path(cwd_hint if isinstance(cwd_hint, str) and cwd_hint else os.getcwd())):
+            # research-ledger is decided by the live-run marker, not by the cwd, so it skips this check.
+            if plugin_hook and hook_name != "research-ledger" and not _is_ck_project(Path(cwd_hint if isinstance(cwd_hint, str) and cwd_hint else os.getcwd())):
                 sys.exit(0)
 
             # Execute the hook
@@ -314,7 +315,7 @@ def _remove_ck_hooks(project_dir: Path, dry_run: bool = False) -> bool:
 
     def ours(h) -> bool:
         cmd = h.get("command", "") if isinstance(h, dict) else ""
-        return cmd.startswith("ck --hook ") or "ckh-" in cmd
+        return ck_hook_name(cmd) is not None or "ckh-" in cmd
 
     removed = False
     for event in list(hooks):
