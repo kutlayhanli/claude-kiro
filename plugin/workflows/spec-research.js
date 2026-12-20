@@ -108,8 +108,12 @@ function researchCycles(deps) {
     for (const m of group) placed.add(m)
     cycles.push(group)
   }
-  const unknown = []
-  for (const k of keys) for (const d of decisionIds(deps[k])) if (!hasKey(deps, d) && !unknown.includes(d)) unknown.push(d)
+  const unknown = {}
+  for (const k of keys) {
+    const missing = []
+    for (const d of decisionIds(deps[k])) if (!hasKey(deps, d) && !missing.includes(d)) missing.push(d)
+    if (missing.length) unknown[k] = missing
+  }
   return { cycles, unknown }
 }
 
@@ -139,9 +143,13 @@ function taskOutcome({ researcher, verifier, gate } = {}) {
   if (!verifier || typeof verifier !== 'object' || verifier.error) return fail(`agent-error: verifier ${verifier && verifier.error ? verifier.error : 'returned nothing'}`)
   const t = researcher.task
   if (!gate || typeof gate !== 'object' || gate.exitCode !== 0 || !gate.json || gate.json.ok !== true) {
-    return fail(`gate: ${t || 'task'} evidence gate did not pass`)
+    const checks = gate && gate.json && Array.isArray(gate.json.checks) ? gate.json.checks : []
+    const names = checks.filter(c => c && c.ok === false).map(c => String(c.name))
+    if (names.length) return fail(`gate: ${names.join(', ')} failed`)
+    const why = gate && gate.json && gate.json.error ? gate.json.error : `exit ${gate && gate.exitCode !== undefined ? gate.exitCode : 'unknown'}`
+    return fail(`gate: ${t || 'task'} evidence gate did not pass (${why})`)
   }
-  if (gate.json.task !== undefined && t !== undefined && String(gate.json.task) !== String(t)) return fail(`gate: result is for ${gate.json.task}, not ${t}`)
+  if (Array.isArray(gate.json.tasks) && t !== undefined && !gate.json.tasks.map(String).includes(String(t))) return fail(`gate: result is for ${gate.json.tasks.join(', ')}, not ${t}`)
   return { status: 'answered', reason: 'gate passed' }
 }
 
