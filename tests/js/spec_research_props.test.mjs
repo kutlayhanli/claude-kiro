@@ -55,27 +55,31 @@ await test('tc16_p3 a failed task blocks its descendants and nothing else', () =
   const { readyResearch, taskOutcome } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   const okGate = { exitCode: 0, json: { ok: true } }
-  const okRes = { error: null }, okVer = { claims: 'all supported' }
+  // Contract shapes from test-plan.md: research R<n> = {task, path, claims:[{id}], capReached}; verify R<n> = {task, verdicts:[{claim, verdict, note}]}.
+  const okRes = t => ({ task: t, path: `specs/demo/research/${t}.md`, claims: [{ id: 'C1' }], capReached: false })
+  const okVer = t => ({ task: t, verdicts: [{ claim: 'C1', verdict: 'supported', note: 'ok' }] })
+  const badGates = [
+    { exitCode: 1, json: { ok: false } }, { exitCode: 0, json: { ok: false } }, { exitCode: 1, json: { ok: true } },
+    { exitCode: 0, json: null }, null, { exitCode: -1, json: undefined, error: 'boom' },
+  ]
   // Seeded failing forms; each must be refused by taskOutcome whatever the verifier said.
   const failForms = [
-    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 1, json: { ok: false } } }),
-    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 0, json: { ok: false } } }),
-    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 1, json: { ok: true } } }),
-    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 0, json: null } }),
-    () => ({ researcher: okRes, verifier: okVer, gate: null }),
-    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: -1, json: undefined, error: 'boom' } }),
-    () => ({ researcher: { error: 'agent crashed' }, verifier: okVer, gate: okGate }),
-    () => ({ researcher: okRes, verifier: null, gate: okGate }),
-    () => ({ researcher: { capReached: true }, verifier: okVer, gate: { exitCode: 1, json: { ok: false } } }),
+    ...badGates.map(gate => t => ({ researcher: okRes(t), verifier: okVer(t), gate })),
+    t => ({ researcher: { error: 'agent crashed' }, verifier: okVer(t), gate: okGate }),
+    t => ({ researcher: null, verifier: okVer(t), gate: okGate }),
+    t => ({ researcher: okRes(t), verifier: null, gate: okGate }),
+    t => ({ researcher: { ...okRes(t), capReached: true }, verifier: okVer(t), gate: okGate }),
   ]
   const finish = (t, isFail) => {
-    const input = isFail ? pick(rng, failForms)() : { researcher: okRes, verifier: okVer, gate: okGate }
+    const input = isFail ? pick(rng, failForms)(t) : { researcher: okRes(t), verifier: okVer(t), gate: okGate }
     const o = taskOutcome(input)
     assert.ok(o.status === 'answered' || o.status === 'failed', `${t}: status ${o.status}`)
     if (o.status === 'failed') assert.ok(typeof o.reason === 'string' && o.reason.length > 0, `${t}: failed without reason`)
     assert.equal(o.status, isFail ? 'failed' : 'answered', `${t}: ${JSON.stringify(input)}`)
     return o.status
   }
+  // Explicit case: answered is not closed under dependencies, so `failed` alone must hold back R3.
+  assert.deepEqual(readyResearch({ order: ['R1', 'R2', 'R3', 'R4'], deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: [] }, answered: ['R2'], exclude: [], failed: ['R1'] }), ['R4'])
   for (let i = 0; i < CASES; i++) {
     const g = i % 3 === 0 ? shuffledDag(rng) : randomDag(rng)
     const { answered } = outcomes(rng, g)
@@ -92,6 +96,15 @@ await test('tc16_p3 a failed task blocks its descendants and nothing else', () =
       if (!running.length) break
       const [t] = running.splice(int(rng, 0, running.length - 1), 1)
       if (finish(t, F.has(t)) === 'failed') failed.add(t); else done.add(t)
+    }
+    // Non-closed answered: failed set drawn from all tasks, answered may include descendants, F absent from exclude.
+    {
+      const Fa = new Set(subset(rng, g.order, 0.3))
+      const bad = new Set(Fa)
+      for (const id of g.order) if ([...ancestors(g.deps, id)].some(a => Fa.has(a))) bad.add(id)
+      const got = readyResearch({ order: g.order, deps: g.deps, answered, exclude: [], failed: [...Fa] })
+      const want = oracleReady(g, answered).filter(id => !bad.has(id))
+      assert.deepEqual(got, want, `case ${i}: failed ${[...Fa]} answered ${answered}`)
     }
     const expected = g.order.filter(id => !A.has(id) && ![...ancestors(g.deps, id)].some(a => F.has(a)))
     assert.deepEqual([...started].sort(), [...expected].sort(), `case ${i}: started set`)
@@ -115,7 +128,7 @@ await test('tc10_p7 rerun runs exactly the named tasks, otherwise all minus answ
     const unknownIds = X.filter(x => !known.has(x))
     const runSet = new Set(rerun ? Xk : g.order.filter(id => !A.has(id)))
     const done = new Set([...(rerun ? answered.filter(a => !runSet.has(a)) : answered), ...unknownIds])
-    const exclude = [...(rerun ? g.order.filter(id => !runSet.has(id)) : []), ...unknownIds]
+    const exclude = rerun ? g.order.filter(id => !runSet.has(id)) : []
     const madeReady = new Set()
     for (let guard = 0; guard < 100; guard++) {
       const ready = readyResearch({ order: g.order, deps: g.deps, answered: [...done], exclude: [...exclude, ...madeReady], failed: [] })
