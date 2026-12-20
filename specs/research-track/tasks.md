@@ -1354,7 +1354,7 @@ a `call` of another tool use id: each fails `R1 sources-fetched`; a `seq` gap or
 ---
 
 ### Task 38: Test Critical Path A and evidence invariants end to end (Python)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.1, 5.14, 6.1, NFR-1
 **Description:** Implement TC-24, TC-85 and TC-90 at the Python CLI level, without the workflow: begin a research run
@@ -1370,9 +1370,9 @@ claim without an attributed 2xx result and a supported verdict.
 **Verifies:** Task 41 (the CLI path through progress, hook, gate and plan ends there)
 
 **Acceptance:**
-- [ ] Real ck subprocesses, real hook processes and real files; nothing in the project mocked; no network
-- [ ] Each TC-85 path is its own test case
-- [ ] Fails before the implementation on the unknown `--kind research` / `--research` / hook
+- [x] Real ck subprocesses, real hook processes and real files; nothing in the project mocked; no network
+- [x] Each TC-85 path is its own test case
+- [x] Fails before the implementation on the unknown `--kind research` / `--research` / hook
 
 **Dependencies:** Task 1 (factory)
 **Complexity:** Medium
