@@ -12,10 +12,15 @@ It worked when `agy` loads all skills and role agents, a ck denial blocks a real
 ## Scope
 **In:**
 - Interactive spec commands in `agy` (plan, create, review, implement, explore, spawn-worktree)
+  *Without it:* specs have to be planned and created in Claude Code.
 - Role agents
+  *Without it:* reviewers run as general agents that can edit files.
 - ck hooks: guard, Done check, Stop check
-- `spec-create` and `spec-implement` as Antigravity Python workflows
+  *Without it:* agents can weaken tests unnoticed until landing.
+- `spec-create` and `spec-implement`, hosted in an Antigravity Python workflow
+  *Without it:* tasks are run one by one by hand.
 - Unattended whole-spec runs
+  *Without it:* someone has to stay to approve actions.
 
 **Out:**
 - Antigravity IDE and desktop app
@@ -76,7 +81,7 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Decided by:** user
 
 ### D7: What approves actions in unattended runs?
-**Choice:** skip all permissions (`--dangerously-skip-permissions`).
+**Choice:** skip all permissions (`--dangerously-skip-permissions`), with the sandbox kept on (`--sandbox`).
 **Why:** chosen by the user; an unattended run that stops or silently fails on a permission costs more than the extra risk on the user's own machine. `auto` mode alone refuses to start the workflow script (Q6).
 **Rejected:** a hook that approves only ck's own unchanged workflow file - recommended by Claude, not chosen; approving each run by hand - not fully unattended
 **Decided by:** user
@@ -96,17 +101,23 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Decided by:** user
 
 ## Delegated to Spec
-- Model mapping per role, file layout and timeouts (the user agreed these need no further question).
+- Model mapping per role, file layout and timeouts (the user agreed these need no further question). Starting map: Gemini Hydrogen for implementer and test writer, Carbon for reviewer, Neon for arbiter and fixer. Only Hydrogen has been tried.
+
+## Order of Work
+1. Before anything is built on top: a workflow run of several hours, and git commits and network access from sandboxed unattended runs without stalling. If either fails, stop and return to this plan.
+2. The rest is ordered by the spec. It ends with a realistic small spec that forces a retry and a merge conflict.
 
 ## Risks
-- Unattended agents act without approval on the user's machine -> accepted by the user (D7); ck's guard and the always-denied list remain
-- Five-hour quota runs out mid-run -> open
-- An `agy` update breaks the port -> open
+- Long runs fail: the longest workflow tried took under two minutes -> first task; stop if it fails
+- The sandbox stalls unattended runs, because git writes in worktrees need to leave it -> first task, with the check above
+- Unattended agents act without approval on the user's machine -> accepted by the user (D7); ck's guard, the always-denied list and the sandbox remain
+- The five-hour quota runs out mid-run -> concurrency cap, and a clean stop and resume
+- `agy` updates itself and breaks the port -> record the tested version; doctor warns on others
+- `agy` reports SUCCESS with an empty answer when a permission is refused (Q6) -> treat an empty result as a failure
+- A direct `agy` run has no ck checks or logs around it -> accepted (D9)
 
 ## Open Questions
-- [ ] D7: do unattended runs keep the sandbox on with `--sandbox`?
-- [ ] Does a workflow survive a run of several hours? Not tested.
-- [ ] What breaks without each In item?
+None.
 
 ## Research Notes
 ### Codebase
