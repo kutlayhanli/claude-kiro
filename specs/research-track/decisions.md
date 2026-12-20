@@ -126,3 +126,15 @@
 - **Commit:** e29c1acc83649166abc670ce1e43151f17b00cee
 - **Landed:** yes
 
+## Ruling 11: Task 52 (test-conflict)
+
+- **At:** 2026-12-20T21:45:39Z
+- **Trigger:** test-conflict
+- **Claim:** 52|test:tests/test_stats_properties_allowlist.py::test_p1_allowlist_constant_is_exactly_the_three_names - The test asserts set(ALLOWED_WORKFLOWS) == {spec-create, spec-implement, spec-implement-iso} and len == 3. Task 19 (Done) adds 'spec-research' to meet 9.4, so code that meets 9.4 can never pass this test.
+- **Tier:** normal
+- **Ruling:** test_repair - I checked the worktree. src/claude_kiro/analytics/runfile.py:9 has ALLOWLISTED_WORKFLOWS = {spec-implement, spec-implement-iso, spec-create, spec-research}, and line 10 makes ALLOWED_WORKFLOWS an alias of it. Task 19 required this change (tasks.md: add spec-research to ALLOWLISTED_WORKFLOWS) to meet requirement 9.4. tests/test_stats_properties_allowlist.py comes from the earlier run-analytics spec. It hard-codes ALLOWED to the three original names and asserts len == 3, so it contradicts 9.4. The code is right, and nothing in the spec documents is unclear, since Task 19 already says to add spec-research. The fault is the old test's expected data. The repair adds spec-research to the expected tuple and keeps the assertion exact (set equality plus a matching length), not a looser superset check, so the test still guards that the allowlist holds only ck-owned names. The other tests in the file still pass with the new tuple: spec-research is not in NEAR_MISSES or FOREIGN, and the is_ck_workflow property test expects True for every name in ALLOWED. This repair covers only this research-track conflict. The run-analytics spec text that says 'three names' is outside this lane and does not change what counts as verified.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
