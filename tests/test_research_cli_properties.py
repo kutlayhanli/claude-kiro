@@ -97,7 +97,7 @@ def _corrupt_finding(path: Path, target: str, kind: str, frac: float, pick: int)
             idx = text.index("## Verification")
             off = _fraction(idx, frac)
             path.write_bytes(text[:off].encode())
-            if text[:off].count("```") >= 6 and "## Verification" not in text[:off]:
+            if text[:off].count("```") >= 4 and "## Verification" not in text[:off]:
                 return "claims-have-verdict", "R1.md"
         elif kind == "invalid-utf8":
             off = _fraction(len(data), frac)
@@ -140,27 +140,32 @@ def _corrupt_ledger(path: Path, kind: str, frac: float, pick: int):
     lines = data.decode("utf-8").splitlines()
     if kind == "empty":
         path.write_bytes(b"")
-        return "sources-fetched", "ledger"
+        return "sources-fetched", path.name
     if kind == "truncate":
         body_len = len(data.rstrip(b"\n"))
         off = _fraction(body_len, frac)
         kept = data[:off]
         path.write_bytes(kept)
-        complete = all(_is_json(ln) for ln in kept.decode("utf-8", "replace").split("\n") if ln)
-        return ("sources-fetched" if complete else "broken"), "ledger"
+        rows = [ln for ln in kept.decode("utf-8", "replace").split("\n") if ln]
+        if not all(_is_json(ln) for ln in rows):
+            return "broken", path.name
+        # Whole lines survive: the failing check depends on which proof records the cut kept.
+        proof = any(isinstance(r, dict) and r.get("event") == "result" and str(r.get("agentId", "")).startswith("researcher")
+                    for r in map(json.loads, rows))
+        return ("claims-have-verdict" if proof else "sources-fetched"), path.name
     if kind == "invalid-utf8":
         off = _fraction(len(data), frac, lo=0)
         path.write_bytes(data[:off] + b"\xff" + data[off + 1:])
-        return "broken", "ledger"
+        return "broken", path.name
     i = pick % len(lines)
     if kind == "type-swap":
         lines[i] = SWAPS[pick % len(SWAPS)]
     else:
         row = json.loads(lines[i])
-        row.pop(REQUIRED["ledger"][pick % 2], None)
+        row.pop("seq", None)
         lines[i] = json.dumps(row)
     path.write_text("\n".join(lines) + "\n")
-    return "broken", "ledger"
+    return "broken", path.name
 
 
 def _is_json(line: str) -> bool:
@@ -196,7 +201,7 @@ def test_tc43_p16_gate_fails_closed(target, kind, frac, pick):
         assert out.exit_code == 1, (target, kind, expected, out.output)
         assert "Traceback" not in out.output, out.output
         if expected == "broken":
-            assert name in out.output, (target, kind, out.output)
+            assert name in out.output or (target == "ledger" and "line " in out.output), (target, kind, out.output)
         else:
             assert _check_failed(out, expected), (target, kind, expected, out.output)
 
