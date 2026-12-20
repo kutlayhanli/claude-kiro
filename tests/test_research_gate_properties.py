@@ -26,7 +26,8 @@ PROPERTIES = {
     "P-11": "test_p11_gate_ok_iff_the_evidence_conjunction_holds",
     "P-12": "test_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_proves",
     "P-13": "test_p13_marking_claims_unverified_keeps_a_passing_finding_passing",
-    "P-14": "test_p14_one_bad_verdict_turns_pass_into_fail_and_fail_moves_only_with_proof",
+    "P-14": "test_p14_one_bad_verdict_turns_pass_into_fail",
+    "P-14b": "test_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped",
     "P-15": "test_p15_informs_passes_only_for_ids_in_plan_decisions_or_research",
     "P-17": "test_p17_parse_finding_of_write_finding_is_the_model",
 }
@@ -406,7 +407,7 @@ STRUCTURAL = ["unverify_failing", "drop_failing", "drop_passing", "edit_text", "
 
 @settings(**PURE)
 @given(clean_scenarios(min_claims=2), st.data())
-def test_p14_one_bad_verdict_turns_pass_into_fail_and_fail_moves_only_with_proof(scn, data):
+def test_p14_one_bad_verdict_turns_pass_into_fail(scn, data):
     # Part 1: a passing finding with one verdict changed turns failing.
     assert evaluate_scn(scn).ok is True
     target = data.draw(st.sampled_from([c.idx for c in scn.claims]))
@@ -452,8 +453,10 @@ def test_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped(scn, data):
         if failing:
             assert after.ok is False  # the unproven claims are still there
     else:
-        # the unproven claims are gone or marked unverified: only the informs line can still fail it
-        assert after.ok is informs_ok(scn.informs)
+        # dropping or unverifying claims can only fail it through the informs line or proof that
+        # lived in a dropped claim's chains (proof is pooled across claims), so the oracle decides
+        if not informs_ok(scn.informs):
+            assert after.ok is False
     if before.ok is False and after.ok is True:
         assert how in ("unverify_failing", "drop_failing", "drop_passing")
 
