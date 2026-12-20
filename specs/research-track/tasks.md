@@ -1204,7 +1204,7 @@ gets a fixed-example test `test_tc92_ready_parity_examples` (chain tie, R2 vs R1
 ---
 
 ### Task 34: Property-test `ck plan --research` and `ck gate --research` at the CLI (tasks.md independence, fail-closed inputs, determinism)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.5, 5.10, NFR-2
 **Description:** The three properties that need the real CLI, split out of the seam property tasks so those run as
@@ -1226,9 +1226,9 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir and `fre
 **Verifies:** Task 35 (P-5), Task 41 (P-16, P-24)
 
 **Acceptance:**
-- [ ] Generators cover every corruption kind, input and tasks.md form in the rows
-- [ ] Deterministic settings; every property runs the real `ck` subprocess
-- [ ] Fails before the implementation because `--research` is an unknown option
+- [x] Generators cover every corruption kind, input and tasks.md form in the rows
+- [x] Deterministic settings; every property runs the real `ck` subprocess
+- [x] Fails before the implementation because `--research` is an unknown option
 
 **Dependencies:** Task 1 (factory, `corrupt`, `write_ledger`)
 **Complexity:** Medium
