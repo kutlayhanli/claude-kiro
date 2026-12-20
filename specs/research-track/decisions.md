@@ -38,3 +38,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 4: Task 19 (test-conflict)
+
+- **At:** 2026-12-20T06:57:21Z
+- **Trigger:** test-conflict
+- **Claim:** 19|test:tests/test_research_reporting_properties.py::test_tc74_p23_share_no_leak - The test compares literal key paths. MAP_PREFIXES lacks "durations.by_role", although the share schema defines it as _map(ROLES, _NUM) with enumerated role keys. A compliant research record exports durations.by_role.synthesis, and durations.by_role.other when a label is unmatched. Neither appears in the create/implement reference, so the test fails with: keys outside the create/implement allowlist: ['durations.by_role.other', 'durations.by_role.synthesis'].
+- **Tier:** normal
+- **Ruling:** test_repair - The claim is correct; the test's setup is incomplete and the Task 19 code complies on this point. Spec: 9.8 asks for the same allowlisted fields and redaction as for other kinds. 9.4 requires the synthesis, researcher and verifier roles. P-23 asks that exported keys stay within the create/implement allowlist. durations.by_role is one of those allowlisted fields: the create/implement reference runs export it themselves. Only its role-name keys differ, because create and implement runs have no synthesis agent. Reading P-23 as banning new role names under a role map would contradict 9.4, and requirements rank above the test plan. The test already takes the intended reading for agents_by_role, tokens.by_role and cost.by_role, so leaving out durations.by_role is an oversight in a setup constant. Evidence: I ran the test against the Task 19 worktree source, using a scratch copy of the tests that I have since deleted. Unchanged, it fails at the subset assertion (line 118). With only "durations.by_role" added to MAP_PREFIXES, it passes all 25 examples. The normalised reference set then contains durations.by_role.*, so the field is matched against a real create/implement key and is not exempted. Intent is kept: a field that create/implement runs do not export still fails the subset check, and the check that no generated text appears in any exported byte is untouched, so free text used as a role key would still be caught. In the code, role keys pass through a fixed enum (unknown becomes 'other'), and the host test TC-74 also runs validate_shareable on every record. Redaction is not loosened. No spec edit is needed: design.md, test-plan.md and tasks.md already say the right thing. No file was changed in the arbiter worktree.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
