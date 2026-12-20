@@ -58,7 +58,7 @@ These apply to every test task below.
 ## Task Breakdown
 
 ### Task 1: Build the Python research test harness (research_helpers, research stats run, hook payloads)
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 4.1, 5.1, 6.1, 6.3, 9.4
 **Description:** Create the one module that knows the research file formats, so every Python test (and the Node E2E
@@ -114,11 +114,11 @@ created and committed, `write_finding` output contains the three fenced JSON blo
 **Verifies:** None
 
 **Acceptance:**
-- [ ] The factory is the only test file that spells the research file formats (research-tasks.md, R<n>.md, ledger JSONL); other test files import it
-- [ ] Payloads match the EXPLORE.md Q1 field set (`session_id`, `agent_id`, `agent_type`, `cwd`, `tool_name`, `tool_input`, `tool_response`, `tool_use_id`)
-- [ ] Wrappers call the real `ck` entry point (subprocess or `execute_hook`); nothing in the project is mocked
-- [ ] Self-tests pass before the implementation exists; helpers that need the feature (`begin_run`, `hook`, `gate`, `plan`) fail with ck's own unknown-option/unknown-hook error, not a harness bug
-- [ ] Both new fixtures are labelled with `ck fixtures mark`
+- [x] The factory is the only test file that spells the research file formats (research-tasks.md, R<n>.md, ledger JSONL); other test files import it
+- [x] Payloads match the EXPLORE.md Q1 field set (`session_id`, `agent_id`, `agent_type`, `cwd`, `tool_name`, `tool_input`, `tool_response`, `tool_use_id`)
+- [x] Wrappers call the real `ck` entry point (subprocess or `execute_hook`); nothing in the project is mocked
+- [x] Self-tests pass before the implementation exists; helpers that need the feature (`begin_run`, `hook`, `gate`, `plan`) fail with ck's own unknown-option/unknown-hook error, not a harness bug
+- [x] Both new fixtures are labelled with `ck fixtures mark`
 
 **Dependencies:** None
 **Complexity:** High

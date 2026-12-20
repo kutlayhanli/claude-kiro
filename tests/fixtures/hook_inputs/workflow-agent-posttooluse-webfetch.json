@@ -1,0 +1,28 @@
+{
+  "agent_id": "agent-0001",
+  "agent_type": "workflow-subagent",
+  "cwd": "/work/demo",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "model": "claude-sonnet-5-5",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "3a04a559-5fb4-4c7e-90db-2c341c409d4d",
+  "session_id": "session-0001",
+  "tool_input": {
+    "prompt": "Quote the passage that answers the question.",
+    "url": "https://example.com/?probe=workflow"
+  },
+  "tool_name": "WebFetch",
+  "tool_response": {
+    "bytes": 1024,
+    "code": 200,
+    "codeText": "OK",
+    "durationMs": 120,
+    "result": "The page says what the quote says.",
+    "url": "https://example.com/?probe=workflow"
+  },
+  "tool_use_id": "toolu-0002",
+  "transcript_path": "/home/user/.claude/projects/demo/session-0001.jsonl"
+}
