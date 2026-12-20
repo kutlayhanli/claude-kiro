@@ -23,6 +23,12 @@ AGENTS = {"implementer": "implementer", "test-writer": "test_writer", "fixer": "
 WORKFLOWS = ["spec-create", "spec-implement", "spec-research"]
 
 
+def read_registered(path: Path) -> str:
+    """Text of a plugin file that must be registered: a missing file is a failed registration, not an I/O error."""
+    assert path.exists(), f"not registered: {path.relative_to(REPO)} does not exist"
+    return path.read_text()
+
+
 def frontmatter(text: str) -> dict:
     head = text.split("---")[1]
     out = {}
@@ -52,13 +58,13 @@ def test_marketplace_lists_the_plugin_at_plugin_dir():
 
 def test_every_skill_agent_workflow_resource_and_hook_is_present():
     for name in SKILLS:
-        fm = frontmatter((PLUGIN / "skills" / name / "SKILL.md").read_text())
+        fm = frontmatter(read_registered(PLUGIN / "skills" / name / "SKILL.md"))
         assert fm.get("description"), name
     for name in AGENTS:
-        fm = frontmatter((PLUGIN / "agents" / f"{name}.md").read_text())
+        fm = frontmatter(read_registered(PLUGIN / "agents" / f"{name}.md"))
         assert fm["name"] == name and fm["description"]
     for name in WORKFLOWS:
-        text = (PLUGIN / "workflows" / f"{name}.js").read_text()
+        text = read_registered(PLUGIN / "workflows" / f"{name}.js")
         assert text.startswith("export const meta") and f"name: '{name}'" in text
     # Only workflow scripts in workflows/: Markdown there would be parsed as a workflow.
     assert sorted(p.name for p in (PLUGIN / "workflows").iterdir()) == ["spec-create.js", "spec-implement.js", "spec-research.js"]
@@ -79,7 +85,7 @@ def test_agent_defaults_match_ck_agents_defaults(tmp_path, monkeypatch):
     monkeypatch.setenv("CK_CONFIG_HOME", str(tmp_path / "none"))
     roles = ag.resolve(tmp_path)["roles"]
     for name, role in AGENTS.items():
-        fm = frontmatter((PLUGIN / "agents" / f"{name}.md").read_text())
+        fm = frontmatter(read_registered(PLUGIN / "agents" / f"{name}.md"))
         assert (fm["model"], fm["effort"]) == (roles[role]["model"], roles[role]["effort"]), name
     reviewer = frontmatter((PLUGIN / "agents/reviewer.md").read_text())
     assert "Edit" not in reviewer["tools"] and "Write" not in reviewer["tools"]
@@ -121,10 +127,10 @@ def test_skills_use_the_plugin_root_and_namespaced_workflows():
         assert text.index('"mode": "vendor"') < text.index(f'name: "spec:{workflow}"'), workflow
         assert f".claude/workflows/{workflow}.js" in text, workflow
     for name in SKILLS:
-        text = (PLUGIN / "skills" / name / "SKILL.md").read_text()
+        text = read_registered(PLUGIN / "skills" / name / "SKILL.md")
         assert "ck-implementer" not in text and "ck-reviewer" not in text, name
         assert "/spawn-worktree" not in text.replace("/spec:spawn-worktree", ""), name
-    research = (PLUGIN / "skills/research/SKILL.md").read_text()
+    research = read_registered(PLUGIN / "skills/research/SKILL.md")
     assert 'name: "spec:spec-research"' in research
     assert '.claude/ck-manifest.json' in research and '"mode": "vendor"' in research
     assert research.index('"mode": "vendor"') < research.index('name: "spec:spec-research"')
@@ -205,7 +211,7 @@ def test_generated_agent_types_take_their_prompts_from_the_plugin_agents(tmp_pat
     files = ag.agent_type_files(ag.resolve(tmp_path)["roles"])
     assert sorted(files) == sorted(f"ck-{n}.md" for n in [*AGENTS, "runner"])
     for name in AGENTS:
-        body = (PLUGIN / "agents" / f"{name}.md").read_text().split("---", 2)[2].strip()
+        body = read_registered(PLUGIN / "agents" / f"{name}.md").split("---", 2)[2].strip()
         assert body in files[f"ck-{name}.md"]
         assert ag.GENERATED_MARK in files[f"ck-{name}.md"]
 

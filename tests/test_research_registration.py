@@ -30,12 +30,18 @@ def frontmatter(text: str) -> dict:
     return out
 
 
+def agent_text(name: str) -> str:
+    path = PLUGIN / "agents" / f"{name}.md"
+    assert path.exists(), f"agent {name} is not registered: plugin/agents/{name}.md does not exist"
+    return path.read_text()
+
+
 def body(name: str) -> str:
-    return (PLUGIN / "agents" / f"{name}.md").read_text().split("---", 2)[2]
+    return agent_text(name).split("---", 2)[2]
 
 
 def tools(name: str) -> set:
-    return {t.strip() for t in frontmatter((PLUGIN / "agents" / f"{name}.md").read_text())["tools"].split(",")}
+    return {t.strip() for t in frontmatter(agent_text(name))["tools"].split(",")}
 
 
 def ck(cwd: Path, *args: str):
@@ -86,6 +92,7 @@ def test_tc31_ck_agents_lists_the_research_roles_and_set_changes_them(tmp_path, 
         return json.loads(out.output)["roles"]
 
     r = roles()
+    assert "researcher" in r and "verifier" in r, f"ck agents does not list the research roles: {sorted(r)}"
     assert (r["researcher"]["model"], r["researcher"]["effort"]) == ("sonnet", "medium")
     assert (r["verifier"]["model"], r["verifier"]["effort"]) == ("sonnet", "high")
     assert ck(project, "agents", "set", "researcher.model", "opus").exit_code == 0
@@ -122,7 +129,7 @@ def _research_groups(event):
 
 def test_tc56_hooks_json_runs_the_research_hook_through_the_fast_shim():
     pre, post = _research_groups("PreToolUse"), _research_groups("PostToolUse")
-    assert len(pre) == 1 and len(post) == 1
+    assert len(pre) == 1 and len(post) == 1, "hooks.json has no research-ledger PreToolUse/PostToolUse group"
     assert set(pre[0]["matcher"].split("|")) == {"WebFetch", "WebSearch", "Read"}
     assert post[0]["matcher"] == "WebFetch"
     for group in (pre[0], post[0]):
@@ -134,7 +141,7 @@ def test_tc56_hook_settings_carry_research_ledger_with_the_marker_guard():
     from claude_kiro.cli.runner import HOOK_SETTINGS
 
     specs = [s for s in HOOK_SETTINGS if s["hook"] == "research-ledger"]
-    assert sorted(s["event"] for s in specs) == ["PostToolUse", "PreToolUse"]
+    assert sorted(s["event"] for s in specs) == ["PostToolUse", "PreToolUse"], "HOOK_SETTINGS has no research-ledger entries"
     by_event = {s["event"]: s for s in specs}
     assert set(by_event["PreToolUse"]["matcher"].split("|")) == {"WebFetch", "WebSearch", "Read"}
     assert by_event["PostToolUse"]["matcher"] == "WebFetch"
@@ -150,7 +157,7 @@ def test_tc56_install_twice_leaves_one_entry_per_event_and_status_reports_it():
     settings = install_hook_settings(install_hook_settings({}))
     for event in ("PreToolUse", "PostToolUse"):
         entries = [h for g in settings["hooks"][event] for h in g["hooks"] if "research-ledger" in h["command"]]
-        assert len(entries) == 1, (event, entries)
+        assert len(entries) == 1, f"{event}: expected one research-ledger entry, got {entries}"
         want = next(s for s in HOOK_SETTINGS if s["hook"] == "research-ledger" and s["event"] == event)
         assert entries[0]["command"] == want["command"]
     found = configured_hooks(settings)
@@ -164,7 +171,7 @@ def test_tc56_switch_to_plugin_mode_removes_both_research_entries(tmp_path):
     (project / "uv.lock").write_text("")
     assert ck(project, "init", "--vendor", "--no-allow-workflow").exit_code == 0
     settings = project / ".claude/settings.local.json"
-    assert "research-ledger" in settings.read_text()
+    assert "research-ledger" in settings.read_text(), "ck init --vendor installed no research-ledger hook"
     out = ck(project, "upgrade", "--plugin")
     assert out.exit_code == 0, out.output
     assert not settings.exists() or "research-ledger" not in settings.read_text()
@@ -177,10 +184,11 @@ def test_tc82_vendor_files_carry_the_research_command_workflow_and_agent_types()
     from claude_kiro import plugin as pl
 
     files = pl.vendor_files()
-    assert ".claude/commands/spec/research.md" in files
+    assert ".claude/commands/spec/research.md" in files, "research.md is not registered for vendoring"
+    assert ".claude/workflows/spec-research.js" in files, "spec-research.js is not registered for vendoring"
     assert files[".claude/workflows/spec-research.js"] == (PLUGIN / "workflows/spec-research.js").read_text()
     types = ag.agent_type_files(ag.resolve(REPO)["roles"])
-    assert "ck-researcher.md" in types and "ck-verifier.md" in types
+    assert "ck-researcher.md" in types and "ck-verifier.md" in types, "researcher/verifier are not registered as agent types"
     assert ag.GENERATED_MARK in types["ck-researcher.md"]
 
 
@@ -189,6 +197,7 @@ def test_tc82_this_repos_dogfood_copies_include_the_research_files():
     from claude_kiro import plugin as pl
 
     drift = []
+    assert ".claude/workflows/spec-research.js" in pl.vendor_files(), "spec-research.js is not registered for vendoring"
     for target in (".claude/commands/spec/research.md", ".claude/workflows/spec-research.js"):
         path = REPO / target
         if not path.exists() or path.read_text() != pl.vendor_files().get(target):
