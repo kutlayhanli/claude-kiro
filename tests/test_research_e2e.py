@@ -174,11 +174,13 @@ def test_tc85_unattributed_fetch_does_not_prove_a_source(tmp_path):
     rh.begin_run(project)
     url = "https://example.test/r1/s1"
     cs, ss, vs = _write(project, "R1", [url])
-    # the researcher fetches without reading its ticket first, so the fetch is bound to no task
+    # neither agent reads its ticket, so both fetches are bound to no task
     rh.hook(project, "PreToolUse", "WebFetch", url, agent_id="researcher-R1")
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=None)
-    assert not rh.is_blocked(_fetch(project, "R1", url, role="verifier"))
+    assert not rh.is_blocked(rh.hook(project, "PreToolUse", "WebFetch", url, agent_id="verifier-R1"))
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
+    results = [e for e in _ledger_events(project) if e.get("event") == "result" and e.get("url") == url]
+    assert results and all(e.get("ok") is True and e.get("task") is None for e in results)
     code, data = rh.gate(project, "R1")
     assert code == GATE_FAILS
     assert "R1 sources-fetched" in _failed(data), _failed(data)
