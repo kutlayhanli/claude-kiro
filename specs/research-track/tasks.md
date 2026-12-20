@@ -1109,7 +1109,7 @@ Keep the import lazy so the guard's cost with no active run is unchanged.
 ---
 
 ### Task 31: Test `ck plan --research` (deps, ready order, cycles, unknown deps, tasks.md never read)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.4, 3.5, 3.6, NFR-2
 **Description:** Implement TC-19, TC-20, TC-21, TC-22, TC-91 and the `ck plan --research` half of TC-86 through the
@@ -1127,10 +1127,10 @@ task with no `**Cap:**` and lists it in `capsDefaulted` (1.8/7.8 visibility).
 **Verifies:** Task 35 (ck plan --research)
 
 **Acceptance:**
-- [ ] Every test drives the real `ck plan --research` subprocess on real files; no project code is mocked
-- [ ] Tests fail before the implementation because `--research` is an unknown option, not because of test code
-- [ ] TC-21 proves tasks.md is never read (an unknown Track there does not error)
-- [ ] Ready order checks chain-first then numeric id
+- [x] Every test drives the real `ck plan --research` subprocess on real files; no project code is mocked
+- [x] Tests fail before the implementation because `--research` is an unknown option, not because of test code
+- [x] TC-21 proves tasks.md is never read (an unknown Track there does not error)
+- [x] Ready order checks chain-first then numeric id
 
 **Dependencies:** Task 1 (research_helpers factory)
 **Complexity:** Medium
