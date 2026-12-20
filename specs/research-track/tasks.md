@@ -1408,7 +1408,7 @@ gate (`--attribute`, `--full`) which must be rejected or ignored without running
 ---
 
 ### Task 40: Red-team Story 7's budget rules
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 7.3, 7.4, 7.6, 7.7
 **Description:** Try to break each SHALL NOT clause of Story 7 with adversarial inputs: unusual surface forms,
@@ -1429,9 +1429,9 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 **Verifies:** Task 41 (Python cases: hook, ck plan --research and ck gate --research together), Task 46 (JS workflow spend cases)
 
 **Acceptance:**
-- [ ] Written from requirements only; real hook/gate/plan for Python cases, real workflow with stubbed agents for JS
-- [ ] Each found break is a separate named test
-- [ ] Fails before the implementation for missing behavior
+- [x] Written from requirements only; real hook/gate/plan for Python cases, real workflow with stubbed agents for JS
+- [x] Each found break is a separate named test
+- [x] Fails before the implementation for missing behavior
 
 **Dependencies:** Task 1 (factory, hook wrapper), Task 2 (researchStub)
 **Complexity:** Medium
