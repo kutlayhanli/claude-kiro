@@ -263,7 +263,7 @@ def plan_research(doc: ResearchTasksDoc, answered: Set[str], exclude: Set[str]) 
         if t in visiting:
             return 0
         visiting.add(t)
-        value = max([1 + chain_of(u) for u in dependents[t] if u not in answered], default=0)
+        value = 1 + max([chain_of(u) for u in dependents[t] if u not in answered], default=0)
         visiting.discard(t)
         memo[t] = value
         return value

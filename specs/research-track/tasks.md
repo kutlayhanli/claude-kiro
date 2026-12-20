@@ -1237,7 +1237,7 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir and `fre
 ---
 
 ### Task 35: Add `ck plan --research` and the track check in `ck plan`
-**Status:** Not Started
+**Status:** In Progress
 **Track:** impl
 **Requirements:** 3.4, 3.5, 3.6, 10.3, 9.9
 **Description:** In `src/claude_kiro/cli/worktree.py`:

@@ -1585,7 +1585,16 @@ function poke() {
   if (wakeLoop) { const w = wakeLoop; wakeLoop = null; w() }
 }
 const signal = () => (poked ? Promise.resolve() : new Promise(resolve => { wakeLoop = resolve }))
+// An unknown Track in tasks.md (research-track 10.3): once a plan answer reports it, nothing starts or lands any more.
+// Only the plan, run-start, audit and report steps may still run; every other agent call is refused.
+let trackStop = null   // the `ck plan` track error, once reported
+let runningAtTrackStop = []
+const TRACK_ERROR_RE = /has unknown Track/
+const TRACK_STOP_ALLOWED = /^(plan \d|run start$|audit$|report$)/
 function call(kind, prompt, opts) {
+  if (trackStop && !TRACK_STOP_ALLOWED.test((opts && opts.label) || '')) {
+    return Promise.reject(new Error(`stopped: ${trackStop}`))
+  }
   const entry = { seq: ++callSeq, kind }
   inFlight.push(entry)
   const t0 = nowMs()
@@ -1639,6 +1648,15 @@ async function runPlan(trigger) {
     const p = out.json ? { ...out.json } : { error: ckError(out) }
     if (out.json && out.stderr) p.error = out.stderr  // a note next to a usable plan is a remark, not a failure
     if (p.error === undefined || p.error === null) delete p.error
+    // An unknown Track is final: no retry, no fallback schedule, nothing starts or lands afterwards.
+    if (p.error && TRACK_ERROR_RE.test(String(p.error)) && !usablePlan(p)) {
+      trackStop = trim(String(p.error), 600)
+      runningAtTrackStop = [...running.keys()]
+      stopLaunching = true
+      stopReason = stopReason || trackStop
+      log(`${label}: ${trackStop}; nothing more starts or lands`)
+      return null
+    }
     // An "error" next to a usable plan is a remark, not a failure; an empty plan with an error is a failure.
     // Task 70: a wrong-typed verifyScope or verifiedBy is a failed plan call (a missing one reads as [] or {}).
     const scopeShapeOk = (p.verifyScope === undefined || Array.isArray(p.verifyScope)) && (p.verifiedBy === undefined || (!!p.verifiedBy && typeof p.verifiedBy === 'object' && !Array.isArray(p.verifiedBy)))
@@ -3376,6 +3394,7 @@ async function clearLaunchScope() {
 
 async function mainRun() {
 const startPlan = await requestPlan('start')
+if (!startPlan && trackStop) return { halted: true, refused: true, reason: trackStop, trackError: trackStop, notLanded: [], merged: [], into: INTO, degraded, planFallbacks, overhead: buildOverhead(), directCk: directCkOut(), thinAgent: thinAgentOut() }
 if (!startPlan) return { halted: true, refused: false, reason: PLAN_FAILED, into: INTO, degraded, planFallbacks, overhead: buildOverhead(), directCk: directCkOut(), thinAgent: thinAgentOut() }
 if (startPlan.cycles.length || startPlan.verifyCycles.length) {
   log('Refusing to launch: the plan has a cycle. Fix tasks.md (see `ck lint`; `ck relink <spec> <task> --apply` repairs a verify-order cycle when it can) and run again.')
@@ -3442,6 +3461,28 @@ for (;;) {
   schedule()
   poked = false
   if (!(running.size || planRun)) break
+}
+
+// A track error reported mid-run: no final gate, no landing; the tasks that were running stay on their branches.
+if (trackStop) {
+  const notLanded = [...new Set([...runningAtTrackStop, ...Object.keys(records).filter(n => !records[n].ok)])]
+    .filter(n => !mergedInRun.has(n)).map(n => ({ task: n, branch: BR(n), reason: 'not landed: the plan reported an unknown Track' }))
+  log(`Stopped: ${trackStop}`)
+  return {
+    halted: true,
+    outcome: 'halted',
+    reason: trackStop,
+    trackError: trackStop,
+    into: INTO,
+    merged: [...mergedInRun],
+    notLanded,
+    failed: [],
+    notStarted: [],
+    degraded,
+    planFallbacks,
+    overhead: buildOverhead(),
+    directCk: directCkOut(), thinAgent: thinAgentOut(),
+  }
 }
 
 // Final full gate on the target, unless it is already known to be red.

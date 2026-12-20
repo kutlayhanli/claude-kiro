@@ -15,14 +15,14 @@ from ..paths import LEGACY_SPECS_DIR, SPECS_DIR, spec_roots
 from .. import worktrees as wt
 
 
-def _spec_dir(project_dir: Path, spec: str) -> Path:
+def _spec_dir(project_dir: Path, spec: str, required: str = "tasks.md") -> Path:
     candidate = Path(spec) if Path(spec).is_absolute() else project_dir / spec
-    if (candidate / "tasks.md").exists():
+    if (candidate / required).exists():
         return candidate
     for root in spec_roots(project_dir):
-        if (root / spec / "tasks.md").exists():
+        if (root / spec / required).exists():
             return root / spec
-    click.echo(f"❌ No tasks.md found for '{spec}' (looked in {SPECS_DIR}/ and {LEGACY_SPECS_DIR}/)")
+    click.echo(f"❌ No {required} found for '{spec}' (looked in {SPECS_DIR}/ and {LEGACY_SPECS_DIR}/)")
     sys.exit(2)
 
 
@@ -72,14 +72,19 @@ def waves(spec: str, as_json: bool):
 
 def _plan(project_dir: Path, spec: str, exclude: set) -> dict:
     from ..graph import build_graph, write_set_overlaps
-    from ..hooks._shared.spec_parser import parse_tasks
+    from ..hooks._shared.spec_parser import TrackError, parse_tasks, validate_tracks
     from ..lint import lint_spec, task_risk
     from ..waves import plan_waves
 
     spec_dir = _spec_dir(project_dir, spec)
+    tasks = parse_tasks(spec_dir / "tasks.md")
+    try:
+        validate_tracks(tasks)
+    except TrackError as e:
+        click.echo(str(e))
+        sys.exit(2)
     lint = lint_spec(spec_dir, project_dir)
     graph = build_graph(project_dir, spec_dir)
-    tasks = parse_tasks(spec_dir / "tasks.md")
     if lint["cycles"]:
         plan = {
             "spec": spec_dir.name,
@@ -142,6 +147,41 @@ def _provides_by_command(graph) -> dict:
 COMPACT_KEYS = ("done", "remaining", "deps", "ready", "cycles", "verifyCycles", "verifyScope", "verifiedBy", "overlaps", "testVerifies", "provides")
 
 
+def _plan_research(spec: str, exclude: set) -> None:
+    """`ck plan --research`: ck-research-plan/1 JSON from research-tasks.md only (never tasks.md)."""
+    from .. import research_gate, research_ledger, research_tasks as rt
+
+    root = Path(research_ledger.checkout_root(str(Path.cwd())))
+    spec_dir = _spec_dir(root, spec, "research-tasks.md")
+    doc = rt.parse_research_tasks_text((spec_dir / "research-tasks.md").read_text(encoding="utf-8"))
+    plan_path = spec_dir / "PLAN.md"
+    plan_text = plan_path.read_text(encoding="utf-8") if plan_path.is_file() else None
+    answered = research_gate.answered_tasks(root, spec_dir, doc, plan_text)
+    rp = rt.plan_research(doc, answered, exclude)
+    out = {
+        "schema": "ck-research-plan/1",
+        "spec": spec_dir.name,
+        "order": list(rp.order),
+        "titles": {t.id: t.title for t in doc.tasks},
+        "deps": {k: list(v) for k, v in rp.deps.items()},
+        "informs": {t.id: list(t.informs) for t in doc.tasks},
+        "caps": {t.id: t.cap for t in doc.tasks},
+        "capsDefaulted": [t.id for t in doc.tasks if t.cap_defaulted],
+        "spendCapUsd": doc.spend_cap_usd,
+        "runCallCap": doc.run_call_cap,
+        "answered": list(rp.answered),
+        "remaining": list(rp.remaining),
+        "ready": list(rp.ready),
+        "chain": dict(rp.chain),
+        "cycles": [list(c) for c in rp.cycles],
+        "unknownDeps": {k: list(v) for k, v in rp.unknown_deps.items()},
+        "problems": list(doc.problems),
+    }
+    click.echo(json.dumps(out, indent=2, sort_keys=True))
+    if rp.cycles or rp.unknown_deps or doc.problems:
+        sys.exit(1)
+
+
 def _worktree_dir(project_dir: Path, spec: str):
     try:
         return str(wt.worktrees_dir(wt.main_root(project_dir), spec))
@@ -174,9 +214,13 @@ def _chain_lengths(deps: dict, done: set) -> dict:
 @click.option("--progress-run", default=None, help="Run key whose progress file records --failed tasks")
 @click.option("--failed", default="", help="Comma-separated tasks that failed (recorded once each in the progress file)")
 @click.option("--compact", is_flag=True, help="Print only the scheduler keys (done, remaining, deps, ready, cycles, verifyCycles, overlaps, testVerifies, provides)")
-def plan(spec: str, exclude: str, as_json: bool, progress_run, failed: str, compact: bool):
+@click.option("--research", is_flag=True, help="Plan research-tasks.md (ck-research-plan/1) instead of tasks.md")
+def plan(spec: str, exclude: str, as_json: bool, progress_run, failed: str, compact: bool, research: bool):
     """Machine-readable plan for SPEC (JSON): deps, done, ready-to-start tasks (longest remaining chain first), lint results, and display waves."""
     excluded = {x.strip() for x in exclude.split(",") if x.strip()}
+    if research:
+        _plan_research(spec, excluded)
+        return
     result = _plan(Path.cwd(), spec, excluded)
     if compact:
         result = {k: result[k] for k in COMPACT_KEYS}
