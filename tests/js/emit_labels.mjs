@@ -1,4 +1,4 @@
-// Prints every agent label the two real workflow scripts emit, as JSON on stdout:
+// Prints every agent label the three real workflow scripts emit, as JSON on stdout:
 // [{workflow, label, phase}]. Run: node tests/js/emit_labels.mjs
 // The scripts run for real through load_workflow.mjs; only `agent` is stubbed, by the small
 // scenario-driven fake below. The scenarios cover every label template family of the
@@ -9,6 +9,7 @@
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { runWorkflow, labelCorpus } from './load_workflow.mjs'
+import { researchStub } from './fake_research.mjs'
 import { arbiterArgv, arbiterStdin, isCkCall, THIN_LABEL, gateJson } from './fake_project.mjs'
 
 const GATE_LABEL = /^(full gate @|re-check |final gate$|gate$)/
@@ -16,6 +17,7 @@ const GATE_LABEL = /^(full gate @|re-check |final gate$|gate$)/
 const here = path.dirname(fileURLToPath(import.meta.url))
 const IMPLEMENT = path.join(here, '../../plugin/workflows/spec-implement.js')
 const CREATE = path.join(here, '../../plugin/workflows/spec-create.js')
+const RESEARCH = path.join(here, '../../plugin/workflows/spec-research.js')
 
 const baseArgs = { spec: 'demo', root: '/repo', into: 'integrate/demo', targetDir: '/repo/.ck/worktrees/demo-integration' }
 const AGENTS = {
@@ -273,5 +275,16 @@ const createArbiter = { arbiterAgent: AGENT_TYPES.arbiterAgent, runnerAgent: AGE
 await runWorkflow(CREATE, { agent: createAgent(), args: { ...createArgs, ...createArbiter } })
 // the `apply-cuts` mode the create skill launches for an approved cut (cut `apply`: one `apply-cuts` agent, then lint)
 await runWorkflow(CREATE, { agent: createAgent({ cut: 'apply' }), args: { ...createArgs, ...createArbiter, mode: 'apply-cuts', cuts: [{ id: 'C1', story: '3', title: 'Export' }] } })
+
+// spec-research: a two-task plan (R2 after R1) reaches the researcher, verifier and synthesis labels
+const researchModel = { model: 'sonnet', effort: 'medium' }
+const researchArgs = {
+  feature: 'demo', projectRoot: '/p', specDir: '/p/specs/demo', planPath: '/p/specs/demo/PLAN.md', date: '2026-12-20',
+  progressRun: 'demo--20261220T000000Z-abc123', etaLine: '', rerun: [],
+  tickets: Object.fromEntries(['R1', 'R2'].map(n => [n, { researcher: `/p/.ck/research/demo/r/tickets/${n}.researcher.md`, verifier: `/p/.ck/research/demo/r/tickets/${n}.verifier.md` }])),
+  agents: { researcher: researchModel, verifier: researchModel, orchestrator: researchModel },
+  researcherAgent: 'spec:researcher', verifierAgent: 'spec:verifier', runnerAgent: null, agentSlots: null,
+}
+await runWorkflow(RESEARCH, { agent: researchStub({ plan: { deps: { R1: [], R2: ['R1'] } } }).agent, args: researchArgs })
 
 process.stdout.write(JSON.stringify(labelCorpus, null, 1) + '\n')
