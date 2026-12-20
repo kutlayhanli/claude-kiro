@@ -578,7 +578,7 @@ question) when one does not.
 ---
 
 ### Task 15: Add `--research` readiness to `ck principles check`
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.2, 1.3, 1.7, 2.4, 2.5
 **Description:** In `src/claude_kiro/cli/arbiter.py` (`check`, line 94), add a `--research` flag. With it, on top of the existing `plan_may_be_decided` result, run `research_tasks.research_readiness(plan_text)` and report `{ok, reason, status, problems}` (JSON with `--json`, otherwise text). Exit 1 when not ok. Give a missing PLAN.md the reason "no PLAN.md for spec <f>". Without `--research`, leave the output and exit code byte-identical. Add a docstring line recording that `plan_may_be_decided` ignores Status, so a `Research planned` plan with a `## Principles` bullet passes plain `ck principles check`.
@@ -588,9 +588,9 @@ question) when one does not.
 **Verified by:** Task 14
 
 **Acceptance:**
-- [ ] `ck principles check <f> --json` on a `Research planned` plan with a Principles bullet reports ok and exits 0, the same as for a plan headed for Decided
-- [ ] `ck principles check <f> --research --json` exits 1 with the reasons from design.md Error Handling 1.7, 2.4 and 2.5, and exits 0 for a ready plan
-- [ ] Output without `--research` is unchanged
+- [x] `ck principles check <f> --json` on a `Research planned` plan with a Principles bullet reports ok and exits 0, the same as for a plan headed for Decided
+- [x] `ck principles check <f> --research --json` exits 1 with the reasons from design.md Error Handling 1.7, 2.4 and 2.5, and exits 0 for a ready plan
+- [x] Output without `--research` is unchanged
 
 **Dependencies:** Task 6 (calls research_readiness), Task 14 (its tests are the oracle)
 **Complexity:** Low

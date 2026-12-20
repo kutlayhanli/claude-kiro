@@ -91,16 +91,34 @@ def init(commit: bool, as_json: bool):
 @principles.command("check")
 @click.argument("spec")
 @click.option("--json", "as_json", is_flag=True)
-def check(spec: str, as_json: bool):
-    """Report whether SPEC's PLAN.md carries a usable ## Principles section. Exit 1 when it may not be Decided."""
+@click.option("--research", "research", is_flag=True,
+              help="Also require a research-ready PLAN.md (Status, ## Research questions).")
+def check(spec: str, as_json: bool, research: bool):
+    """Report whether SPEC's PLAN.md carries a usable ## Principles section. Exit 1 when it may not be Decided.
+
+    plan_may_be_decided ignores Status, so a `Research planned` plan with a
+    `## Principles` bullet passes plain `ck principles check`.
+    """
     root = _toplevel()
     plan_path = root / "specs" / spec / "PLAN.md"
-    if not plan_path.is_file():
+    plan_text = plan_path.read_text(encoding="utf-8") if plan_path.is_file() else None
+    if plan_text is None:
         ok, reason = False, f"no PLAN.md for spec {spec}"
     else:
-        ok, reason = plan_may_be_decided(plan_path.read_text(encoding="utf-8"))
+        ok, reason = plan_may_be_decided(plan_text)
+    result = {"ok": ok, "reason": reason}
+    if research:
+        from ..research_tasks import research_readiness
+
+        ready = research_readiness(plan_text)
+        problems = list(ready.problems)
+        if plan_text is None:
+            pass
+        elif not ready.ok:
+            ok, reason = False, ready.reason
+        result = {"ok": ok, "reason": reason, "status": ready.status, "problems": problems}
     if as_json:
-        click.echo(json.dumps({"ok": ok, "reason": reason}))
+        click.echo(json.dumps(result))
     else:
         click.echo(("ok: " if ok else "not decidable: ") + reason)
     if not ok:
