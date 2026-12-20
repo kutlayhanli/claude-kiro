@@ -34,7 +34,7 @@ This is where we decide what to build. You and I talk it through: you bring rese
 
 ## Step 1: Frame the problem (talk first)
 
-1. Pick a kebab-case feature name (e.g. `user-authentication`). If `specs/[feature-name]/PLAN.md` already exists, read it and resume from its Open Questions instead of starting over.
+1. Pick a kebab-case feature name (e.g. `user-authentication`). If `specs/[feature-name]/PLAN.md` already exists, read it and resume from its Open Questions instead of starting over. If `specs/[feature-name]/RESEARCH.md` exists, read it on resume like `EXPLORE.md`: cite its findings and its still-unknown list in the decision rationale, and treat each still-unknown item as an open question. Never cite `RESEARCH.rejected.md`; it holds findings that failed verification.
 2. Look around quickly before asking anything:
    - List `specs/` (and legacy `.claude/specs/` if present) for related or overlapping specs.
    - Grep/Glob for code this feature would touch. Note the 3-6 most relevant files.
@@ -72,6 +72,8 @@ New decisions often surface along the way (a choice opens a new question). Add t
 
 If a decision hinges on something we could check in minutes instead of guess (does this API do X, is this fast enough, does approach A fit the code), say so and offer `/spec:explore [feature-name]`: park the decision as an Open Question, save PLAN.md, and pick it up here when the findings are in. If `specs/[feature-name]/EXPLORE.md` exists, read it in Step 1 and cite its findings in the rationale.
 
+If a decision needs answers from sources (docs, papers, vendor pages) rather than experiments on code, record each as a question in the plan's `## Research` section: per question the question, scope, depth (brief, standard or deep), cap (searches plus fetches, verifier calls included) and `Informs: D<n>` naming the decision it feeds, plus a run spend cap. Missing caps get the documented defaults: brief 30, standard 80, deep 160, and a spend cap of $25; show me these defaults before continuing. If a question names no decision, ask me which decision it feeds. Then `/spec:research` answers them.
+
 Keep going until there are no open decisions that would change the requirements. Small details that `/spec:create` can reasonably settle can stay as "Delegated to spec", but say so and get my OK.
 
 ## Step 4: Confirm and hand off
@@ -81,7 +83,8 @@ Keep going until there are no open decisions that would change the requirements.
 3. For each **In** item, ask me what breaks without it, and record the answer as a `*Without it:*` note under that item in PLAN.md. If nothing concrete breaks without an item, offer to cut it. Remove it only if I accept the cut; if I decline, keep it.
 4. Run `ck principles check [feature-name] --json`. Status can become Decided only once it passes, which needs a non-empty `## Principles`. If the plan has nothing to add, say so in that section: `**Nothing to add:** the project defaults apply.`
 5. Set Status to `Decided` and update the date only after `ck principles check` passes on `## Principles`.
-6. Tell me: "Plan decided. Run `/spec:create [feature-name]` to write the spec. It runs as a workflow and ends with an adversarial review."
+6. If the plan has `## Research` questions to answer first, set Status to `Research planned` instead of `Decided`, with the same condition as for `Decided`: only after `ck principles check [feature-name] --json` passes. Before that, show me the default caps and ask which decision a question feeds if its Informs is missing. After setting Status to `Research planned`, run `ck principles check [feature-name] --research --json` (it refuses any Status but `Research planned` or `Decided`). If it fails, put the Status back to `Discussing` and fix the section with me. When it passes, tell me: "Research planned. Run `/spec:research [feature-name]` to answer the questions, then `/spec:plan [feature-name]` again to decide."
+7. Tell me: "Plan decided. Run `/spec:create [feature-name]` to write the spec. It runs as a workflow and ends with an adversarial review."
 
 ---
 
@@ -90,7 +93,7 @@ Keep going until there are no open decisions that would change the requirements.
 ```markdown
 # Plan: [Feature Name]
 
-**Status:** Discussing | Decided
+**Status:** Discussing | Research planned | Decided
 **Updated:** [YYYY-MM-DD]
 **Evolves:** [specs/old-spec, or none]
 
@@ -123,6 +126,19 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 
 ### D2: ...
 
+## Research
+Only when decisions need answers from sources. `/spec:research` runs these.
+
+**Spend cap:** $25
+
+### Q1: Which retry policy do the vendor docs recommend?
+**Informs:** D3
+**Depth:** standard
+**Cap:** 80
+**Scope:** The vendor's official API docs only; no forum posts.
+**Question:** Which retry and backoff policy does the vendor recommend for rate-limited calls?
+**Dependencies:** none
+
 ## Delegated to Spec
 Details `/spec:create` may decide on its own, within the decisions above.
 
@@ -147,7 +163,7 @@ Details `/spec:create` may decide on its own, within the decisions above.
 1. **Frame**: look at the code and existing specs, play it back, ask the shaping questions
 2. **Research**: only what the decisions need; draft PLAN.md early
 3. **Decide**: one decision at a time with AskUserQuestion; record each as it's made
-4. **Confirm**: summary, final check, Status `Decided`
-5. **Hand off**: `/spec:create [feature-name]`
+4. **Confirm**: summary, final check, Status `Research planned` or `Decided`
+5. **Hand off**: `/spec:research [feature-name]` or `/spec:create [feature-name]`
 
 **Output:** `specs/[feature-name]/PLAN.md`

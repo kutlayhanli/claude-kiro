@@ -10,6 +10,8 @@ Explore: $ARGUMENTS
 
 This sits between talking (`/spec:plan`) and building (`/spec:create`, `/spec:implement`). Planning on assumptions produces a spec that is wrong in ways nobody notices until implementation. Here you check those assumptions with quick, dirty experiments: run the command, call the API, write a 20-line script, poke the real system. The output is evidence, not product code.
 
+Explore is for experiments on code and systems. A question that sources can answer (docs, papers, vendor pages) goes the separate route: record it in the plan's `## Research` section and run `/spec:research` to answer it from sources.
+
 The output is `specs/[feature-name]/EXPLORE.md` (findings) plus throwaway probes in `specs/[feature-name]/explore/`.
 
 **Rules for this command:**
