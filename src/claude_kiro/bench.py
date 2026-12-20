@@ -420,7 +420,7 @@ def aggregate_usage(scans: Iterable[Dict[str, Any]]) -> Dict[str, Dict[str, int]
 class ResearchRun(NamedTuple):
     session_id: str
     wf_run_id: Optional[str]
-    agent_ids: List[str]
+    agent_ids: Tuple[str, ...]
 
 
 def find_research_run(home: Path, ledger_events: Sequence[Dict[str, Any]]) -> Optional[ResearchRun]:
@@ -439,7 +439,13 @@ def find_research_run(home: Path, ledger_events: Sequence[Dict[str, Any]]) -> Op
     for f in sorted(home.glob(f"projects/*/{session_id}/subagents/workflows/*/agent-{first}.jsonl")):
         wf = f.parent.name
         break
-    return ResearchRun(session_id, wf, agent_ids)
+    return ResearchRun(session_id, wf, tuple(agent_ids))
+
+
+def missing_research_agents(home: Path, run: ResearchRun) -> List[str]:
+    """Bound agents of RUN with no transcript (under the workflow run's directory when it has one)."""
+    sub = f"subagents/workflows/{run.wf_run_id}" if run.wf_run_id else "subagents"
+    return [a for a in run.agent_ids if not any(home.glob(f"projects/*/{run.session_id}/{sub}/agent-{a}.jsonl"))]
 
 
 def session_spend(home: Path, session_id: str, run_id: Optional[str] = None, pricing: Optional[dict] = None,

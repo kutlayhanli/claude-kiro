@@ -154,7 +154,7 @@ def import_cmd(output: str, spec: str, config_name: str, rep: int, out: str, tra
 
 @click.command()
 @click.option("--session", "session_id", default=None, help="Session id (default: the newest session started in this directory)")
-@click.option("--run", "run_id", default=None, help="Workflow run id (wf_...): count only that run's agents")
+@click.option("--run", "run_id", default=None, help="Workflow run id (wf_...): count only that run's agents; or a research run key: that run's bound agents")
 @click.option("--json", "as_json", is_flag=True, help="Print the numbers as JSON")
 def cost(session_id: str, run_id: str, as_json: bool):
     """Real spend of a session, a workflow run, or a native run record.
@@ -168,6 +168,8 @@ def cost(session_id: str, run_id: str, as_json: bool):
     sandboxed shell command cannot read; run this outside the sandbox.
     An OpenCode run has no Claude transcript: `--run <runId>` falls back to
     the local `ck-run-local/1` record written by `ck stats record`.
+    `--run <research run key>` prices exactly that research run's bound agents;
+    it exits 1 when a bound agent's transcript is missing or unreadable.
     """
     home = b.claude_home()
     if run_id and not session_id and not run_id.startswith("wf_"):
@@ -217,18 +219,22 @@ def _research_cost(home: Path, run_key: str, as_json: bool) -> bool:
         s = {"priced_usd": 0.0, "basis": "no-agents-yet", "researchRun": run_key}
         click.echo(json.dumps(s, indent=2) if as_json else f"research run {run_key}: no agents yet, $0.00")
         return True
-    if run.wf_run_id:
-        s = b.session_spend(home, run.session_id, run.wf_run_id)
-        if not s["transcripts"]:
-            click.echo(f"❌ No transcripts found for research run {run_key} (workflow {run.wf_run_id}) under {home}")
-            sys.exit(1)
-    else:
-        s = b.session_spend(home, run.session_id, None, None, run.agent_ids)
-        found = s["transcripts"]
-        if found < len(run.agent_ids):
-            click.echo(f"❌ A bound agent's transcript is missing for research run {run_key}: "
-                       f"{found} of {len(run.agent_ids)} agents ({', '.join(run.agent_ids)}) under {home}")
-            sys.exit(1)
+    missing = b.missing_research_agents(home, run)
+    if missing:
+        click.echo(f"❌ A bound agent's transcript is missing for research run {run_key}: "
+                   f"{', '.join(missing)} under {home}")
+        sys.exit(1)
+    try:
+        if run.wf_run_id:
+            s = b.session_spend(home, run.session_id, run.wf_run_id)
+        else:
+            s = b.session_spend(home, run.session_id, None, None, run.agent_ids)
+    except OSError as e:
+        click.echo(f"❌ Cannot read a transcript of research run {run_key}: {e}")
+        sys.exit(1)
+    if not s["transcripts"]:
+        click.echo(f"❌ No transcripts found for research run {run_key} under {home}")
+        sys.exit(1)
     s["researchRun"] = run_key
     click.echo(json.dumps(s, indent=2) if as_json else "\n".join(b.spend_lines(s)))
     return True
