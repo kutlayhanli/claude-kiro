@@ -194,7 +194,10 @@ def _globs_intersect(a: str, b: str) -> bool:
 def paths_overlap(a: str, b: str) -> bool:
     """Whether two Files entries can name a common path. Globs (`*`, `?`, `**`) match as in a path pattern:
     `src/*.py` overlaps `src/a.py`, `src/**` overlaps `src/x/y.py`, and `src/a.py` does not overlap `src/ab.py`."""
-    return _globs_intersect(_norm_entry(a), _norm_entry(b))
+    na, nb = _norm_entry(a), _norm_entry(b)
+    if not _is_glob(na) and not _is_glob(nb):
+        return na == nb  # two plain paths: no search needed (the common case, run for every pair of entries)
+    return _globs_intersect(na, nb)
 
 
 def write_set_overlaps(owns: Dict[str, List[str]]) -> Dict[str, List[str]]:
