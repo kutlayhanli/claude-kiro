@@ -106,6 +106,16 @@ Follow `.claude/workflows/spec-create.js` from top to bottom with the args the c
 
 Then return to the command's "close the loop" step with the result the script would have returned. Start the run with `ck stats begin --kind create` (`--kind review` for /spec:review) and give each agent the create description of its step (see Run id and Agent descriptions).
 
+## /spec:research (no Workflow tool)
+
+/spec:research runs in-session only, on the route plan -> research -> (back to plan | create). Run `ck stats begin --kind research --spec <spec> --json` for the analytics run id, then `ck progress begin <spec> --kind research --json`. Take the run key and each task's ticket path from the `ck progress begin` JSON (not the stats JSON), and refuse to launch if its `research.error` is set. Then drive the same steps yourself. For each ready task:
+
+1. Run `ck cost --run <run key> --json`. At the spend cap, start nothing more; if that task's spend is unknown, don't start it either.
+2. Start one `spec:researcher` Agent-tool subagent, with its role's `model` and `effort` from `ck agents --json`, and tell it to Read its ticket path first.
+3. When it returns, start a `spec:verifier` the same way, again told to Read its ticket first.
+
+Then run `ck gate --research`, and write the synthesis at the end. Run `ck progress end <spec> --outcome <outcome> --json` at the end, also after a failure. A fetch the main session makes itself is unattributed and proves nothing: only fetches an agent made count. Where this harness leaves no readable transcripts, spend is unknown once an agent has run, so no task starts after the first one has started.
+
 ## /spec:implement (whole spec)
 
 You are the scheduler that `.claude/workflows/spec-implement.js` would be. The task prompts are `taskPrompt`, `retryPrompt`, `reviewPrompt`, `revisePrompt`, `resolvePrompt`, `landFixPrompt` and `fixPrompt` in that script; build them with the same values (`spec`, `root`, `into`, `targetDir`, the worktree `<worktreeDir>/<spec>-task-<N>` on branch (`worktreeDir` from `ck plan <spec> --json`; default `<root>/.ck/worktrees`) `feat/<spec>-task-<N>`, the brief `.claude/workflows/spec-implement-brief.md`). Run the landings and gates yourself instead of through orchestrator agents.
