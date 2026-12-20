@@ -1844,7 +1844,7 @@ Harness Contract: owns `plugin/skills/research/SKILL.md` launching `name: "spec:
 ---
 
 ### Task 52: Register the research skill, agents and workflow, and regenerate the vendored copies
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 11.2
 **Description:** In `src/claude_kiro/plugin.py` (lines 31-64), make these registrations:
@@ -1860,9 +1860,9 @@ Harness Contract: owns the generated `ck-researcher.md` and `ck-verifier.md` and
 **Verified by:** Task 26
 
 **Acceptance:**
-- [ ] `vendor_files()` includes the research skill, `spec-research.js`, and the researcher and verifier agents
-- [ ] The `.claude/` dogfood check in `tests/test_plugin.py` passes (the vendored copies equal the plugin source)
-- [ ] The installed plugin ships `skills/research`, `workflows/spec-research.js`, `agents/researcher.md` and `agents/verifier.md`
+- [x] `vendor_files()` includes the research skill, `spec-research.js`, and the researcher and verifier agents
+- [x] The `.claude/` dogfood check in `tests/test_plugin.py` passes (the vendored copies equal the plugin source)
+- [x] The installed plugin ships `skills/research`, `workflows/spec-research.js`, `agents/researcher.md` and `agents/verifier.md`
 
 **Dependencies:** Task 6 (imports RESEARCH_WORKFLOW from paths.py), Task 27 (vendors the agent files it creates), Task 28 (vendors the hooks.json and runner hook entries it adds), Task 46 (vendors the finished workflow file), Task 49 (vendors the edited skills), Task 50 (vendors the edited output style and resource), Task 51 (vendors the skill it creates), Task 26 (its tests are the oracle)
 **Complexity:** Low
