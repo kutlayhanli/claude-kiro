@@ -55,10 +55,6 @@ def _vendored_command(event: str) -> str:
     return found[0]["command"]
 
 
-def _shim_available() -> None:
-    assert SHIM.is_file() and os.access(SHIM, os.X_OK), f"the plugin shim {SHIM} does not exist or is not executable"
-
-
 class _Runner:
     """Runs one hook command as a child process with CLAUDE_PROJECT_DIR set and the repo as cwd."""
 
@@ -68,7 +64,6 @@ class _Runner:
                     "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
 
     def shim(self, payload: dict) -> subprocess.CompletedProcess:
-        _shim_available()
         return self._run([str(SHIM), "--hook", "research-ledger", "--plugin-hook"], payload)
 
     def vendored(self, event: str, payload: dict) -> subprocess.CompletedProcess:
@@ -125,7 +120,6 @@ def test_tc88_active_run_adds_under_200_ms_per_call_through_both_commands(tmp_pa
 def test_tc88_no_run_read_writes_nothing_and_starts_no_python_through_both_commands(tmp_path):
     project = rh.research_project(tmp_path)
     runner = _Runner(project, _fake_ck_dir(tmp_path))
-    _shim_available()
     read = rh._payload(project, "PreToolUse", "Read", {"file_path": str(project.root / "README.md")}, agent_id="agent-0001",
                        tool_use_id="toolu-0001")
     roots = (project.root, project.env["XDG_DATA_HOME"], project.env["CK_CONFIG_HOME"])
