@@ -417,7 +417,7 @@ live in Task 34. Module-level `PROPERTIES` map naming one test per P-id.
 ---
 
 ### Task 10: Implement the evidence gate module
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 5.12, 5.15, 5.16, 5.17, 8.2, 8.3, 8.4, 8.6, NFR-1, NFR-2
 **Description:** Create `src/claude_kiro/research_gate.py`.
@@ -435,12 +435,12 @@ Harness Contract: owns the test plan's `research_gate.evaluate`, `CHECKS`, `load
 **Verified by:** Task 9
 
 **Acceptance:**
-- [ ] Each of rules 5.2-5.9 fails exactly its named check, and the detail names the offending claim ids, claim-source pairs, URLs or decision ids
-- [ ] A non-`unverified` claim whose URL was fetched only by an unattributed agent, or only with a non-2xx code, fails `sources-fetched` whatever the agent ledger says
-- [ ] A supported verdict that records another claim's source or URL does not satisfy `claims-have-verdict`, nor does one whose URL only the researcher fetched (5.17); a mismatched `refuted` fails nothing; and a 2xx `result` line with no earlier bind and call does not satisfy `sources-fetched`
-- [ ] A finding whose claims are all `unverified` passes every source and verdict check, and the counts show them
-- [ ] A malformed claims, sources or verdicts block, an unreadable file, or a bad ledger line fails `inputs-readable` naming the file and block (or the line number), and the later checks show "not checked"
-- [ ] Repeated runs on the same inputs give byte-identical JSON
+- [x] Each of rules 5.2-5.9 fails exactly its named check, and the detail names the offending claim ids, claim-source pairs, URLs or decision ids
+- [x] A non-`unverified` claim whose URL was fetched only by an unattributed agent, or only with a non-2xx code, fails `sources-fetched` whatever the agent ledger says
+- [x] A supported verdict that records another claim's source or URL does not satisfy `claims-have-verdict`, nor does one whose URL only the researcher fetched (5.17); a mismatched `refuted` fails nothing; and a 2xx `result` line with no earlier bind and call does not satisfy `sources-fetched`
+- [x] A finding whose claims are all `unverified` passes every source and verdict check, and the counts show them
+- [x] A malformed claims, sources or verdicts block, an unreadable file, or a bad ledger line fails `inputs-readable` naming the file and block (or the line number), and the later checks show "not checked"
+- [x] Repeated runs on the same inputs give byte-identical JSON
 
 **Dependencies:** Task 6 (uses ResearchTask, ResearchTasksDoc, decision_ids), Task 8 (uses proven_urls, normalize_url, read_ledger), Task 9 (its tests are the oracle)
 **Complexity:** High
