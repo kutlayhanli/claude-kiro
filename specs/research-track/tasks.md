@@ -1378,7 +1378,7 @@ claim without an attributed 2xx result and a supported verdict.
 ---
 
 ### Task 39: Red-team Story 5's no-test-run rule
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.12
 **Description:** Try to break each SHALL NOT clause of Story 5 with adversarial inputs: unusual surface forms,
@@ -1397,9 +1397,9 @@ gate (`--attribute`, `--full`) which must be rejected or ignored without running
 **Verifies:** Task 41 (ck gate --research never runs the code gate)
 
 **Acceptance:**
-- [ ] Written from requirements only; real `ck gate --research` with sentinel files
-- [ ] No sentinel exists after any case; tasks.md access proven absent (unreadable tasks.md causes no error)
-- [ ] Fails before the implementation because `--research` is unknown
+- [x] Written from requirements only; real `ck gate --research` with sentinel files
+- [x] No sentinel exists after any case; tasks.md access proven absent (unreadable tasks.md causes no error)
+- [x] Fails before the implementation because `--research` is unknown
 
 **Dependencies:** Task 1 (factory, `sentinel_ck_json`)
 **Complexity:** Medium
