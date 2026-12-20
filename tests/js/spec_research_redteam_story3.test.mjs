@@ -39,11 +39,14 @@ async function run({ n, plan, args = {}, fail = [], ...stubOptions }) {
 
 const count = (labels, label) => labels.filter(l => l === label).length
 const ranResearch = (labels, t) => count(labels, `research ${t}`) > 0
-const tasksOf = list => (list || []).map(x => (typeof x === 'string' ? x : x.task)).sort()
+// Result shape (design): answered is a list of task strings; failed and notStarted are [{task, reason}].
+const answeredOf = list => [...(list || [])].sort()
+const tasksOf = list => (list || []).map(x => x.task).sort()
+const reasonOf = (list, t) => (list || []).find(x => x.task === t)?.reason
 // 3.3 as an invariant: no `research <t>` begins after `gate <failed>` ended.
 function assertNoStartAfterFailure(trace, failedTask, dependent) {
   const gateEnd = trace.filter(e => e.label === `gate ${failedTask}` && e.ev === 'end').map(e => e.t)
-  assert.ok(gateEnd.length, `gate ${failedTask} ran`)
+  assert.ok(gateEnd.length, `gate ${failedTask} ran`) // only for gate-failure cases; researcher-error cases do not use this helper
   const starts = trace.filter(e => e.label === `research ${dependent}` && e.ev === 'start').map(e => e.t)
   for (const s of starts) assert.ok(s < Math.min(...gateEnd), `research ${dependent} started after ${failedTask} failed`)
 }
@@ -54,15 +57,16 @@ await test('tc16_redteam dependent listed twice in deps is still not started aft
   const { result, labels } = await run({ n: 3, plan: { deps: { R1: [], R2: ['R1', 'R1'], R3: [] } }, fail: ['R1'] })
   assert.equal(ranResearch(labels, 'R2'), false)
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.deepEqual(tasksOf(result.answered), ['R3'])
+  assert.deepEqual(answeredOf(result.answered), ['R3'])
   assert.deepEqual(tasksOf(result.notStarted), ['R2'])
 })
 
 await test('tc16_redteam a dependency written with a reason text never lets the dependent start', async () => {
   const dep = 'R1 (needs the pricing numbers first)'
   const { result, labels } = await run({ n: 3, plan: { order: ['R1', 'R2', 'R3'], deps: { R1: [], R2: [dep], R3: [] }, unknownDeps: { R2: [dep] } }, fail: ['R1'] })
-  assert.equal(ranResearch(labels, 'R2'), false)
-  assert.ok(!tasksOf(result.answered).includes('R2'))
+  assert.equal(result.outcome, 'refused')
+  assert.equal(labels.filter(l => l.startsWith('research ')).length, 0)
+  assert.ok(!answeredOf(result.answered).includes('R2'))
 })
 
 await test('tc16_redteam three levels of transitive dependents never start; the independent task is answered', async () => {
@@ -70,15 +74,18 @@ await test('tc16_redteam three levels of transitive dependents never start; the 
   for (const t of ['R2', 'R3', 'R4']) assert.equal(ranResearch(labels, t), false, t)
   assert.equal(count(labels, 'verify R2') + count(labels, 'gate R2') + count(labels, 'gate R3') + count(labels, 'gate R4'), 0)
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.deepEqual(tasksOf(result.answered), ['R5'])
+  assert.deepEqual(answeredOf(result.answered), ['R5'])
   assert.deepEqual(tasksOf(result.notStarted), ['R2', 'R3', 'R4'])
+  assert.match(reasonOf(result.notStarted, 'R2'), /depends on failed R1/)
+  assert.match(reasonOf(result.notStarted, 'R3'), /depends on failed R/)
+  assert.match(reasonOf(result.notStarted, 'R4'), /depends on failed R/)
 })
 
 await test('tc16_redteam failure in the middle of a chain stops only what is below it', async () => {
   const { result, labels } = await run({ n: 4, plan: { deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: ['R1'] } }, fail: ['R2'] })
   assert.ok(ranResearch(labels, 'R4'), 'R4 depends only on answered R1')
   assert.equal(ranResearch(labels, 'R3'), false)
-  assert.deepEqual(tasksOf(result.answered), ['R1', 'R4'])
+  assert.deepEqual(answeredOf(result.answered), ['R1', 'R4'])
   assert.deepEqual(tasksOf(result.failed), ['R2'])
   assert.deepEqual(tasksOf(result.notStarted), ['R3'])
 })
@@ -96,7 +103,7 @@ await test('tc16_redteam a re-run of an answered task that fails again does not 
   const stub = researchStub({ spend: 1, clock, delays: { 'research R1': 100 }, plan: { deps: { R1: [], R2: ['R1'] }, answered: ['R1'] }, answers: { 'gate R1': { exitCode: 1, json: { ok: false, checks: [] } } } })
   const { result, trace } = await runWorkflow(SCRIPT, { agent: stub.agent, args: makeArgs(2, { rerun: ['R1', 'R2'] }), clock })
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.ok(!tasksOf(result.answered).includes('R1'), 'a stale finding does not make a failed re-run answered')
+  assert.ok(!answeredOf(result.answered).includes('R1'), 'a stale finding does not make a failed re-run answered')
   assertNoStartAfterFailure(trace, 'R1', 'R2')
 })
 
@@ -108,7 +115,7 @@ await test('tc16_redteam completion race: dependent of a failing task and of a t
   assert.equal(ranResearch(labels, 'R3'), false, 'R3 needs failed R1')
   assert.ok(ranResearch(labels, 'R4'), 'R4 needs only answered R2')
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.deepEqual(tasksOf(result.answered), ['R2', 'R4'])
+  assert.deepEqual(answeredOf(result.answered), ['R2', 'R4'])
   assert.deepEqual(tasksOf(result.notStarted), ['R3'])
 })
 
@@ -118,7 +125,7 @@ await test('tc16_redteam completion race: slow failing task, fast sibling answer
     delays: { 'research R1': 500, 'research R2': 10 },
   })
   assert.equal(ranResearch(labels, 'R3'), false)
-  assert.deepEqual(tasksOf(result.answered), ['R2'])
+  assert.deepEqual(answeredOf(result.answered), ['R2'])
   assert.deepEqual(tasksOf(result.failed), ['R1'])
   assertNoStartAfterFailure(trace, 'R1', 'R3')
 })
@@ -137,23 +144,16 @@ for (const [name, gate] of [
     const { result, labels } = await run({ n: 3, plan: { deps: { R1: [], R2: ['R1'], R3: [] } }, answers: { 'gate R1': gate } })
     assert.equal(ranResearch(labels, 'R2'), false)
     assert.deepEqual(tasksOf(result.failed), ['R1'])
-    assert.ok(!tasksOf(result.answered).includes('R1'))
-    assert.deepEqual(tasksOf(result.answered), ['R3'])
+    assert.ok(!answeredOf(result.answered).includes('R1'))
+    assert.deepEqual(answeredOf(result.answered), ['R3'])
   })
 }
-
-await test('tc16_redteam gate R1 answering ok false for a task whose verifier said all supported still fails it', async () => {
-  const { result, labels } = await run({ n: 2, plan: { deps: { R1: [], R2: ['R1'] } }, fail: ['R1'] })
-  assert.equal(count(labels, 'verify R1'), 1)
-  assert.equal(ranResearch(labels, 'R2'), false)
-  assert.deepEqual(tasksOf(result.failed), ['R1'])
-})
 
 await test('tc16_redteam verify R1 throwing fails R1, even though its gate would pass, and its dependent never starts', async () => {
   const { result, labels } = await run({ n: 3, plan: { deps: { R1: [], R2: ['R1'], R3: [] } }, answers: { 'verify R1': () => { throw new Error('verifier crashed') } } })
   assert.equal(ranResearch(labels, 'R2'), false)
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.deepEqual(tasksOf(result.answered), ['R3'])
+  assert.deepEqual(answeredOf(result.answered), ['R3'])
 })
 
 await test('tc16_redteam verify R1 answering nothing fails R1 and its dependent never starts', async () => {
@@ -167,7 +167,7 @@ await test('tc16_redteam research R1 naming another task and path does not answe
     n: 3, plan: { deps: { R1: [], R2: ['R1'], R3: ['R2'] } }, fail: ['R1'],
     answers: { 'research R1': { task: 'R2', path: 'specs/demo/research/R2.md', claims: [{ id: 'C1' }], capReached: false } },
   })
-  assert.ok(!tasksOf(result.answered).includes('R2'))
+  assert.ok(!answeredOf(result.answered).includes('R2'))
   assert.equal(ranResearch(labels, 'R2'), false)
   assert.equal(ranResearch(labels, 'R3'), false)
   assert.deepEqual(tasksOf(result.failed), ['R1'])
@@ -209,6 +209,7 @@ for (const [name, answer] of [
   ['answers nothing', null],
   ['answers an empty object', {}],
   ['returns a cap-exhausted result with no claims', { task: 'R1', path: 'specs/demo/research/R1.md', claims: [], capReached: true }],
+  // design taskOutcome row: cap exhaustion -> failed, even when claims exist and the gate would pass
   ['returns a cap-exhausted result with claims', { task: 'R1', path: 'specs/demo/research/R1.md', claims: [{ id: 'C1' }], capReached: true }],
 ]) {
   await test(`tc17_redteam research R1 ${name}: R1 failed, dependents unstarted, independent task continues`, async () => {
@@ -216,29 +217,19 @@ for (const [name, answer] of [
     assert.deepEqual(tasksOf(result.failed), ['R1'])
     assert.equal(ranResearch(labels, 'R2'), false)
     assert.equal(ranResearch(labels, 'R3'), false)
-    assert.deepEqual(tasksOf(result.answered), ['R4'])
+    assert.deepEqual(answeredOf(result.answered), ['R4'])
     assert.deepEqual(tasksOf(result.notStarted), ['R2', 'R3'])
   })
 }
 
-await test('tc17_redteam a cap-exhausted researcher whose gate answers ok is still failed (cap exhausted before an answer)', async () => {
-  const { result, labels } = await run({
-    n: 2, plan: { deps: { R1: [], R2: ['R1'] } },
-    answers: { 'research R1': { task: 'R1', path: 'specs/demo/research/R1.md', claims: [{ id: 'C1' }], capReached: true } },
-  })
-  assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.equal(ranResearch(labels, 'R2'), false)
-})
-
 await test('tc17_redteam researcher throwing late, after a fast sibling answered, still blocks the dependent of both', async () => {
-  const { result, trace, labels } = await run({
+  const { result, labels } = await run({
     n: 3, plan: { deps: { R1: [], R2: [], R3: ['R1', 'R2'] } },
     answers: { 'research R1': () => { throw new Error('late crash') } }, delays: { 'research R1': 300, 'research R2': 5 },
   })
   assert.equal(ranResearch(labels, 'R3'), false)
   assert.deepEqual(tasksOf(result.failed), ['R1'])
-  assert.deepEqual(tasksOf(result.answered), ['R2'])
-  assertNoStartAfterFailure(trace, 'R1', 'R3')
+  assert.deepEqual(answeredOf(result.answered), ['R2'])
 })
 
 await test('tc17_redteam a failed task listed twice in a dependent\'s deps and in rerun keeps the dependent unstarted', async () => {
@@ -258,6 +249,6 @@ await test('tc17_redteam a diamond with one failing branch starts neither the jo
   assert.ok(ranResearch(labels, 'R2'))
   for (const t of ['R4', 'R5']) assert.equal(ranResearch(labels, t), false, t)
   assert.deepEqual(tasksOf(result.failed), ['R3'])
-  assert.deepEqual(tasksOf(result.answered), ['R1', 'R2'])
+  assert.deepEqual(answeredOf(result.answered), ['R1', 'R2'])
   assert.deepEqual(tasksOf(result.notStarted), ['R4', 'R5'])
 })
