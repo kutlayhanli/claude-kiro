@@ -67,7 +67,7 @@ from claude_kiro.failures import (
 )
 from claude_kiro.graph import _plan_rows, build_graph
 from claude_kiro.hooks._shared import git_utils
-from claude_kiro.hooks._shared.spec_parser import SpecTask, parse_tasks
+from claude_kiro.hooks._shared.spec_parser import SpecTask, TrackError, parse_tasks, validate_tracks
 from claude_kiro.hooks._shared.test_heuristics import is_test_path, measure, weakening
 
 OUTPUT_TAIL = 40  # lines of failing command output to include in the report
@@ -961,7 +961,14 @@ def _run_gate(
     escalate_complete: bool = True,
 ) -> GateResult:
     config = config or load_config(project_dir)
-    tasks = {t.num: t for t in parse_tasks(spec_dir / "tasks.md")}
+    parsed = parse_tasks(spec_dir / "tasks.md")
+    try:
+        validate_tracks(parsed)
+    except TrackError as exc:
+        bad = GateResult(spec_dir, list(task_nums or []), attribute=attribute)
+        bad.checks.append(Check("track-known", False, str(exc)))
+        return bad
+    tasks = {t.num: t for t in parsed}
     if task_nums is None:
         selected = [t for t in tasks.values() if t.done]
     else:

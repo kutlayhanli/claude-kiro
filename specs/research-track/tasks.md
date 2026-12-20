@@ -1445,7 +1445,7 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 ---
 
 ### Task 41: Add `ck gate --research` and the track-known check in `ck gate`
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 5.1, 5.11, 5.12, 5.13, 5.14, 8.6, 10.3, NFR-2, NFR-4
 **Description:** In `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173), add a `--research` flag, a `--synthesis` flag that is valid only with `--research`, and a `--reject` flag that is valid only with `--synthesis` (else exit 2): when a synthesis check fails it renames `RESEARCH.md` to `RESEARCH.rejected.md` and adds `rejectedTo` to the JSON `summary` (8.6). A missing or unreadable `RESEARCH.md` with `--synthesis` is three failed `synthesis-*` checks and exit 1, not a usage error (`run_research_gate` already returns them); with `--reject` and no `RESEARCH.md`, rename nothing, add no `rejectedTo` and do not raise. With `--research`:
@@ -1462,15 +1462,16 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 **Verified by:** Task 12, Task 29, Task 32, Task 34, Task 36, Task 37, Task 38, Task 39, Task 40
 
 **Acceptance:**
-- [ ] `ck gate <spec> --research --json` prints a `ck-gate/1` object with one named check per rule per task; exit 0 when all pass, 1 when any fails
-- [ ] `ck gate <spec> --research R9` (unknown id) and a spec with no `research-tasks.md` both exit 2 with a message naming the problem
-- [ ] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken; with `--reject` a failed file becomes `RESEARCH.rejected.md`, and without it no file changes
-- [ ] `ck gate <spec> --research --synthesis` with no `RESEARCH.md` prints the failed `synthesis-*` checks naming the file and exits 1, with or without `--reject`
-- [ ] With a sentinel verify command in `specs/ck.json` and a sentinel Verify line in tasks.md, `ck gate --research` writes no sentinel
-- [ ] With a `specs/ck.json` that is invalid JSON or invalid UTF-8, `ck gate --research` still passes a valid finding (exit 0)
-- [ ] `ck gate <spec>` on a tasks.md with an unknown track prints a `ck-gate/1` result with one failed `track-known` check, exits 1 and runs no test command; on ordinary specs its output is unchanged
+- [x] `ck gate <spec> --research --json` prints a `ck-gate/1` object with one named check per rule per task; exit 0 when all pass, 1 when any fails
+- [x] `ck gate <spec> --research R9` (unknown id) and a spec with no `research-tasks.md` both exit 2 with a message naming the problem
+- [x] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken; with `--reject` a failed file becomes `RESEARCH.rejected.md`, and without it no file changes
+- [x] `ck gate <spec> --research --synthesis` with no `RESEARCH.md` prints the failed `synthesis-*` checks naming the file and exits 1, with or without `--reject`
+- [x] With a sentinel verify command in `specs/ck.json` and a sentinel Verify line in tasks.md, `ck gate --research` writes no sentinel
+- [x] With a `specs/ck.json` that is invalid JSON or invalid UTF-8, `ck gate --research` still passes a valid finding (exit 0)
+- [x] `ck gate <spec>` on a tasks.md with an unknown track prints a `ck-gate/1` result with one failed `track-known` check, exits 1 and runs no test command; on ordinary specs its output is unchanged
 
 **Dependencies:** Task 4 (calls validate_tracks), Task 10 (calls run_research_gate), Task 28 (both edit src/claude_kiro/cli/main.py; its tests record proof fetches through the hook), Task 35 (its P-24 and red-team tests also run ck plan --research), Task 12 (its tests are the oracle), Task 29 (its tests are the oracle), Task 32 (its tests are the oracle), Task 34 (its tests are the oracle), Task 36 (its tests are the oracle), Task 37 (its tests are the oracle), Task 38 (its tests are the oracle), Task 39 (its tests are the oracle), Task 40 (its tests are the oracle)
+**Implementation notes:** `check_synthesis` (Task 10) was case-insensitive; design.md requires the literal `(unverified)` and exact `## Still unknown`/`## Findings by theme` headings, so research_gate.py was tightened (outside Files). `--synthesis` with no task ids checks only RESEARCH.md.
 **Complexity:** Medium
 **Risk:** normal
 

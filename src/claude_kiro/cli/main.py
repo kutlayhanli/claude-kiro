@@ -1119,13 +1119,18 @@ def upgrade(dry_run: bool, no_migrate: bool, allow_downgrade: bool, to_vendor: b
 
 @cli.command()
 @click.argument("spec")
+@click.argument("task_ids", nargs=-1)
 @click.option("--task", "-t", "tasks", multiple=True, help="Task number to verify (repeatable). Default: every Done task.")
+@click.option("--research", "research", is_flag=True, help="Gate a research spec (research-tasks.md) instead of tasks.md")
+@click.option("--synthesis", is_flag=True, help="With --research: also check RESEARCH.md")
+@click.option("--reject", is_flag=True, help="With --synthesis: rename a failing RESEARCH.md to RESEARCH.rejected.md")
 @click.option("--no-reuse", is_flag=True, help="With --task: run the commands even if this exact tree already passed them")
 @click.option("--json", "as_json", is_flag=True, help="Print only the ck-gate/1 JSON object (with a failures list); same exit codes")
 @click.option("--attribute", is_flag=True, help="Run every Verify command the spec has, attribute each failure to its tasks, rerun regression candidates once")
 @click.option("--install", "do_install", is_flag=True, help="Run the install command first; a failure is a red check")
 @click.option("--compact", is_flag=True, help="With --json: print ck-gate-compact/1 and write the full ck-gate/1 object to a report file")
-def gate(spec: str, tasks: tuple, no_reuse: bool, as_json: bool, attribute: bool, do_install: bool, compact: bool):
+def gate(spec: str, task_ids: tuple, tasks: tuple, research: bool, synthesis: bool, reject: bool, no_reuse: bool,
+         as_json: bool, attribute: bool, do_install: bool, compact: bool):
     """Run the verification gate for SPEC (a name in specs/ or a path).
 
     Checks acceptance boxes, runs the verify commands from specs/ck.json and the
@@ -1140,6 +1145,18 @@ def gate(spec: str, tasks: tuple, no_reuse: bool, as_json: bool, attribute: bool
     from ..config import install_command, load_config
 
     project_dir = Path.cwd()
+    if synthesis and not research:
+        click.echo("❌ --synthesis is valid only with --research")
+        sys.exit(2)
+    if reject and not synthesis:
+        click.echo("❌ --reject is valid only with --synthesis")
+        sys.exit(2)
+    if research:
+        _gate_research(project_dir, spec, list(task_ids) + list(tasks), synthesis, reject, as_json)
+        return
+    if task_ids:
+        click.echo("❌ Positional task ids are valid only with --research (use --task)")
+        sys.exit(2)
     candidate = Path(spec)
     if not candidate.is_absolute():
         candidate = project_dir / spec
@@ -1171,6 +1188,62 @@ def gate(spec: str, tasks: tuple, no_reuse: bool, as_json: bool, attribute: bool
         click.echo("ℹ️  No Done tasks to verify. Pass --task N to verify a specific task.")
         return
     click.echo(result.report())
+    sys.exit(0 if result.ok else 1)
+
+
+def _gate_research(cwd: Path, spec: str, raw_ids: list, synthesis: bool, reject: bool, as_json: bool):
+    """`ck gate --research`: check research findings; never runs Verify commands or reads tasks.md."""
+    from .. import research_ledger
+    from ..research_gate import run_research_gate
+    from ..research_tasks import parse_research_tasks_text
+
+    root = Path(research_ledger.checkout_root(str(cwd)))
+    candidates = [Path(spec)] if Path(spec).is_absolute() else [root / spec]
+    candidates += [r / spec for r in spec_roots(root)]
+    spec_dir = next((c for c in candidates if (c / "research-tasks.md").is_file()), None)
+    if spec_dir is None:
+        click.echo(f"❌ No research-tasks.md found for '{spec}'")
+        sys.exit(2)
+    try:
+        doc = parse_research_tasks_text(spec_dir.joinpath("research-tasks.md").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as exc:
+        click.echo(f"❌ Cannot read research-tasks.md for '{spec}': {exc}")
+        sys.exit(2)
+    known = [t.id for t in doc.tasks]
+    ids: list = []
+    for raw in raw_ids:
+        tid = str(raw).strip()
+        if tid.isdigit():
+            tid = f"R{tid}"
+        tid = tid.upper() if tid[:1] in ("r", "R") else tid
+        if tid not in known:
+            click.echo(f"❌ Unknown research task '{raw}' in research-tasks.md (known: {', '.join(known) or 'none'})")
+            sys.exit(2)
+        if tid not in ids:
+            ids.append(tid)
+    if not ids and not synthesis:  # --synthesis alone checks RESEARCH.md; the workflow gates each task separately
+        ids = known
+    result = run_research_gate(root, spec_dir, doc, ids, synthesis)
+    rejected_to = None
+    if reject and not result.ok:
+        failed_syn = any(not c.ok and c.name.startswith("synthesis-") for c in result.checks)
+        src = spec_dir / "RESEARCH.md"
+        if failed_syn and src.exists():
+            dst = spec_dir / "RESEARCH.rejected.md"
+            try:
+                os.replace(src, dst)
+                rejected_to = "RESEARCH.rejected.md"
+            except OSError as exc:
+                click.echo(f"⚠️  Could not rename RESEARCH.md: {exc}", err=True)
+    if as_json:
+        payload = result.to_json()
+        if rejected_to:
+            payload["summary"]["rejectedTo"] = rejected_to
+        click.echo(json.dumps(payload, ensure_ascii=False))
+    else:
+        click.echo(result.report())
+        if rejected_to:
+            click.echo(f"RESEARCH.md renamed to {rejected_to}")
     sys.exit(0 if result.ok else 1)
 
 

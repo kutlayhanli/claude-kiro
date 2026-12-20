@@ -304,7 +304,7 @@ def _sections(md: str) -> Dict[str, List[str]]:
     current: Optional[str] = None
     for line in md.split("\n"):
         if re.match(r"^## (?!#)", line):
-            current = line[3:].strip().lower()
+            current = line[3:].strip()
             out.setdefault(current, [])
         elif current is not None:
             out[current].append(line.rstrip("\r"))
@@ -314,8 +314,8 @@ def _sections(md: str) -> Dict[str, List[str]]:
 def check_synthesis(research_md: str, findings: Mapping[str, Finding], answered: FrozenSet[str],
                     all_tasks: Sequence[str]) -> List[Check]:
     sections = _sections(research_md)
-    theme = sections.get("findings by theme")
-    unknown = sections.get("still unknown")
+    theme = sections.get("Findings by theme")
+    unknown = sections.get("Still unknown")
     claim_of = {(t, c.id): c for t, f in findings.items() if t in answered for c in f.claims}
 
     cites_bad: List[str] = []
@@ -331,12 +331,12 @@ def check_synthesis(research_md: str, findings: Mapping[str, Finding], answered:
             claim = claim_of.get((t, c))
             if claim is None:
                 cites_bad.append(f"{t}.{c} is not a claim of an answered task: {line.strip()}")
-            elif claim.unverified and not re.search(r"\bunverified\b", line, re.I):
+            elif claim.unverified and "(unverified)" not in line:
                 upgrade_bad.append(f"{t}.{c} is unverified but the line does not say so")
     if theme is None:
         cites_bad.append("no '## Findings by theme' section")
     for sec, lines in sections.items():
-        if sec == "still unknown":
+        if sec == "Still unknown":
             continue
         for t, c in _ANY_CITE.findall("\n".join(lines)):
             if t not in answered:
