@@ -371,7 +371,7 @@ The I/O helpers' criteria (activation refusal, separate markers, TTL, concurrent
 ---
 
 ### Task 9: Property-test the evidence gate seam
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 4.3, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.10, 5.15, 5.16, 5.17, 6.2, 6.4, NFR-1
 **Description:** Properties P-11 (host TC-39), P-12 (host TC-49), P-13 (host TC-30), P-14 (host TC-29), P-15 (host
