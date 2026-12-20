@@ -88,3 +88,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 8: Task 28 (audit)
+
+- **At:** 2026-12-20T16:16:31Z
+- **Trigger:** audit
+- **Claim:** 28|test:tests/test_research_redteam_story6.py::test_tc55_redteam_a_fetch_in_one_run_is_no_proof_in_the_other - Task 28's selected test tests/test_research_redteam_story6.py test_tc55_redteam_a_fetch_in_one_run_is_no_proof_in_the_other does not fit the spec: The test asserts that beta's ledger holds no event at all with alpha's URL. Under design.md's 'counted in every live run' rule, alpha's call and result by agent-0001 would also be written to beta's ledger as unattributed events with that URL. The assertion holds only if events are routed by binding. (needs The same routing clarification in design.md and Task 28.)
+- **Tier:** risky
+- **Ruling:** code - The test fits the spec as it now stands, and the routing clarification the claim asks for has already landed. Ruling 6 (commit 91f8ed2, in this worktree's history) put the rule in design.md ("Attributing a hook event to a research task", Error Handling 6.4 and 6.8) and in tasks.md Task 28 (the PreToolUse and PostToolUse bullets and the acceptance item on two live runs). No spec, test or requirements change is left to make. The rule covers exactly what the test asserts. When exactly one live run has binds of the agent and they name one task, the `call`, `blocked` and `result` events go to that run's ledger only, and the other runs record and count nothing. Only an agent bound in no live run, or to two tasks, is recorded in every live run. The test traced against that rule: 1. alpha and beta are both live. The `rh.hook` helper first makes agent-0001 read alpha's R1 researcher ticket, so the only `bind` event goes to alpha's ledger. The agent never reads a beta ticket. 2. The PreToolUse WebFetch of the URL is attributed to alpha R1, so its `call` goes to alpha only. The helper then sends the matching PostToolUse with code 200, and that `result` goes to alpha only by the same rule. 3. `proven(a, URL)` holds: alpha's ledger has the bind, then the call, then a 2xx result for R1 with the same agent and tool use id, which is what the landed `proven_urls` needs. 4. `proven(b, URL)` is false and beta's ledger has no event with that URL, because nothing was written there. The claim's premise, that alpha's call and result also reach beta's ledger as unattributed events, needs agent-0001 to be unattributed. Under 6.4 it is not, because its fetch can be attributed to exactly one research task. Requirement 6.8 (separate hook ledgers) and the TC-55 row ("each status shows only its own fetch") ask for the same result, so the strict "no event at all" assertion is right and must not be weakened. I established this by reading the spec, the test, its helpers and src/claude_kiro/research_ledger.py. I did not run the test; it cannot pass yet, because the Task 28 hook (src/claude_kiro/hooks/research_ledger.py) does not exist.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
