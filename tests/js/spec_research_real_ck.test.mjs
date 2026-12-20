@@ -124,7 +124,7 @@ function scriptedAgents(h, begin, { behaviors = {}, pass = 1 } = {}) {
       const t = m[1], b = beh(t), aid = `verifier-${t}`
       const s = state.claims[t]
       await transcript(aid, SMALL)
-      for (const i of s.fetched) await fetch(t, 'verifier', aid, url(t, i), true)
+      for (const i of s.fetched) await fetch(t, 'verifier', aid, url(t, i), !b.noBind) // noBind: the verifier too fetches without its ticket
       const verdicts = s.fetched.map(i => ({ claim: `C${i}`, source: `S${i}`, url: url(t, i), verdict: b.refute ? 'refuted' : 'supported', note: 'quote checked' }))
       await py('finding', { root: h.root, spec: SPEC, task: t, claims: s.claims, sources: s.sources, verdicts })
       if (b.corruptLedger) await py('corrupt', { path: begin.ledger, how: 'wrong-type' })
@@ -134,8 +134,8 @@ function scriptedAgents(h, begin, { behaviors = {}, pass = 1 } = {}) {
       const plan = parse((await runCk(h, ['plan', '--research', SPEC])).stdout) || {}
       const findings = {}
       for (const t of plan.answered || []) if (state.claims[t] || h.known?.[t]) findings[t] = (state.claims[t] || h.known[t]).claims
-      for (const t of plan.answered || []) if (!findings[t] && h.known?.[t]) findings[t] = h.known[t].claims
-      const out = await py('research-doc', { root: h.root, spec: SPEC, findings, run: `run-${pass}` })
+      const unknown = h.tasks.filter(x => !(plan.answered || []).includes(x.id)).map(x => `${x.id}: ${x.question} (not answered: not started or not verified)`)
+      const out = await py('research-doc', { root: h.root, spec: SPEC, findings, run: `run-${pass}`, unknown })
       return { path: out.path, summary: 'synthesised' }
     }
     throw new Error('unexpected research label: ' + label)
@@ -151,15 +151,12 @@ const workflowArgs = (h, begin, extra = {}) => ({
 })
 
 // One workflow run on `h`: begin the run, run the workflow with the scripted agents, then end the run.
-async function scenario(h, { behaviors, rerun = [], pass = 1, outcomeEnd = null, keepOpen = false } = {}) {
+async function scenario(h, { behaviors, rerun = [], pass = 1 } = {}) {
   const begin = await beginRun(h)
   const s = scriptedAgents(h, begin, { behaviors, pass })
   const { result } = await runWorkflow(SCRIPT, { agent: s.agent, args: workflowArgs(h, begin, { rerun }) })
-  let eta = null
-  if (!keepOpen) {
-    eta = parse((await runCk(h, ['eta', SPEC, '--json'])).stdout)
-    await endRun(h, outcomeEnd || (result && result.outcome === 'stopped-spend-cap' ? 'stopped-spend-cap' : 'completed'))
-  }
+  const eta = parse((await runCk(h, ['eta', SPEC, '--json'])).stdout)
+  await endRun(h, result && result.outcome === 'stopped-spend-cap' ? 'stopped-spend-cap' : 'completed')
   return { h, begin, result, eta, ...s }
 }
 const eagerly = fn => { const p = fn(); p.catch(() => {}); return p }
@@ -315,6 +312,7 @@ await test('TC-103: R1 usage puts the real priced_usd over the cap: R2 not start
   const ns = s.result.notStarted.find(n => n.task === 'R2')
   assert.ok(ns && /spend cap reached/.test(ns.reason), JSON.stringify(s.result.notStarted))
   assert.ok(s.labels.includes('synthesis'), 'synthesis still runs')
+  assert.equal(s.result.synthesis.gateOk, true, 'the spend-capped run still ends with a valid RESEARCH.md: ' + JSON.stringify(s.result.synthesis))
   // under the cap R2 starts: the full run's `spend R2` priced under $5
   const full = (await scen.full).first
   assert.ok(full.log.filter(c => c.label === 'spend R2').every(c => c.json.priced_usd < 5))
@@ -326,6 +324,10 @@ await test('TC-85 (NFR-1): in no path does an answered task hold a claim without
   for (const [name, p] of Object.entries(paths)) {
     const s = await p
     const answered = await assertNoUnprovenAnswer(s.h)
+    if (name === 'cap hit') {
+      assert.ok(ledgerEvents(s.h).some(e => e.event === 'blocked'), 'cap hit: the ledger holds a blocked event')
+      assert.ok(!answered.includes('R1'), 'cap hit: R1 (cap used up, verifier denied) must not be answered')
+    }
     if (['verifier refuted', 'unattributed fetch', 'malformed ledger'].includes(name)) {
       assert.ok(!answered.includes('R1'), `${name}: R1 must not be answered`)
       assert.ok(!(s.result.answered || []).includes('R1'), `${name}: the workflow must not report R1 answered`)
