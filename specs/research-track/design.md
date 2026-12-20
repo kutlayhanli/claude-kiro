@@ -158,7 +158,10 @@ checkout is unaffected (6.1, 6.6, 6.8).
   (4.9), and any caller's write to the hook ledger, marker or tickets (6.9). Nothing changes when no research run is active.
 - `plugin/hooks/hooks.json` - adds the two `research-ledger` entries, command
   `"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook" --hook research-ledger --plugin-hook` (the fast shim below, with the same
-  argument positions as the other entries) (6.6, NFR-3).
+  argument positions as the other entries) (6.6, NFR-3). The `--plugin-hook` ck-project check in `cli/main.py` does not
+  stop `research-ledger`: that check looks only at the payload's `cwd`, so from a subdirectory it would skip recording
+  and caps during an active run (6.1, 7.1). The live-run marker decides instead, and with no active run the hook still
+  does nothing (6.6). Every other hook keeps the check.
 - `plugin/.claude-plugin/plugin.json` - description lists `/spec:research` (11.1).
 - `plugin/skills/plan/SKILL.md` - adds the `## Research` section to the PLAN.md template (questions with scope,
   depth, caps, `Informs`; run spend cap), Status `Discussing | Research planned | Decided`, a Step 4 branch that sets

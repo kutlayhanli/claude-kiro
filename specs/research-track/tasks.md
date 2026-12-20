@@ -1024,7 +1024,7 @@ Registration:
 - Add `ck_hook_name(command) -> Optional[str]` in `runner.py`, recognising `ck --hook <name>` and the guarded form, and use it in `install_hook_settings` (both the `wanted` pruning and the replacement), `configured_hooks`, and the `ours` test in `cli/main.py` (line 315).
 - Add `plugin/bin/ck-research-hook`, an executable sh script: the same guard, then `exec "<its own dir>/ck" "$@"`, so the lookup stays in `plugin/bin/ck`.
 - Add both entries to `plugin/hooks/hooks.json` with the command `"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook" --hook research-ledger --plugin-hook`.
-- In `src/claude_kiro/cli/main.py`, make sure `--hook research-ledger` reaches the hook without importing heavy CLI modules (lazy import), so the active-run path stays under 200 ms per call.
+- In `src/claude_kiro/cli/main.py`, make sure `--hook research-ledger` reaches the hook without importing heavy CLI modules (lazy import), so the active-run path stays under 200 ms per call. The `--plugin-hook` ck-project check (`_is_ck_project`) must not stop `research-ledger`: it looks only at the payload's `cwd`, so from a subdirectory, or in a project with no `specs/ck.json`, it would skip recording and caps during an active run. The live-run marker decides instead; every other hook keeps the check.
 Harness Contract: owns `ck --hook research-ledger` in `HookRegistry` and `HOOK_SETTINGS`, and the block shape.
 **Files:**
 - `src/claude_kiro/hooks/research_ledger.py` - new hook entry
