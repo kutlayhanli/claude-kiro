@@ -1804,7 +1804,7 @@ The README half of TC-83 is checked at Task 51, together with the research skill
 ---
 
 ### Task 51: Write the /spec:research skill
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.8, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 2.10, 3.4, 3.8, 4.8, 6.7, 7.5
 **Description:** Create `plugin/skills/research/SKILL.md` (`/spec:research <spec> [R<n> ...]`) following design.md "Slash command" steps 1-7, using the "we/you/me" framing from the project CLAUDE.md:
@@ -1825,12 +1825,12 @@ Harness Contract: owns `plugin/skills/research/SKILL.md` launching `name: "spec:
 **Verified by:** Task 47, Task 48
 
 **Acceptance:**
-- [ ] The skill refuses and points to `/spec:plan` on a failed readiness check
-- [ ] It asks keep or regenerate before touching an existing `research-tasks.md`
-- [ ] It shows the task list (with defaulted caps marked) and waits for approval before launching
-- [ ] The without-workflow guide's research section says, before its first command or agent, that its steps start only after I approved the shown task list
-- [ ] It launches `spec:spec-research` with the vendor-mode fallback, references `without-workflow-tool.md` and `ck stats begin --kind research`, and always runs `ck progress end`
-- [ ] It ends with the summary and the plan-or-create question
+- [x] The skill refuses and points to `/spec:plan` on a failed readiness check
+- [x] It asks keep or regenerate before touching an existing `research-tasks.md`
+- [x] It shows the task list (with defaulted caps marked) and waits for approval before launching
+- [x] The without-workflow guide's research section says, before its first command or agent, that its steps start only after I approved the shown task list
+- [x] It launches `spec:spec-research` with the vendor-mode fallback, references `without-workflow-tool.md` and `ck stats begin --kind research`, and always runs `ck progress end`
+- [x] It ends with the summary and the plan-or-create question
 
 **Dependencies:** Task 50 (its no-Workflow branch follows the guide's research section, and TC-83 and the red-team read the README and guide text that task writes), Task 47 (its tests are the oracle), Task 48 (its tests are the oracle)
 **Complexity:** Medium
