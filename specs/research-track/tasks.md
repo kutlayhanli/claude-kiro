@@ -487,7 +487,7 @@ claim) lives in Task 43. Export `export const PROPERTIES = { 'P-2': 'tc14_p2 ...
 ---
 
 ### Task 12: Red-team Story 8's no-upgrade and failed-task rules in synthesis
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 8.2, 8.3
 **Description:** Try to break each SHALL NOT clause of Story 8 with adversarial inputs: unusual surface forms,
@@ -508,9 +508,9 @@ different case; the synthesis inputs receiving a failed task in `answered` and i
 **Verifies:** Task 13 (JS synthesisInputs cases), Task 41 (Python ck gate --research --synthesis cases)
 
 **Acceptance:**
-- [ ] Written from requirements only; real `ck gate --research --synthesis` on real files, decisions block for JS
-- [ ] Each found break is a separate named test
-- [ ] Fails before the implementation because `--research`/`--synthesis` and the workflow do not exist
+- [x] Written from requirements only; real `ck gate --research --synthesis` on real files, decisions block for JS
+- [x] Each found break is a separate named test
+- [x] Fails before the implementation because `--research`/`--synthesis` and the workflow do not exist
 
 **Dependencies:** Task 1 (factory), Task 2 (decisions loader)
 **Complexity:** Medium
