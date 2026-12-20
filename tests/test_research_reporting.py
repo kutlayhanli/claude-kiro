@@ -78,7 +78,9 @@ def test_tc69_progress_begin_and_eta_accept_research_and_leave_other_kinds_alone
     before = {k: h.eta(env, proj.root, "demo", "--kind", k, "--json", "--seed", "4", now=NOW) for k in ("implement", "create")}
     assert all(r.exit_code == 0 for r in before.values()), [r.output for r in before.values()]
 
-    started = h.begin(env, proj.root, "demo", "research", now=NOW)
+    begun = ck_sub(*h.PROGRESS_BEGIN, "demo", "--kind", "research", "--json", env=h._env_with(env, NOW), cwd=proj.root)
+    assert begun.exit_code == 0, begun.output
+    started = json.loads(begun.stdout)
     assert started.get("run"), started
     est = h.eta(env, proj.root, "demo", "--kind", "research", "--json", "--seed", "4", now=NOW)
     assert est.exit_code == 0, est.output
@@ -131,15 +133,15 @@ def test_tc71_collect_stores_a_research_run_and_still_drops_a_foreign_one():
         session.foreign_run("wf_foreign-1")
         collect_all(env)
 
+        listed = json.loads(stats("show", "--kind", "research", "--json", env=env).stdout)
+        assert [r["runId"] for r in listed["runs"]] == ["wf_research-1"]
+        assert listed["runs"][0]["workflow"] == "spec-research"
+
         rec = load_record(env.xdg, "wf_research-1")
         assert rec["workflow"] == "spec-research"
         roles = {a["label"]: a["role"] for a in rec["agents"]}
         assert roles["research R1"] == "researcher" and roles["verify R1"] == "verifier" and roles["synthesis"] == "synthesis"
         assert not (env.xdg / "claude-kiro" / "runs" / "wf_foreign-1.json").exists()
-
-        listed = json.loads(stats("show", "--kind", "research", "--json", env=env).stdout)
-        assert [r["runId"] for r in listed["runs"]] == ["wf_research-1"]
-        assert listed["runs"][0]["workflow"] == "spec-research"
 
 
 def test_tc72_show_kind_research_lists_only_the_research_run():
