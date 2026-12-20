@@ -650,7 +650,8 @@ LedgerEvent = TypedDict("LedgerEvent", {
 }, total=False)
 ```
 
-- `bind`: written on a PreToolUse `Read` of a ticket. A second `bind` of the same agent to a different task makes
+- `bind`: written on a PreToolUse `Read` of a ticket. A Read with no agent id (missing, null or empty) writes no
+  `bind`: it names no agent, and `attribute_agent` leaves such a caller unattributed (6.4). A second `bind` of the same agent to a different task makes
   `attribute_agent` return unattributed for that agent from then on.
 - `call`: written on an allowed PreToolUse WebFetch/WebSearch; it is what caps count.
 - `blocked`: written on a denied call; not counted.
