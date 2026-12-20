@@ -21,7 +21,7 @@ import eta_helpers as h
 import research_helpers as rh
 from stats_helpers import (
     AgentSpec, FakeClaudeHome, all_bytes, begin, create_result, fresh_env, git_project, kiro_checkout, load_record, stats,
-    ck_sub, flatten_paths,
+    ck_sub,
 )
 
 pytestmark = pytest.mark.usefixtures("no_network")
@@ -234,6 +234,14 @@ def test_tc102_no_workflow_cost_is_the_bound_agents_only_and_a_missing_transcrip
     (agents / "agent-a2.jsonl").unlink()
     missing = _cost(proj)
     assert missing.exit_code == 1, missing.output
+    assert "Traceback" not in missing.output, missing.output
+    assert "a2" in missing.output or "transcript" in missing.output.lower(), missing.output
+
+    rh.write_ledger(proj, "demo--20261220T030001Z-d4e5f6", [])
+    empty = _cost(proj, "demo--20261220T030001Z-d4e5f6")
+    assert empty.exit_code == 0, empty.output
+    empty_data = json.loads(empty.stdout)
+    assert empty_data["priced_usd"] == 0.0 and empty_data["basis"] == "no-agents-yet", empty.output
 
 
 # --------------------------------------------------------------------------- TC-74
@@ -274,7 +282,7 @@ def test_tc74_share_and_export_keep_research_records_to_the_allowlist():
         from test_stats_export import assert_documented
 
         assert_documented(records)
-        assert set(by_flow["spec-research"]) == set(by_flow["spec-create"]), "research records use another key set than create runs"
+        assert set(by_flow["spec-research"]) <= set(by_flow["spec-create"]), "research records carry keys outside the create allowlist"
 
         raw = all_bytes(checkout / "analytics")
         low = raw.lower()
@@ -320,3 +328,11 @@ def test_tc93_every_research_label_maps_to_a_research_or_thin_role():
     got: Dict[str, Any] = {label: roles.match_label(label, "spec-research") for label in labels}
     assert {label for label, m in got.items() if m.role == "other"} == set(), "labels with no role"
     assert got["research R1"].role == "researcher" and got["verify R1"].role == "verifier" and got["synthesis"].role == "synthesis"
+    thin_or_other = {label for label in labels if label not in ("research R1", "verify R1", "synthesis")}
+    for label in thin_or_other:
+        assert got[label].role not in ("researcher", "verifier", "synthesis"), f"{label} maps to {got[label].role}"
+    for label, m in got.items():
+        if label.startswith("research R"):
+            assert m.role == "researcher", label
+        if label.startswith("verify R"):
+            assert m.role == "verifier", label
