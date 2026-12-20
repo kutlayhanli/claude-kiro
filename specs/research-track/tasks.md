@@ -178,7 +178,7 @@ asked; it must not load `spec-research.js` (so it passes before the workflow exi
 ---
 
 ### Task 3: Property-test track classification
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.1, 10.2
 **Description:** Property P-22 (host TC-77). For any Track value, `parse_tasks_text` + `validate_tracks` succeeds iff
@@ -196,9 +196,9 @@ this property runs as soon as the parser seam lands. Module map
 **Verifies:** Task 4 (classify_track, validate_tracks, TrackError)
 
 **Acceptance:**
-- [ ] Generators include case, whitespace and near-miss variants listed in the row
-- [ ] Deterministic settings; calls the parser seam
-- [ ] Fails before the implementation on the missing `validate_tracks`/`TrackError`
+- [x] Generators include case, whitespace and near-miss variants listed in the row
+- [x] Deterministic settings; calls the parser seam
+- [x] Fails before the implementation on the missing `validate_tracks`/`TrackError`
 
 **Dependencies:** Task 1 (factory for tasks.md text)
 **Complexity:** Low
