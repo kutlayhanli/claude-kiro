@@ -324,7 +324,7 @@ non-empty path, http vs https, a non-default port, another path.
 ---
 
 ### Task 8: Implement the research hook ledger core (activation, tickets, binding, attribution, caps, write scope)
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.3, 4.9, 5.4, 5.16, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.1, 7.2, 7.3, NFR-1, NFR-3
 **Description:** Create `src/claude_kiro/research_ledger.py`. Use the stdlib only and import nothing from `claude_kiro` beyond stdlib-only modules, so the hook path imports fast. Define the types in design.md "Hook ledger" and "Active-run marker": `LedgerEvent` (`ck-research-ledger/1`), `ActiveRun` (`ck-research-active/1`), `Binding`, `Attribution`, `CallAttempt`, `CallCounts`, `RunCaps`, `CallDecision`, `WriteDecision`, and `MARKER_TTL_S = 86400`.
@@ -354,15 +354,15 @@ The I/O helpers' criteria (activation refusal, separate markers, TTL, concurrent
 **Verified by:** Task 7
 
 **Acceptance:**
-- [ ] `decide_call` allows a task's calls while count < cap, denies the next one with "research task R<n> reached its cap of <cap> calls", and denies any call once the run total (unattributed included) reaches the run call cap
-- [ ] `decide_call` denies every verifier WebSearch, and any verifier WebFetch of a URL not cited in its task's Sources
-- [ ] `attribute_agent` returns unattributed for an agent with no bind, for one bound to two tasks, and for a missing agent id
-- [ ] `normalize_url` matches every row of TC-101's table
-- [ ] `proven_urls` ignores a `result` with no earlier bind and matching call (verified through the gate at Tasks 10 and 41)
-- [ ] `checkout_root` returns the linked worktree, not the main checkout (verified through the hook by TC-100 at Task 28)
-- [ ] `is_success` is false for None, strings, floats, 3xx, 4xx and 5xx
-- [ ] `activate` refuses a second live run for the same spec; runs for different specs get separate markers and ledgers; a marker older than 24 h is ignored
-- [ ] `locked_append` keeps `seq` rising by exactly 1 when several processes append at once
+- [x] `decide_call` allows a task's calls while count < cap, denies the next one with "research task R<n> reached its cap of <cap> calls", and denies any call once the run total (unattributed included) reaches the run call cap
+- [x] `decide_call` denies every verifier WebSearch, and any verifier WebFetch of a URL not cited in its task's Sources
+- [x] `attribute_agent` returns unattributed for an agent with no bind, for one bound to two tasks, and for a missing agent id
+- [x] `normalize_url` matches every row of TC-101's table
+- [x] `proven_urls` ignores a `result` with no earlier bind and matching call (verified through the gate at Tasks 10 and 41)
+- [x] `checkout_root` returns the linked worktree, not the main checkout (verified through the hook by TC-100 at Task 28)
+- [x] `is_success` is false for None, strings, floats, 3xx, 4xx and 5xx
+- [x] `activate` refuses a second live run for the same spec; runs for different specs get separate markers and ledgers; a marker older than 24 h is ignored
+- [x] `locked_append` keeps `seq` rising by exactly 1 when several processes append at once
 
 **Dependencies:** Task 53 (confirms that a ticket Read binds an agent's later calls), Task 7 (its tests are the oracle)
 **Complexity:** High
