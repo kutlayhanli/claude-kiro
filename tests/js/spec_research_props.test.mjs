@@ -3,7 +3,7 @@
 // plus each row's enumerated edges, no Math.random. Run: node tests/js/spec_research_props.test.mjs
 import assert from 'node:assert/strict'
 import { loadResearchDecisions } from './load_research_decisions.mjs'
-import { mulberry32, SEED, int, pick, ids, shuffle, subset, randomDag, shuffledDag, outcomes, slotCount } from './research_gen.mjs'
+import { mulberry32, SEED, int, pick, subset, randomDag, shuffledDag, outcomes, slotCount } from './research_gen.mjs'
 
 export const PROPERTIES = {
   'P-2': 'tc14_p2 first launches are the first min(k, |ready|) of readyResearch',
@@ -52,8 +52,30 @@ await test('tc14_p2 first launches are the first min(k, |ready|) of readyResearc
 })
 
 await test('tc16_p3 a failed task blocks its descendants and nothing else', () => {
-  const { readyResearch } = loadResearchDecisions()
+  const { readyResearch, taskOutcome } = loadResearchDecisions()
   const rng = mulberry32(SEED)
+  const okGate = { exitCode: 0, json: { ok: true } }
+  const okRes = { error: null }, okVer = { claims: 'all supported' }
+  // Seeded failing forms; each must be refused by taskOutcome whatever the verifier said.
+  const failForms = [
+    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 1, json: { ok: false } } }),
+    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 0, json: { ok: false } } }),
+    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 1, json: { ok: true } } }),
+    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: 0, json: null } }),
+    () => ({ researcher: okRes, verifier: okVer, gate: null }),
+    () => ({ researcher: okRes, verifier: okVer, gate: { exitCode: -1, json: undefined, error: 'boom' } }),
+    () => ({ researcher: { error: 'agent crashed' }, verifier: okVer, gate: okGate }),
+    () => ({ researcher: okRes, verifier: null, gate: okGate }),
+    () => ({ researcher: { capReached: true }, verifier: okVer, gate: { exitCode: 1, json: { ok: false } } }),
+  ]
+  const finish = (t, isFail) => {
+    const input = isFail ? pick(rng, failForms)() : { researcher: okRes, verifier: okVer, gate: okGate }
+    const o = taskOutcome(input)
+    assert.ok(o.status === 'answered' || o.status === 'failed', `${t}: status ${o.status}`)
+    if (o.status === 'failed') assert.ok(typeof o.reason === 'string' && o.reason.length > 0, `${t}: failed without reason`)
+    assert.equal(o.status, isFail ? 'failed' : 'answered', `${t}: ${JSON.stringify(input)}`)
+    return o.status
+  }
   for (let i = 0; i < CASES; i++) {
     const g = i % 3 === 0 ? shuffledDag(rng) : randomDag(rng)
     const { answered } = outcomes(rng, g)
@@ -69,7 +91,7 @@ await test('tc16_p3 a failed task blocks its descendants and nothing else', () =
       while (running.length < slots && ready.length) { const t = ready.shift(); running.push(t); started.add(t) }
       if (!running.length) break
       const [t] = running.splice(int(rng, 0, running.length - 1), 1)
-      if (F.has(t)) failed.add(t); else done.add(t)
+      if (finish(t, F.has(t)) === 'failed') failed.add(t); else done.add(t)
     }
     const expected = g.order.filter(id => !A.has(id) && ![...ancestors(g.deps, id)].some(a => F.has(a)))
     assert.deepEqual([...started].sort(), [...expected].sort(), `case ${i}: started set`)
@@ -89,10 +111,11 @@ await test('tc10_p7 rerun runs exactly the named tasks, otherwise all minus answ
     const X = i % 5 === 0 ? [] : [...subset(rng, g.order, 0.4), ...subset(rng, extra, 0.5)]
     const Xk = X.filter(x => known.has(x))
     // Fold: every started task answers at once (the spec's "minus failed or unanswered dependency" is the only filter).
-    const rerun = Xk.length > 0
+    const rerun = X.length > 0
+    const unknownIds = X.filter(x => !known.has(x))
     const runSet = new Set(rerun ? Xk : g.order.filter(id => !A.has(id)))
-    const done = new Set(rerun ? answered.filter(a => !runSet.has(a)) : answered)
-    const exclude = rerun ? g.order.filter(id => !runSet.has(id)) : []
+    const done = new Set([...(rerun ? answered.filter(a => !runSet.has(a)) : answered), ...unknownIds])
+    const exclude = [...(rerun ? g.order.filter(id => !runSet.has(id)) : []), ...unknownIds]
     const madeReady = new Set()
     for (let guard = 0; guard < 100; guard++) {
       const ready = readyResearch({ order: g.order, deps: g.deps, answered: [...done], exclude: [...exclude, ...madeReady], failed: [] })
@@ -105,13 +128,14 @@ await test('tc10_p7 rerun runs exactly the named tasks, otherwise all minus answ
       const base = rerun ? answered.filter(a => !runSet.has(a)) : answered
       if (g.deps[id].every(d => base.includes(d) || want.has(d))) want.add(id)
     }
+    for (const u of unknownIds) assert.ok(!madeReady.has(u), `unknown id ${u} became ready`)
     assert.deepEqual([...madeReady].sort(), [...want].sort(), `case ${i}: rerun ${JSON.stringify(X)} answered ${answered}`)
     if (!rerun) for (const t of madeReady) assert.ok(!A.has(t))
   }
 })
 
 await test('tc60_p8 mayLaunch launches iff usd < cap and the cap stop is monotone', () => {
-  const { mayLaunch } = loadResearchDecisions()
+  const { mayLaunch, readSpend } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   const caps = [0.5, 1, 2.5, 5, 10, 25, 50]
   const mark = c => [0, c - 0.01, c, c + 0.01, c * 2, 1e9]
@@ -122,22 +146,19 @@ await test('tc60_p8 mayLaunch launches iff usd < cap and the cap stop is monoton
     const c = pick(rng, caps)
     const n = int(rng, 1, 12)
     const seq = Array.from({ length: n }, () => pick(rng, mark(c)))
-    let stopped = false
-    for (const usd of seq) {
-      const d = mayLaunch({ spend: { ok: true, usd }, capUsd: c })
-      assert.equal(typeof d.launch, 'boolean')
-      assert.equal(d.launch, usd < c)
-      const launched = !stopped && d.launch
-      if (!d.launch) stopped = true
-      if (stopped && usd >= c) assert.equal(launched, false)
-    }
-    // Folded run: after the first check at or over the cap no later task is launched.
-    let stoppedAt = -1
+    // Fold driven by mayLaunch through readSpend: launched indexes are exactly the readings before the first one at or over the cap.
+    const launched = []
+    let stoppedFold = false
     seq.forEach((usd, j) => {
-      const launched = stoppedAt < 0 && mayLaunch({ spend: { ok: true, usd }, capUsd: c }).launch
-      if (stoppedAt < 0 && usd >= c) stoppedAt = j
-      if (stoppedAt >= 0 && j > stoppedAt) assert.equal(launched, false)
+      const d = mayLaunch({ spend: readSpend({ exitCode: 0, json: { priced_usd: usd } }), capUsd: c })
+      assert.equal(typeof d.launch, 'boolean')
+      if (usd >= c) assert.match(d.reason, /spend cap reached/, `usd ${usd} cap ${c}`)
+      if (!stoppedFold && d.launch) launched.push(j)
+      if (!d.launch) stoppedFold = true
     })
+    const firstOver = seq.findIndex(usd => usd >= c)
+    const prefix = Array.from({ length: firstOver < 0 ? seq.length : firstOver }, (_, j) => j)
+    assert.deepEqual(launched, prefix, `case ${i}: cap ${c} seq ${seq}`)
   }
 })
 
