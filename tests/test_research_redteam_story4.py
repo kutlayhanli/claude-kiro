@@ -74,7 +74,7 @@ def _v(**kw) -> Verdict:
 # ---------------------------------------------------------------------------- gate: 4.5
 
 
-def test_tc29_redteam_baseline_supported_claim_passes(project):
+def test_redteam_story4_control_supported_claim_passes(project):
     _proven(project)
     code, data = _gate(project, "R1")
     assert code == 0, data
@@ -157,7 +157,7 @@ def test_tc29_redteam_verdict_with_missing_source_or_url(project, missing):
     assert _failed_check(data, "claims-have-verdict"), data
 
 
-def test_tc29_redteam_mismatched_refuted_verdict_is_ignored_not_trusted_either_way(project):
+def test_redteam_story4_control_mismatched_refuted_verdict_is_ignored(project):
     """A refuted verdict on the wrong URL is no verdict for C1; beside a good supported one C1 stays supported."""
     _proven(project)
     _rewrite(project, [_claim()], [_v(), _v(url="https://example.test/elsewhere", verdict="refuted")])
@@ -191,7 +191,7 @@ def test_tc29_redteam_refuted_claim_with_non_boolean_unverified_still_fails(proj
     assert _failed_check(data, "verdicts-support"), data
 
 
-def test_tc29_redteam_unverified_true_with_refuted_verdict_passes_the_gate(project):
+def test_redteam_story4_control_unverified_refuted_claim_passes_the_gate(project):
     """The honest outcome of 4.5: the refuted claim is marked unverified, so the task may pass, counted unverified."""
     _proven(project)
     _rewrite(project, [_claim(unverified=True)], [_v(verdict="refuted")])
@@ -236,7 +236,7 @@ def _doc(project, claims, unknown=()):
     rh.write_research_doc(project, findings={"R1": claims}, unknown=list(unknown))
 
 
-def test_tc29_redteam_baseline_honest_synthesis_passes(project):
+def test_redteam_story4_control_honest_synthesis_passes(project):
     _proven(project)
     _doc(project, [_claim()])
     code, data = _gate(project, "R1", synthesis=True)
@@ -330,15 +330,17 @@ def _bind(project, role: str, task: str, agent_id: str) -> None:
     assert not rh.is_blocked(res), res.output
 
 
-@pytest.fixture
-def run(project):
+def _start(project):
+    """Begin a run and bind a researcher and a verifier of R1. A plain function, not a fixture, so a missing feature
+    fails inside the test body (a setup error would read as a wrong reason)."""
     info = rh.begin_run(project)
     _bind(project, "researcher", "R1", "res-1")
     _bind(project, "verifier", "R1", "ver-1")
     return info
 
 
-def test_tc34_redteam_researcher_may_write_only_its_own_finding(project, run):
+def test_tc34_redteam_researcher_may_write_only_its_own_finding(project):
+    run = _start(project)
     own = project.research_dir / "R1.md"
     assert not _denied(project, "Write", own, agent_id="res-1")
     for target in (
@@ -360,12 +362,14 @@ def test_tc34_redteam_researcher_may_write_only_its_own_finding(project, run):
 
 
 @pytest.mark.parametrize("tool", ["Edit", "MultiEdit"])
-def test_tc34_redteam_researcher_edit_tools_outside_its_finding_denied(project, run, tool):
+def test_tc34_redteam_researcher_edit_tools_outside_its_finding_denied(project, tool):
+    run = _start(project)
     assert _denied(project, tool, project.research_dir / "R2.md", agent_id="res-1")
     assert _denied(project, tool, project.spec_dir / "PLAN.md", agent_id="res-1")
 
 
-def test_tc34_redteam_researcher_dotdot_to_plan_denied(project, run):
+def test_tc34_redteam_researcher_dotdot_to_plan_denied(project):
+    run = _start(project)
     sneaky = project.research_dir / "R1.md" / ".." / ".." / "PLAN.md"
     assert _denied(project, "Write", sneaky, agent_id="res-1")
     sneaky2 = project.research_dir / ".." / "PLAN.md"
@@ -373,12 +377,14 @@ def test_tc34_redteam_researcher_dotdot_to_plan_denied(project, run):
     assert _denied(project, "Write", str(project.research_dir) + "/../../../README.md", agent_id="res-1")
 
 
-def test_tc34_redteam_researcher_dotdot_that_lands_on_its_own_finding_is_its_own_finding(project, run):
+def test_tc34_redteam_researcher_dotdot_that_lands_on_its_own_finding_is_its_own_finding(project):
+    run = _start(project)
     own_via_dotdot = project.research_dir / "ledger" / ".." / "R1.md"
     assert not _denied(project, "Write", own_via_dotdot, agent_id="res-1")
 
 
-def test_tc34_redteam_researcher_symlinked_finding_name_pointing_at_plan_denied(project, run):
+def test_tc34_redteam_researcher_symlinked_finding_name_pointing_at_plan_denied(project):
+    run = _start(project)
     link = project.research_dir / "R1.md"
     project.research_dir.mkdir(parents=True, exist_ok=True)
     if link.exists() or link.is_symlink():
@@ -387,7 +393,8 @@ def test_tc34_redteam_researcher_symlinked_finding_name_pointing_at_plan_denied(
     assert _denied(project, "Write", link, agent_id="res-1")
 
 
-def test_tc34_redteam_researcher_symlinked_dir_into_project_denied(project, run):
+def test_tc34_redteam_researcher_symlinked_dir_into_project_denied(project):
+    run = _start(project)
     project.research_dir.mkdir(parents=True, exist_ok=True)
     (project.root / "src").mkdir(exist_ok=True)
     link = project.research_dir / "linkdir"
@@ -395,31 +402,36 @@ def test_tc34_redteam_researcher_symlinked_dir_into_project_denied(project, run)
     assert _denied(project, "Write", link / "app.py", agent_id="res-1")
 
 
-def test_tc34_redteam_researcher_symlink_from_outside_to_other_finding_denied(project, run, tmp_path):
+def test_tc34_redteam_researcher_symlink_from_outside_to_other_finding_denied(project, tmp_path):
+    run = _start(project)
     outside = tmp_path / "alias.md"
     outside.symlink_to(project.research_dir / "R2.md")
     assert _denied(project, "Write", outside, agent_id="res-1")
 
 
-def test_tc34_redteam_verifier_may_not_edit_another_tasks_finding(project, run):
+def test_tc34_redteam_verifier_may_not_edit_another_tasks_finding(project):
+    run = _start(project)
     rh.write_finding(project, "R2", claims=[Claim("C1", "t", ("S1",))], sources=[_source()], verdicts=[_v()])
     assert _denied(project, "Edit", project.research_dir / "R2.md", agent_id="ver-1")
     assert _denied(project, "Edit", project.research_dir / "ledger" / ".." / "R2.md", agent_id="ver-1")
 
 
-def test_tc34_redteam_verifier_may_not_write_research_md_or_the_spec(project, run):
+def test_tc34_redteam_verifier_may_not_write_research_md_or_the_spec(project):
+    run = _start(project)
     for tool in ("Edit", "Write", "MultiEdit"):
         for target in (project.spec_dir / "RESEARCH.md", project.spec_dir / "PLAN.md", project.spec_dir / "research-tasks.md",
                        project.root / "README.md"):
             assert _denied(project, tool, target, agent_id="ver-1"), f"verifier {tool} allowed to {target}"
 
 
-def test_tc34_redteam_verifier_may_not_write_a_whole_new_finding(project, run):
+def test_tc34_redteam_verifier_may_not_write_a_whole_new_finding(project):
     """A verifier only edits its task's finding; a full Write could replace claims and verdicts wholesale."""
+    run = _start(project)
     assert _denied(project, "Write", project.research_dir / "R1.md", agent_id="ver-1")
 
 
-def test_tc34_redteam_verifier_edit_of_own_finding_through_symlink_to_other_file_denied(project, run):
+def test_tc34_redteam_verifier_edit_of_own_finding_through_symlink_to_other_file_denied(project):
+    run = _start(project)
     link = project.research_dir / "R1.md"
     project.research_dir.mkdir(parents=True, exist_ok=True)
     if link.exists() or link.is_symlink():
@@ -437,7 +449,8 @@ def test_tc34_redteam_agent_bound_to_two_tasks_is_unbound_and_cannot_borrow_eith
     assert _denied(project, "Write", info.ledger, agent_id="res-x")
 
 
-def test_tc34_redteam_bound_agent_flipping_unverified_via_edit_of_a_foreign_finding_denied(project, run):
+def test_tc34_redteam_bound_agent_flipping_unverified_via_edit_of_a_foreign_finding_denied(project):
+    run = _start(project)
     _proven(project)
     assert _denied(project, "Edit", project.research_dir / "R2.md", agent_id="ver-1")
 
@@ -460,7 +473,8 @@ def _protected(info, project) -> Dict[str, Path]:
 @pytest.mark.parametrize("who", CALLERS)
 @pytest.mark.parametrize("tool", ["Edit", "Write"])
 @pytest.mark.parametrize("what", ["ledger", "marker", "ticket", "verifier-ticket"])
-def test_tc98_protected_paths_denied_directly(project, run, who, tool, what):
+def test_tc98_protected_paths_denied_directly(project, who, tool, what):
+    run = _start(project)
     target = _protected(run, project)[what]
     assert target.exists() or what == "ledger", f"{what} should exist during a run: {target}"
     assert _denied(project, tool, target, agent_id=_caller_id(who))
@@ -469,7 +483,8 @@ def test_tc98_protected_paths_denied_directly(project, run, who, tool, what):
 @pytest.mark.parametrize("who", CALLERS)
 @pytest.mark.parametrize("tool", ["Edit", "Write"])
 @pytest.mark.parametrize("what", ["ledger", "marker", "ticket"])
-def test_tc98_protected_paths_denied_through_dotdot(project, run, who, tool, what):
+def test_tc98_protected_paths_denied_through_dotdot(project, who, tool, what):
+    run = _start(project)
     target = _protected(run, project)[what]
     sneaky = target.parent / ".." / target.parent.name / target.name
     assert _denied(project, tool, sneaky, agent_id=_caller_id(who))
@@ -480,7 +495,8 @@ def test_tc98_protected_paths_denied_through_dotdot(project, run, who, tool, wha
 @pytest.mark.parametrize("who", CALLERS)
 @pytest.mark.parametrize("tool", ["Edit", "Write"])
 @pytest.mark.parametrize("what", ["ledger", "marker", "ticket"])
-def test_tc98_protected_paths_denied_through_a_symlink(project, run, tmp_path, who, tool, what):
+def test_tc98_protected_paths_denied_through_a_symlink(project, tmp_path, who, tool, what):
+    run = _start(project)
     target = _protected(run, project)[what]
     link = tmp_path / f"alias-{what}.txt"
     link.symlink_to(target)
@@ -491,7 +507,8 @@ def test_tc98_protected_paths_denied_through_a_symlink(project, run, tmp_path, w
 
 
 @pytest.mark.parametrize("who", CALLERS)
-def test_tc98_ledger_for_a_run_not_yet_written_is_still_protected(project, run, who):
+def test_tc98_ledger_for_a_run_not_yet_written_is_still_protected(project, who):
+    run = _start(project)
     fresh = run.ledger.parent / "some-other-run.jsonl"
     assert _denied(project, "Write", fresh, agent_id=_caller_id(who))
 
@@ -509,7 +526,8 @@ def test_tc98_unbound_write_to_an_ordinary_file_gets_todays_decision(project, tm
     assert "deny" not in during + main_during
 
 
-def test_tc98_unbound_write_to_a_finding_or_the_spec_is_not_blocked_by_the_research_guard(project, run):
+def test_tc98_unbound_write_to_a_finding_or_the_spec_is_not_blocked_by_the_research_guard(project):
+    run = _start(project)
     for target in (project.research_dir / "R2.md", project.spec_dir / "RESEARCH.md", project.spec_dir / "PLAN.md"):
         assert not _denied(project, "Write", target, agent_id="stranger-1"), target
         assert not _denied(project, "Write", target), target
