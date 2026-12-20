@@ -1590,7 +1590,7 @@ with `spend cap reached`, `outcome == "stopped-spend-cap"`, and synthesis still 
 ---
 
 ### Task 45: Red-team Story 3's failed-dependency rule
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.3
 **Description:** Try to break each SHALL NOT clause of Story 3 with adversarial inputs: unusual surface forms,
@@ -1608,9 +1608,9 @@ the failed task as answered from a stale finding. Tests named `tc16_redteam ...`
 **Verifies:** Task 46 (the cases drive the real workflow, which builds on the decisions block)
 
 **Acceptance:**
-- [ ] Written from requirements only; drives the real workflow with stubbed agents
-- [ ] Each found break is a separate named test
-- [ ] Fails before the implementation because spec-research.js does not exist
+- [x] Written from requirements only; drives the real workflow with stubbed agents
+- [x] Each found break is a separate named test
+- [x] Fails before the implementation because spec-research.js does not exist
 
 **Dependencies:** Task 2 (researchStub, virtual clock)
 **Complexity:** Medium
