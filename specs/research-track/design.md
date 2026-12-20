@@ -556,7 +556,7 @@ every id in `decision_ids` (the `### D<n>` headings of PLAN.md Decisions plus th
 line is either a `### ` theme heading or a one-line `- ` bullet with at least one `[R<n>.C<m>]` citation; free prose,
 wrapped bullet lines and uncited bullets fail, and every citation must resolve to a claim of an answered task
 (`synthesis-cites`, 8.4). The synthesis prompt states this line format. Further: a cited claim that is `unverified` in its finding is written
-with the word `unverified` on the same line, and no claim of a failed or unstarted task is cited outside
+with the literal mark `(unverified)` on the same line (the word elsewhere on the line, such as in a URL or about another claim, does not count), and no claim of a failed or unstarted task is cited outside
 `## Still unknown` (`synthesis-no-upgrade`, 8.2, 8.3); `## Still unknown` lists every unverified claim and every
 failed or unstarted task id (`synthesis-unknowns-listed`, 8.2, 8.3).
 
