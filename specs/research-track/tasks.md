@@ -519,7 +519,7 @@ different case; the synthesis inputs receiving a failed task in `answered` and i
 ---
 
 ### Task 13: Write the research workflow's pure decisions block
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.1, 3.2, 3.3, 5.14, 7.4, 7.6, 7.7, 8.3, 2.10, 3.8, 7.5, NFR-2, NFR-5
 **Description:** Create `plugin/workflows/spec-research.js` with `export const meta` exactly as in design.md (name `spec-research`, phases Plan, Research, Synthesis). Add a decisions block delimited by `// --- decisions (pure; loaded by tests) ---` and `// --- end decisions ---` (design.md D2, the markers `tests/js/load_research_decisions.mjs` looks for), with these functions:
@@ -539,11 +539,11 @@ Harness Contract: owns the workflow `meta` and the pure block's `readyResearch`,
 **Verified by:** Task 11, Task 12
 
 **Acceptance:**
-- [ ] `readyResearch` returns the same order as `ck plan --research` `ready` for the same graph (longest chain, then number), and never returns a dependent of a failed task (parity checked by TC-92 at Task 35)
-- [ ] `mayLaunch` refuses when spend is unknown or at or over the cap, giving the reason
-- [ ] `taskOutcome` returns answered only on a passing gate result, never on verifier output alone
-- [ ] Failed and unstarted tasks appear in `synthesisInputs.unknown` and never in `findings`
-- [ ] The block loads under the throwing `Date`/`Math.random` globals
+- [x] `readyResearch` returns the same order as `ck plan --research` `ready` for the same graph (longest chain, then number), and never returns a dependent of a failed task (parity checked by TC-92 at Task 35)
+- [x] `mayLaunch` refuses when spend is unknown or at or over the cap, giving the reason
+- [x] `taskOutcome` returns answered only on a passing gate result, never on verifier output alone
+- [x] Failed and unstarted tasks appear in `synthesisInputs.unknown` and never in `findings`
+- [x] The block loads under the throwing `Date`/`Math.random` globals
 
 **Dependencies:** Task 11 (its tests are the oracle), Task 12 (its tests are the oracle)
 **Complexity:** Medium
