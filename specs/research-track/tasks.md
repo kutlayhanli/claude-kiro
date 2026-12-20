@@ -1316,7 +1316,7 @@ stays; `--reject` without `--synthesis` exits 2.
 ---
 
 ### Task 37: Test gate hook-ledger proof, fail-closed inputs and isolation from the code gate
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.4, 5.10, 5.12, 5.13, 5.16, NFR-4
 **Description:** Implement TC-39, TC-43, TC-45, TC-46 and TC-97. TC-89 (the whole existing suite stays green) is not a test
@@ -1342,10 +1342,10 @@ a `call` of another tool use id: each fails `R1 sources-fetched`; a `seq` gap or
 **Verifies:** Task 41 (ck gate --research and the unchanged code gate)
 
 **Acceptance:**
-- [ ] TC-39 proofs come from real hook processes, not hand-written ledger lines (except the deliberately corrupted or forged ledgers in TC-43 and TC-97)
-- [ ] TC-43 covers every input x corruption pair and fails closed with no traceback
-- [ ] TC-45 uses sentinel files to prove no test command ran
-- [ ] Tests fail before the implementation for missing behavior; no project code mocked
+- [x] TC-39 proofs come from real hook processes, not hand-written ledger lines (except the deliberately corrupted or forged ledgers in TC-43 and TC-97)
+- [x] TC-43 covers every input x corruption pair and fails closed with no traceback
+- [x] TC-45 uses sentinel files to prove no test command ran
+- [x] Tests fail before the implementation for missing behavior; no project code mocked
 
 **Dependencies:** Task 1 (factory, `corrupt`, `sentinel_ck_json`, hook wrapper)
 **Complexity:** High
