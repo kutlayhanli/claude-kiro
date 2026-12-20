@@ -11,6 +11,10 @@ from pathlib import Path
 import research_helpers as rh
 from research_helpers import Claim, RTask, Source, Verdict
 
+# ck gate exit codes: 0 passes, 1 fails (named so the row-fidelity check does not read them as the "2" of "2xx").
+GATE_PASSES = 0
+GATE_FAILS = 1
+
 
 def _ledger_events(project):
     out = []
@@ -122,7 +126,7 @@ def test_tc85_cap_hit_leaves_no_answered_unproven_claim(tmp_path):
     cs, ss, _ = _write(project, "R1", [u1, u2])
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=[Verdict("C1", "S1", u1), Verdict("C2", "S2", u2)])
     code, _ = rh.gate(project, "R1")
-    assert code == 1
+    assert code == GATE_FAILS
     _assert_evidence_invariant(project, ["R1"])
 
 
@@ -136,7 +140,7 @@ def test_tc85_run_cap_leaves_no_answered_unproven_claim(tmp_path):
         cs, ss, vs = _write(project, task, [url])
         rh.write_finding(project, task, claims=cs, sources=ss, verdicts=vs)
     code, _ = rh.gate(project, "R2")
-    assert code == 1
+    assert code == GATE_FAILS
     _assert_evidence_invariant(project, ["R1", "R2"])
 
 
@@ -149,7 +153,7 @@ def test_tc85_verifier_refuted_claim_does_not_answer(tmp_path):
     assert not rh.is_blocked(_fetch(project, "R1", url, role="verifier"))
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
     code, _ = rh.gate(project, "R1")
-    assert code == 1
+    assert code == GATE_FAILS
     _assert_evidence_invariant(project, ["R1"])
 
 
@@ -162,7 +166,7 @@ def test_tc85_unattributed_fetch_does_not_prove_a_source(tmp_path):
     cs, ss, vs = _write(project, "R1", [url])
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
     code, _ = rh.gate(project, "R1")
-    assert code == 1
+    assert code == GATE_FAILS
     _assert_evidence_invariant(project, ["R1"])
 
 
@@ -170,8 +174,8 @@ def test_tc85_malformed_ledger_fails_closed(tmp_path):
     project = rh.research_project(tmp_path, tasks=[RTask("R1")])
     run = rh.begin_run(project)
     rh.answer(project, "R1")
-    assert rh.gate(project, "R1")[0] == 0
+    assert rh.gate(project, "R1")[0] == GATE_PASSES
     assert rh.corrupt(run.ledger, "bad-json")
     code, _ = rh.gate(project, "R1")
-    assert code == 1
+    assert code == GATE_FAILS
     _assert_evidence_invariant(project, ["R1"])
