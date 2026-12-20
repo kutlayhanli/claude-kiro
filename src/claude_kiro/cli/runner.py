@@ -123,8 +123,7 @@ def install_hook_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
             for g in hooks.get(spec["event"], [])
             if not any(
                 isinstance(h, dict)
-                and (h.get("command", "") == command or "ckh-" in h.get("command", "")
-                     or (ck_hook_name(h.get("command", "")) == spec["hook"] and g.get("matcher") == spec["matcher"]))
+                and (h.get("command", "") == command or "ckh-" in h.get("command", ""))
                 for h in g.get("hooks", [])
             )
         ]

@@ -827,6 +827,9 @@ sequenceDiagram
   cannot write a `result` -> the fetch has no record (proves nothing) and the hook returns `additionalContext`
   telling the agent; the researcher/verifier returns it in `ledgerErrors`, and the workflow puts it in the run
   summary. The hook also tries to append an `error` event and writes the message to stderr.
+  If the `bind` event of a ticket Read cannot be written, that Read is denied with "research ledger unavailable:
+  <error>" so the agent retries instead of running unattributed; only a ticket Read with a non-empty agent id is affected.
+  Every hook read of a ledger takes a shared lock, so it never sees a half-written line.
 - **6.8** Several live runs: `attribute_agent` reads one run's events, so "no ticket read" in one run does not make the
   call unattributed while the agent is bound in another. The hook asks it for every live run first. When exactly one run
   has binds of the agent and they name one task, the `call`, `blocked` and `result` events go to that run's ledger only

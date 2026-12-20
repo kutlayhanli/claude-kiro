@@ -501,3 +501,90 @@ def test_tc100_a_linked_worktree_keeps_its_own_run_and_the_main_checkout_stays_u
     # the worktree's own cap still holds: the main checkout's call did not count
     second = rh.hook(wt, "PreToolUse", "WebFetch", url_of("R1", 2), task="R1", agent_id="agent-a", response=False)
     assert rh.is_blocked(second)
+
+
+# --------------------------------------------------------------------------- follow-ups (Task 28 review)
+
+
+def _two_runs(tmp_path: Any):
+    alpha = rh.research_project(tmp_path, spec="alpha", tasks=[RTask("R1", cap=5)])
+    beta = rh.ResearchProject.open(alpha.root, "beta", [RTask("R1", cap=5)])
+    beta.spec_dir.mkdir(parents=True)
+    beta.plan_path.write_text(rh.render_plan("beta", tasks=list(beta.tasks.values()), plan_decisions=("D1", "D2", "D3"),
+                                             research_questions=("Q1",), research_section=True, status="Research planned",
+                                             spend_cap=5.0))
+    beta.tasks_path.write_text(rh.render_research_tasks("beta", list(beta.tasks.values())))
+    stats_helpers.git(alpha.root, "add", "-A")
+    stats_helpers.git(alpha.root, "commit", "-qm", "beta spec")
+    rh.begin_run(alpha)
+    rh.begin_run(beta)
+    return alpha, beta
+
+
+def test_tc55_agent_bound_in_neither_run_is_recorded_unattributed_and_counted_in_both(tmp_path):
+    alpha, beta = _two_runs(tmp_path)
+    res = pre(alpha, "agent-none", "WebFetch", url_of("R1"))
+    assert not rh.is_blocked(res)
+    for proj in (alpha, beta):
+        calls = of(proj, "call")
+        assert len(calls) == 1 and calls[0]["task"] is None
+        assert rh.status(proj, proj.current_run)["total"] == 1
+
+
+def test_tc55_agent_bound_in_both_runs_is_recorded_unattributed_and_counted_in_both(tmp_path):
+    alpha, beta = _two_runs(tmp_path)
+    bind(alpha, "agent-both", "R1")
+    bind(beta, "agent-both", "R1")
+    res = pre(alpha, "agent-both", "WebFetch", url_of("R1"))
+    assert not rh.is_blocked(res)
+    for proj in (alpha, beta):
+        calls = of(proj, "call")
+        assert len(calls) == 1 and calls[0]["task"] is None
+        assert rh.status(proj, proj.current_run)["total"] == 1
+
+
+@pytest.mark.skipif(ROOT_USER, reason="chmod does not stop root")
+def test_tc54_failed_bind_write_denies_the_ticket_read_and_a_retry_binds(tmp_path):
+    proj = begun(tmp_path)
+    ledger = rh.ledger_path(proj, proj.current_run)
+    ledger.chmod(0o444)
+    ledger.parent.chmod(0o555)
+    try:
+        denied = bind(proj, "agent-a", "R1")
+    finally:
+        ledger.parent.chmod(0o755)
+        ledger.chmod(0o644)
+    assert rh.is_blocked(denied)
+    assert "research ledger unavailable" in deny_text(denied)
+    assert of(proj, "bind") == []
+    retried = bind(proj, "agent-a", "R1")
+    assert not rh.is_blocked(retried)
+    assert [b["task"] for b in of(proj, "bind")] == ["R1"]
+
+
+def test_tc50_a_read_during_another_agents_append_never_yields_a_false_deny(tmp_path):
+    import fcntl
+    import threading
+    import time
+
+    proj = begun(tmp_path, [RTask("R1", cap=2)])
+    bind(proj, "agent-a", "R1")
+    ledger = rh.ledger_path(proj, proj.current_run)
+    done = {}
+    with open(ledger, "a+", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        line = json.dumps({"schema": "ck-research-ledger/1", "seq": 2, "event": "call", "agentId": "agent-b", "task": None,
+                           "tool": "WebFetch", "url": url_of("R1", 9)}, sort_keys=True)
+        fh.write(line[:30])
+        fh.flush()
+        worker = threading.Thread(target=lambda: done.setdefault("res", pre(proj, "agent-a", "WebFetch", url_of("R1", 1))))
+        worker.start()
+        time.sleep(1.0)
+        assert worker.is_alive(), "the hook read a half-written ledger instead of waiting for the lock"
+        fh.write(line[30:] + "\n")
+        fh.flush()
+        fcntl.flock(fh, fcntl.LOCK_UN)
+    worker.join(timeout=60)
+    assert not worker.is_alive()
+    assert not rh.is_blocked(done["res"]), done["res"].output
+    assert len(of(proj, "call")) == 2 and of(proj, "blocked") == []

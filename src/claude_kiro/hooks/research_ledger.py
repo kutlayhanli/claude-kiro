@@ -12,6 +12,7 @@ Imports only the stdlib `research_ledger` module, so the active-run path starts 
 
 from __future__ import annotations
 
+import fcntl
 import os
 import sys
 from datetime import datetime, timezone
@@ -54,6 +55,18 @@ def _live_runs(input_data: Mapping[str, Any]) -> List[rl.ActiveRun]:
     return runs
 
 
+def _read_shared(path: str) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+    """Read a ledger under a shared lock on the file `locked_append` locks, so a half-written line is never seen.
+
+    Never call this while holding the exclusive lock (inside a `locked_append` builder)."""
+    try:
+        with open(path, "a+", encoding="utf-8") as fh:
+            fcntl.flock(fh, fcntl.LOCK_SH)
+            return rl.read_ledger(path)
+    except OSError as exc:
+        return [], f"{path}: unreadable: {exc}"
+
+
 def _event(kind: str, input_data: Mapping[str, Any], task: Optional[str], role: Optional[str], **extra: Any) -> Dict[str, Any]:
     tool_input = input_data.get("tool_input")
     tool_input = tool_input if isinstance(tool_input, Mapping) else {}
@@ -74,7 +87,7 @@ def _attribute(runs: List[rl.ActiveRun], agent_id: Optional[str]) -> Tuple[List[
     so every live run records and counts it."""
     bound: List[Tuple[rl.ActiveRun, rl.Attribution]] = []
     for run in runs:
-        events, error = rl.read_ledger(run.ledger)
+        events, error = _read_shared(run.ledger)
         if error:
             raise ValueError(error)
         attribution = rl.attribute_agent(events, agent_id)
@@ -85,12 +98,12 @@ def _attribute(runs: List[rl.ActiveRun], agent_id: Optional[str]) -> Tuple[List[
     return list(runs), rl.Attribution(None, None, "unattributed")
 
 
-def _bind(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> None:
+def _bind(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
     agent = _text(input_data.get("agent_id"))
     tool_input = input_data.get("tool_input")
     path = tool_input.get("file_path") if isinstance(tool_input, Mapping) else None
     if not agent or not isinstance(path, str) or not path:
-        return
+        return None
     if not os.path.isabs(path):
         cwd = input_data.get("cwd")
         path = os.path.join(cwd if isinstance(cwd, str) and cwd else os.getcwd(), path)
@@ -101,8 +114,9 @@ def _bind(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> None:
         try:
             rl.locked_append(run.ledger, lambda _events, b=binding: _event(
                 "bind", input_data, b.task, b.role, ticket=path, tool=None, url=None, query=None))
-        except Exception as exc:  # a missing bind leaves the agent unattributed, which is counted in every run
-            print(f"research ledger write failed: {exc}", file=sys.stderr)
+        except Exception as exc:  # fail closed: the agent retries the Read instead of running unattributed
+            return _deny(f"research ledger unavailable: {exc}")
+    return None
 
 
 def _decide(run: rl.ActiveRun, events: List[Dict[str, Any]], call: rl.CallAttempt, attribution: rl.Attribution) -> rl.CallDecision:
@@ -127,9 +141,11 @@ def _pre_call(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Option
             return _event("blocked", input_data, task, role, reason=reason)
 
         if len(chosen) > 1:
-            # Unattributed in several runs: decide in all of them first, so a denial leaves no `call` in any run.
+            # Unattributed in several runs: decide in all of them first, so a denial normally leaves no `call`.
+            # With concurrent unattributed calls a denied call may still be recorded in one run: that over-counts,
+            # never under-counts.
             for run in chosen:
-                events, error = rl.read_ledger(run.ledger)
+                events, error = _read_shared(run.ledger)
                 if error:
                     raise ValueError(error)
                 decision = _decide(run, events, call, attribution)
@@ -171,6 +187,7 @@ def _post_fetch(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Opti
     tool_input = input_data.get("tool_input")
     tool_input = tool_input if isinstance(tool_input, Mapping) else {}
     final_url = _text(response.get("url")) or _text(tool_input.get("url"))
+    chosen: List[rl.ActiveRun] = runs
     try:
         chosen, attribution = _attribute(runs, _text(input_data.get("agent_id")))
         for run in chosen:
@@ -180,7 +197,7 @@ def _post_fetch(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Opti
     except Exception as exc:
         message = f"research ledger write failed: {exc}"
         print(message, file=sys.stderr)
-        for run in runs:
+        for run in chosen:
             _try_append(run.ledger, lambda _e: _event("error", input_data, None, None, reason=message))
         return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}
     return None
@@ -206,6 +223,5 @@ def hook(input_data: dict) -> Optional[dict]:
     if event == "PostToolUse":
         return _post_fetch(runs, input_data)
     if tool == "Read":
-        _bind(runs, input_data)
-        return None
+        return _bind(runs, input_data)
     return _pre_call(runs, input_data)
