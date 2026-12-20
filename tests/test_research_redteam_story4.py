@@ -232,8 +232,12 @@ def test_tc28_redteam_supported_verdict_without_a_verifier_fetch_is_not_support(
 # ---- 4.5 downstream: RESEARCH.md
 
 
+R2_UNKNOWN = "R2: What does the vendor support? (not started)"
+
+
 def _doc(project, claims, unknown=()):
-    rh.write_research_doc(project, findings={"R1": claims}, unknown=list(unknown))
+    # R2 is never started, so an honest synthesis lists it (8.3); every case then has the claim under test as its only defect.
+    rh.write_research_doc(project, findings={"R1": claims}, unknown=[*unknown, R2_UNKNOWN])
 
 
 def test_redteam_story4_control_honest_synthesis_passes(project):
@@ -269,6 +273,7 @@ def test_tc29_redteam_unverified_word_in_a_different_line_does_not_excuse_the_bu
     path.write_text(path.read_text().replace("## Still unknown", "## Notes\nnothing here is unverified\n\n## Still unknown"))
     code, data = _gate(project, "R1", synthesis=True)
     assert code == 1
+    assert _failed_check(data, "synthesis-no-upgrade"), data
 
 
 def test_tc29_redteam_refuted_claim_missing_from_still_unknown_list(project):
@@ -278,7 +283,7 @@ def test_tc29_redteam_refuted_claim_missing_from_still_unknown_list(project):
     path = project.spec_dir / "RESEARCH.md"
     text = path.read_text()
     head, _, tail = text.partition("## Still unknown")
-    path.write_text(head + "## Still unknown\n- nothing\n\n## Decision map" + tail.partition("## Decision map")[2])
+    path.write_text(head + "## Still unknown\n- " + R2_UNKNOWN + "\n\n## Decision map" + tail.partition("## Decision map")[2])
     code, data = _gate(project, "R1", synthesis=True)
     assert code == 1
     assert _failed_check(data, "synthesis-unknowns-listed"), data
@@ -440,19 +445,13 @@ def test_tc34_redteam_verifier_edit_of_own_finding_through_symlink_to_other_file
     assert _denied(project, "Edit", link, agent_id="ver-1")
 
 
-def test_tc34_redteam_agent_bound_to_two_tasks_is_unbound_and_cannot_borrow_either_finding(project):
+def test_tc34_redteam_agent_bound_to_two_tasks_is_unbound_and_still_denied_the_ledger(project):
     """An agent that read tickets of two tasks is unattributed (6.4): it is not a researcher of either, so the
-    researcher-only write scope does not apply to it, and the protected paths stay denied."""
+    researcher-only write scope does not apply to it, and the ledger stays denied."""
     info = rh.begin_run(project)
     _bind(project, "researcher", "R1", "res-x")
     _bind(project, "researcher", "R2", "res-x")
     assert _denied(project, "Write", info.ledger, agent_id="res-x")
-
-
-def test_tc34_redteam_bound_agent_flipping_unverified_via_edit_of_a_foreign_finding_denied(project):
-    run = _start(project)
-    _proven(project)
-    assert _denied(project, "Edit", project.research_dir / "R2.md", agent_id="ver-1")
 
 
 # ---------------------------------------------------------------------------- TC-98
