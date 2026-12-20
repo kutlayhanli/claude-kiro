@@ -108,11 +108,11 @@ Then return to the command's "close the loop" step with the result the script wo
 
 ## /spec:research (no Workflow tool)
 
-/spec:research runs in-session only, on the route plan -> research -> (back to plan | create). Run `ck stats begin --kind research --spec <spec> --json` for the analytics run id, then `ck progress begin <spec> --kind research --json`. Take the run key and each task's ticket path from the `ck progress begin` JSON (not the stats JSON), and refuse to launch if its `research.error` is set. Then drive the same steps yourself. For each ready task:
+/spec:research runs in-session only, on the route plan -> research -> (back to plan | create). These steps start only after I have approved the task list `/spec:research` showed me (step 3 there); this restates that condition and does not ask again. Run `ck stats begin --kind research --spec <spec> --json` for the analytics run id, then `ck progress begin <spec> --kind research --json`. Take the run key and each task's ticket path from the `ck progress begin` JSON (not the stats JSON), and refuse to launch if its `research.error` is set. Then drive the same steps yourself. For each ready task:
 
 1. Run `ck cost --run <run key> --json`. At the spend cap, start nothing more; if that task's spend is unknown, don't start it either.
-2. Start one `spec:researcher` Agent-tool subagent, with its role's `model` and `effort` from `ck agents --json`, and tell it to Read its ticket path first.
-3. When it returns, start a `spec:verifier` the same way, again told to Read its ticket first.
+2. Start one `ck-researcher` Agent-tool subagent, with its role's `model` and `effort` from `ck agents --json`, and tell it to Read its ticket path first.
+3. When it returns, start a `ck-verifier` the same way, again told to Read its ticket first.
 
 Then run `ck gate --research`, and write the synthesis at the end. Run `ck progress end <spec> --outcome <outcome> --json` at the end, also after a failure. A fetch the main session makes itself is unattributed and proves nothing: only fetches an agent made count. Where this harness leaves no readable transcripts, spend is unknown once an agent has run, so no task starts after the first one has started.
 

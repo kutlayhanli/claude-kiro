@@ -20,7 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from .paths import ASKING_GUIDE, IMPLEMENT_BRIEF, IMPLEMENT_WORKFLOW, NO_WORKFLOW_GUIDE, SPEC_WORKFLOW
+from .paths import ASKING_GUIDE, IMPLEMENT_BRIEF, IMPLEMENT_WORKFLOW, NO_WORKFLOW_GUIDE, RESEARCH_WORKFLOW, SPEC_WORKFLOW
 
 PLUGIN_NAME = "spec"
 MARKETPLACE_NAME = "claude-kiro"
@@ -28,7 +28,7 @@ PLUGIN_ID = f"{PLUGIN_NAME}@{MARKETPLACE_NAME}"
 MARKETPLACE_REPO = "kutlayhanli/claude-kiro"
 MARKETPLACE_ENTRY = {"source": {"source": "github", "repo": MARKETPLACE_REPO}}
 
-SKILLS = ("plan", "explore", "create", "implement", "review", "spawn-worktree")
+SKILLS = ("plan", "explore", "create", "implement", "review", "spawn-worktree", "research")
 # plugin agent file name -> `ck agents` role
 AGENT_ROLES = {
     "implementer": "implementer",
@@ -38,6 +38,8 @@ AGENT_ROLES = {
     "reviewer": "reviewer",
     "arbiter": "arbiter",
     "auditor": "reviewer",
+    "researcher": "researcher",
+    "verifier": "verifier",
     "runner": None,  # the lean thin ck agent: fixed frontmatter, no role settings
 }
 
@@ -51,6 +53,7 @@ VENDOR_MAP: List[Tuple[str, str]] = [
     (".claude/output-styles/spec-driven.md", "output-styles/spec-driven.md"),
     (SPEC_WORKFLOW, "workflows/spec-create.js"),
     (IMPLEMENT_WORKFLOW, "workflows/spec-implement.js"),
+    (RESEARCH_WORKFLOW, "workflows/spec-research.js"),
     (IMPLEMENT_BRIEF, "resources/spec-implement-brief.md"),
     (NO_WORKFLOW_GUIDE, "resources/without-workflow-tool.md"),
     (ASKING_GUIDE, "resources/asking-me.md"),
