@@ -127,7 +127,7 @@ created and committed, `write_finding` output contains the three fenced JSON blo
 ---
 
 ### Task 2: Build the Node research test harness (stub agents, decisions loader, seeded generators)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.1, 3.3, 7.4, 9.1
 **Description:** Implements the test plan's "Must be added" items 3-6, adapted to design.md labels. Create
@@ -163,15 +163,17 @@ asked; it must not load `spec-research.js` (so it passes before the workflow exi
 **Verifies:** None
 
 **Acceptance:**
-- [ ] Stub answers every design label and records model/effort/agentType per call
-- [ ] The default spend answer is the captured `ck cost --json` object with a numeric `priced_usd` and no `usd` key
-- [ ] Generators are seeded (mulberry32, 42), no `Math.random`, no new npm dependency
-- [ ] The loader throws a clear "decision marker missing" / "decision function missing" error while spec-research.js is absent (so dependent tests fail for the right reason)
-- [ ] Self-test passes before the implementation exists
+- [x] Stub answers every design label and records model/effort/agentType per call
+- [x] The default spend answer is the captured `ck cost --json` object with a numeric `priced_usd` and no `usd` key
+- [x] Generators are seeded (mulberry32, 42), no `Math.random`, no new npm dependency
+- [x] The loader throws a clear "decision marker missing" / "decision function missing" error while spec-research.js is absent (so dependent tests fail for the right reason)
+- [x] Self-test passes before the implementation exists
 
 **Dependencies:** None
 **Complexity:** Medium
 **Risk:** normal
+
+**Implementation notes:** `researchStub(options)` takes reserved keys `plan`, `spend`, `answers`, `delays`, `clock`; any other key is an exact-label answer. `calls` holds one record per call (`label, prompt, opts, model, effort, agentType, start, end`); `labels` is the label list. `ck-research-plan/1` `chain` counts the task itself (a task with no dependents is 1). The cost fixture was captured with real `ck cost --run wf_cost-1 --json` over the test_cost.py transcripts.
 
 ---
 

@@ -9,7 +9,7 @@ import pytest
 JS = Path(__file__).parent / "js"
 # Scripts whose scenarios each build a real git project and run the real `ck` CLI (about 20-30 s idle); the
 # whole suite under -n auto can more than double that. Every other script keeps the 60 s limit.
-SLOW_TIMEOUTS = {"guard_ladder.test.mjs": 300, "test_fix.test.mjs": 300}
+SLOW_TIMEOUTS = {"guard_ladder.test.mjs": 300, "test_fix.test.mjs": 300, "spec_research_real_ck.test.mjs": 300}
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")

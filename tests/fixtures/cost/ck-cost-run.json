@@ -1,0 +1,28 @@
+{
+  "session_id": "5f0e2c1a-1111-4222-8333-944455556666",
+  "run_id": "wf_cost-1",
+  "transcripts": 2,
+  "claude_usd": null,
+  "budget_usd": null,
+  "priced_usd": 2.1,
+  "by_model": {
+    "claude-haiku-5-5": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 10000000,
+      "cacheCreation": 0,
+      "usd": 0.1
+    },
+    "claude-opus-5-5": {
+      "input": 0,
+      "output": 100000,
+      "cacheRead": 0,
+      "cacheCreation": 0,
+      "usd": 2.0
+    }
+  },
+  "transcript_tokens": 10100000,
+  "workflow_tokens": 100000,
+  "workflow_transcript_tokens": 10100000,
+  "pricing_date": "2026-10"
+}
