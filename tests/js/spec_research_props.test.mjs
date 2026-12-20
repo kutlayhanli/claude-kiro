@@ -35,7 +35,7 @@ const ancestors = (deps, id, seen = new Set()) => {
   return seen
 }
 
-await test(PROPERTIES['P-2'], () => {
+await test('tc14_p2 first launches are the first min(k, |ready|) of readyResearch', () => {
   const { readyResearch } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   for (let i = 0; i < CASES; i++) {
@@ -51,7 +51,7 @@ await test(PROPERTIES['P-2'], () => {
   }
 })
 
-await test(PROPERTIES['P-3'], () => {
+await test('tc16_p3 a failed task blocks its descendants and nothing else', () => {
   const { readyResearch } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   for (let i = 0; i < CASES; i++) {
@@ -77,7 +77,7 @@ await test(PROPERTIES['P-3'], () => {
   }
 })
 
-await test(PROPERTIES['P-7'], () => {
+await test('tc10_p7 rerun runs exactly the named tasks, otherwise all minus answered', () => {
   const { readyResearch } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   for (let i = 0; i < CASES; i++) {
@@ -110,7 +110,7 @@ await test(PROPERTIES['P-7'], () => {
   }
 })
 
-await test(PROPERTIES['P-8'], () => {
+await test('tc60_p8 mayLaunch launches iff usd < cap and the cap stop is monotone', () => {
   const { mayLaunch } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   const caps = [0.5, 1, 2.5, 5, 10, 25, 50]
@@ -141,7 +141,7 @@ await test(PROPERTIES['P-8'], () => {
   }
 })
 
-await test(PROPERTIES['P-9'], () => {
+await test('tc62_p9 every unknown spend answer is refused with reason spend unknown', () => {
   const { readSpend, mayLaunch } = loadResearchDecisions()
   const rng = mulberry32(SEED)
   const jsons = [null, {}, { priced_usd: null }, { priced_usd: null, transcripts: 2 }, { priced_usd: '1.2' }, { priced_usd: '$1.20' },

@@ -449,7 +449,7 @@ Harness Contract: owns the test plan's `research_gate.evaluate`, `CHECKS`, `load
 ---
 
 ### Task 11: Property-test the research workflow decisions (slots, failure, rerun, spend)
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 2.7, 2.8, 3.1, 3.3, 7.4, 7.5, 7.6, NFR-5
 **Description:** Seeded table-driven properties over `tests/js/research_gen.mjs` (mulberry32 seed 42, 200 cases plus
