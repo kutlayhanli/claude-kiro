@@ -826,11 +826,11 @@ checkout has none; a payload whose `cwd` and `CLAUDE_PROJECT_DIR` are the main c
 **Verifies:** Task 28 (research-ledger hook entry)
 
 **Acceptance:**
-- [ ] Every case runs the real hook entry point with Claude Code-shaped JSON on stdin; no network; nothing in the project mocked
-- [ ] TC-53 proves no write anywhere with tree snapshots
-- [ ] TC-57 compares hook decisions to the `decide_call` seam
-- [ ] TC-99 runs the shipped command strings unchanged and checks the ledger contents, so a guard that always exits 0 fails
-- [ ] Tests fail before the implementation because the `research-ledger` hook is not registered
+- [x] Every case runs the real hook entry point with Claude Code-shaped JSON on stdin; no network; nothing in the project mocked
+- [x] TC-53 proves no write anywhere with tree snapshots
+- [x] TC-57 compares hook decisions to the `decide_call` seam
+- [x] TC-99 runs the shipped command strings unchanged and checks the ledger contents, so a guard that always exits 0 fails
+- [x] Tests fail before the implementation because the `research-ledger` hook is not registered
 
 **Dependencies:** Task 1 (hook payload builder, ticket binding, status, snapshot_tree)
 **Complexity:** High
