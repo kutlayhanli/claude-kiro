@@ -1316,7 +1316,7 @@ stays; `--reject` without `--synthesis` exits 2.
 ---
 
 ### Task 37: Test gate hook-ledger proof, fail-closed inputs and isolation from the code gate
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 5.4, 5.10, 5.12, 5.13, 5.16, NFR-4
 **Description:** Implement TC-39, TC-43, TC-45, TC-46 and TC-97. TC-89 (the whole existing suite stays green) is not a test
