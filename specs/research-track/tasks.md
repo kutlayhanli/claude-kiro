@@ -714,12 +714,12 @@ Harness Contract: owns `analytics.roles.match_label(label, "spec-research")` and
 **Verified by:** Task 16, Task 17
 
 **Acceptance:**
-- [ ] A finished `spec-research` run file is collected with `workflow: "spec-research"` and listed by `--kind research` instead of being dropped
-- [ ] Its `research R1`, `verify R1` and `synthesis` agents get the researcher, verifier and synthesis roles
-- [ ] `ck stats begin --kind research --spec <f> --json` starts a research record, and `ck stats show --kind research` lists only research runs
+- [x] A finished `spec-research` run file is collected with `workflow: "spec-research"` and listed by `--kind research` instead of being dropped
+- [x] Its `research R1`, `verify R1` and `synthesis` agents get the researcher, verifier and synthesis roles
+- [x] `ck stats begin --kind research --spec <f> --json` starts a research record, and `ck stats show --kind research` lists only research runs
 - [ ] A shared or exported research record carries only allowlisted fields (no URLs or queries)
-- [ ] A collected `spec-research` record has a `phases` dict (Plan, Research, Synthesis minutes), so `fit_research_model` can fit it
-- [ ] Implement and create stats output is unchanged
+- [x] A collected `spec-research` record has a `phases` dict (Plan, Research, Synthesis minutes), so `fit_research_model` can fit it
+- [x] Implement and create stats output is unchanged
 
 **Dependencies:** Task 16 (its tests are the oracle), Task 17 (its tests are the oracle)
 **Complexity:** Medium
