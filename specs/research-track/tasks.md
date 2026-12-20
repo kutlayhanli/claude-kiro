@@ -371,7 +371,7 @@ The I/O helpers' criteria (activation refusal, separate markers, TTL, concurrent
 ---
 
 ### Task 9: Property-test the evidence gate seam
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 4.3, 4.5, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.10, 5.15, 5.16, 5.17, 6.2, 6.4, NFR-1
 **Description:** Properties P-11 (host TC-39), P-12 (host TC-49), P-13 (host TC-30), P-14 (host TC-29), P-15 (host
@@ -405,10 +405,10 @@ live in Task 34. Module-level `PROPERTIES` map naming one test per P-id.
 **Verifies:** Task 10 (evaluate_task, parse_finding)
 
 **Acceptance:**
-- [ ] Generators cover every surface form and negative listed in the rows
-- [ ] Deterministic Hypothesis settings (pure, 200 examples)
-- [ ] Properties call `evaluate_task`/`parse_finding`; no expected value is computed with `normalize_url` or `proven_urls`
-- [ ] Fails before the implementation on the missing `claude_kiro.research_gate` module
+- [x] Generators cover every surface form and negative listed in the rows
+- [x] Deterministic Hypothesis settings (pure, 200 examples)
+- [x] Properties call `evaluate_task`/`parse_finding`; no expected value is computed with `normalize_url` or `proven_urls`
+- [x] Fails before the implementation on the missing `claude_kiro.research_gate` module
 
 **Dependencies:** Task 1 (factory `write_finding`)
 **Complexity:** High
