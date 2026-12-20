@@ -926,7 +926,7 @@ stale marker older than `MARKER_TTL_S`; a marker file that is malformed JSON; a 
 ---
 
 ### Task 26: Test registration of research agents, roles, hook, workflow and vendoring
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 4.3, 4.7, 4.9, 6.1, 7.1, 11.2, 11.3
 **Description:** Implement TC-26, TC-27 (agent body), TC-31, TC-32, TC-34 (agent body), TC-56, TC-82 and TC-84, and
