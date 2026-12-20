@@ -759,7 +759,7 @@ Harness Contract: owns `ck cost --run <id>` for a research run key.
 ---
 
 ### Task 21: Add research runs to `ck progress` and `ck eta`, with hook-ledger activation
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 9.1, 9.2, 6.6, 6.8
 **Description:** In `src/claude_kiro/cli/eta.py`:
@@ -776,12 +776,12 @@ Harness Contract: owns run activation and deactivation (the test plan's `ck rese
 **Verified by:** Task 16
 
 **Acceptance:**
-- [ ] `ck progress begin <f> --kind research --json` creates the active marker, the tickets and an empty ledger, and reports them under `research`
-- [ ] Run from a linked worktree, begin puts the marker, tickets and ledger in that worktree, not in the main checkout (checked by TC-100 at Task 28)
-- [ ] A second begin for the same spec while the marker is live reports `research.error`
-- [ ] `ck progress end` removes the marker, after which the hook records nothing
-- [ ] `ck progress` shows R-task start and end events, and `ck eta <f> --kind research` is accepted
-- [ ] `progress begin --kind implement|create` and `eta --kind implement|create` behave exactly as before
+- [x] `ck progress begin <f> --kind research --json` creates the active marker, the tickets and an empty ledger, and reports them under `research`
+- [x] Run from a linked worktree, begin puts the marker, tickets and ledger in that worktree, not in the main checkout (checked by TC-100 at Task 28)
+- [x] A second begin for the same spec while the marker is live reports `research.error`
+- [x] `ck progress end` removes the marker, after which the hook records nothing
+- [x] `ck progress` shows R-task start and end events, and `ck eta <f> --kind research` is accepted
+- [x] `progress begin --kind implement|create` and `eta --kind implement|create` behave exactly as before
 
 **Dependencies:** Task 6 (calls parse_research_tasks_text, plan_research), Task 8 (calls activate, deactivate), Task 10 (calls answered_tasks), Task 18 (calls the research estimate), Task 19 (TC-70 collects research runs through the analytics allowlist), Task 16 (its tests are the oracle)
 **Complexity:** Medium

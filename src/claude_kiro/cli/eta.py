@@ -21,10 +21,10 @@ import click
 from .. import progress as prog
 from ..analytics import store
 
-_OUTCOMES = ("completed", "partial", "halted", "refused", "failed", "superseded")
+_OUTCOMES = ("completed", "partial", "halted", "refused", "failed", "superseded", "stopped-spend-cap")
 _REASONS = ("gate", "review", "landing", "conflict", "worktree", "other")
 _CLAIM_KINDS = ("task-start", "retry", "escalation", "revision", "landfix", "resolve")
-_PUBLIC_KINDS = ("task-failed", "approval-start", "approval-end", "phase-start", "step-end", "park", "unpark")
+_PUBLIC_KINDS = ("task-failed", "task-end", "approval-start", "approval-end", "phase-start", "step-end", "park", "unpark")
 _HOOK_KINDS = _CLAIM_KINDS + ("landing", "merge", "hand-landing")
 _RUN_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:\-]*")
 _EXIT_ERRORS = (OSError, ValueError)
@@ -167,7 +167,7 @@ def _watch(root: Path, spec: str, kind: Optional[str], seed: Optional[int], as_j
 
 @click.command("eta")
 @click.argument("spec")
-@click.option("--kind", type=click.Choice(["implement", "create"]), default=None,
+@click.option("--kind", type=click.Choice(["implement", "create", "research"]), default=None,
               help="What to estimate (default: implement when tasks.md exists, else create)")
 @click.option("--watch", "watch", is_flag=True, help="Redraw as the run's progress changes")
 @click.option("--json", "as_json", is_flag=True, help="Print the ck-eta/1 view as JSON")
@@ -229,13 +229,33 @@ def _supersede_unfinished(root: Path, spec: str, env: Mapping[str, str], now: da
             svc.send_done_for_superseded(key, now=now, env=env, root=None if env.get("CK_PROGRESS_DIR") else root)
 
 
-def _launch_estimate(root: Path, spec: str, kind: str, env: Mapping[str, str], model, settings: dict):
+def _research_open(cwd: Path, spec: str):
+    """(checkout root, spec dir, doc, unanswered tasks) of a research spec, read from the session's checkout."""
+    from .. import research_gate, research_ledger, research_tasks
+
+    checkout = research_ledger.checkout_root(str(cwd))
+    sdir = Path(checkout) / "specs" / spec
+    tasks_path = sdir / "research-tasks.md"
+    if not tasks_path.is_file():
+        raise FileNotFoundError(f"{tasks_path} not found")
+    doc = research_tasks.parse_research_tasks_text(tasks_path.read_text(encoding="utf-8"))
+    plan_path = sdir / "PLAN.md"
+    plan_text = plan_path.read_text(encoding="utf-8") if plan_path.is_file() else None
+    answered = research_gate.answered_tasks(checkout, sdir, doc, plan_text)
+    plan = research_tasks.plan_research(doc, answered, set())
+    by_id = {t.id: t for t in doc.tasks}
+    return checkout, sdir, doc, [by_id[t] for t in plan.remaining]
+
+
+def _launch_estimate(root: Path, spec: str, kind: str, env: Mapping[str, str], model, settings: dict,
+                     open_ids: Optional[List[str]] = None):
     """(view or None, open ids) for a launch: simulated within the line budget (4 s)."""
     from ..eta.history import CREATE_PHASES
 
     svc = _service()
-    open_ids: List[str] = []
-    if kind == "create":
+    if kind == "research":
+        open_ids = list(open_ids or [])
+    elif kind == "create":
         open_ids = list(CREATE_PHASES)
     else:
         try:
@@ -266,7 +286,7 @@ def _launch_summary(view: Optional[Mapping[str, Any]]) -> dict:
 
 @progress_group.command("begin")
 @click.argument("spec")
-@click.option("--kind", type=click.Choice(["implement", "create"]), required=True)
+@click.option("--kind", type=click.Choice(["implement", "create", "research"]), required=True)
 @click.option("--mode", type=click.Choice(["workflow", "agents"]), default="workflow", show_default=True)
 @click.option("--json", "as_json", is_flag=True)
 def progress_begin(spec: str, kind: str, mode: str, as_json: bool) -> None:
@@ -283,7 +303,18 @@ def progress_begin(spec: str, kind: str, mode: str, as_json: bool) -> None:
         key = prog.new_run_key(spec, now)
         model = _write_snapshot(key, env, spec)
         settings = svc.run_settings(root, env)
-        view, open_ids = _launch_estimate(root, spec, kind, env, model, settings)
+        research_info: Optional[Dict[str, Any]] = None
+        research_tasks_open: List[Any] = []
+        research_ctx: Any = None
+        research_ids: List[str] = []
+        if kind == "research":
+            try:
+                research_ctx = _research_open(Path.cwd(), spec)
+                research_tasks_open = research_ctx[3]
+                research_ids = [t.id for t in research_tasks_open]
+            except Exception as exc:  # noqa: BLE001
+                research_info = {"error": f"{type(exc).__name__}: {exc}"}
+        view, open_ids = _launch_estimate(root, spec, kind, env, model, settings, research_ids)
         summary = _launch_summary(view)
         start = {"kind": "start", "at": _utc_iso(now), "run": key, "runKind": kind, "spec": spec, "root": str(root),
                  "mode": mode, "slots": settings["slots"], "slotsSource": settings["source"],
@@ -295,6 +326,10 @@ def progress_begin(spec: str, kind: str, mode: str, as_json: bool) -> None:
             result["progress"] = f"failed: {err}"
         else:
             result["run"], result["file"] = key, str(prog.run_file(key, env))
+            if kind == "research":
+                if research_info is None:
+                    research_info = _activate_research(research_ctx, spec, key, research_tasks_open)
+                result["research"] = research_info
             if view is not None:
                 view["run"], view["progressFile"] = key, result["file"]
                 result["estimate"] = view
@@ -313,6 +348,19 @@ def progress_begin(spec: str, kind: str, mode: str, as_json: bool) -> None:
         click.echo(f"run: {result['run']}")
 
 
+def _activate_research(ctx: Any, spec: str, key: str, tasks: Sequence[Any]) -> Dict[str, Any]:
+    """Activate the hook ledger of a research run in the session's checkout; `{error}` when it is refused."""
+    from .. import research_ledger
+
+    try:
+        checkout, sdir, doc, _ = ctx
+        marker = research_ledger.activate(checkout, spec, key, str(sdir), tasks, doc.run_call_cap)
+        return {"active": True, "marker": research_ledger._marker_path(checkout, spec), "ledger": marker.ledger,
+                "tickets": marker.tickets}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": str(exc) or type(exc).__name__}
+
+
 def _split(text: Optional[str]) -> List[str]:
     return [p.strip() for p in (text or "").split(",") if p.strip()]
 
@@ -320,12 +368,13 @@ def _split(text: Optional[str]) -> List[str]:
 def _build_event(spec: str, kind: str, events: Sequence[Mapping], now: datetime, o: Mapping[str, Any],
                  hook: bool) -> Dict[str, Any]:
     """The event(s) to write for `kind`; raises ValueError with a short reason for a refused one."""
-    from ..eta.history import CREATE_PHASES
+    from ..eta.history import CREATE_PHASES, RESEARCH_PHASES
 
     task = o.get("task")
     base: Dict[str, Any] = {"kind": kind, "at": _utc_iso(now)}
 
     start = next((e for e in events if e.get("kind") == "start"), {})
+    research = start.get("runKind") == "research"
     known = {str(t) for t in (start.get("open") or []) if isinstance(t, (str, int))}
 
     def need_task() -> str:
@@ -340,15 +389,27 @@ def _build_event(spec: str, kind: str, events: Sequence[Mapping], now: datetime,
 
     def need_phase() -> str:
         phase = o.get("phase")
-        if phase not in CREATE_PHASES:
-            raise ValueError(f"{kind} needs --phase, one of the create phases")
+        phases = RESEARCH_PHASES if research else CREATE_PHASES
+        if phase not in phases:
+            raise ValueError(f"{kind} needs --phase, one of the {'research' if research else 'create'} phases")
         return phase
 
     if kind not in _PUBLIC_KINDS and kind not in _HOOK_KINDS:
         raise ValueError(f"unknown event kind: {kind}")
-    if kind in _HOOK_KINDS and not hook:
+    if kind == "task-end" and not research:
+        raise ValueError("task-end is for research runs")
+    if kind in _HOOK_KINDS and not hook and not (research and kind == "task-start"):
         raise ValueError(f"event kind {kind} is written by ck worktree claim/land, not by ck progress event")
-    if kind == "task-failed":
+    if kind == "task-end":
+        outcome = o.get("outcome")
+        if outcome not in ("answered", "failed", "skipped"):
+            raise ValueError("task-end needs --outcome answered|failed|skipped")
+        if str(task) not in known:
+            raise ValueError("task-end: task is not one of the run's tasks")
+        base.update(task=need_task(), outcome=outcome)
+        if o.get("reason"):
+            base["reason"] = str(o["reason"])[:200]
+    elif kind == "task-failed":
         reason = o.get("reason")
         base.update(task=need_task(), reason=reason if reason in _REASONS else "other")
     elif kind == "approval-start":
@@ -370,6 +431,8 @@ def _build_event(spec: str, kind: str, events: Sequence[Mapping], now: datetime,
     elif kind == "unpark":
         base.update(task=need_task())
     elif kind in _CLAIM_KINDS:
+        if research and str(need_task()) not in known:
+            raise ValueError(f"{kind}: task is not one of the run's tasks")
         base.update(task=need_task(), attempt=o.get("attempt"), model=o.get("model"))
     elif kind in ("merge", "hand-landing"):
         base.update(task=need_task())
@@ -399,6 +462,7 @@ def _model_readable(key: str, env: Mapping[str, str]) -> bool:
 @click.option("--attempt", type=int, default=None)
 @click.option("--phase", default=None)
 @click.option("--reason", default=None)
+@click.option("--outcome", default=None, help="task-end of a research run: answered, failed or skipped")
 @click.option("--tasks", default=None, hidden=True)
 @click.option("--merged", "merged_ids", default=None, hidden=True)
 @click.option("--red", default=None, hidden=True)
@@ -406,7 +470,7 @@ def _model_readable(key: str, env: Mapping[str, str]) -> bool:
 @click.option("--protected", default=None, hidden=True)
 @click.option("--green", type=bool, default=None, hidden=True)
 @click.option("--json", "as_json", is_flag=True)
-def progress_event(spec, kind, run_key, task, model, attempt, phase, reason, tasks, merged_ids, red, conflict,
+def progress_event(spec, kind, run_key, task, model, attempt, phase, reason, outcome, tasks, merged_ids, red, conflict,
                    protected, green, as_json) -> None:
     """Append one event to a run's progress file and print the new ETA line."""
     env = os.environ
@@ -419,7 +483,7 @@ def progress_event(spec, kind, run_key, task, model, attempt, phase, reason, tas
         if not key:
             raise ValueError(f"no active run of {spec}")
         events, _ = prog.read_events(prog.run_file(key, env))
-        opts = {"task": task, "model": model, "attempt": attempt, "phase": phase, "reason": reason, "tasks": tasks,
+        opts = {"task": task, "model": model, "attempt": attempt, "phase": phase, "reason": reason, "outcome": outcome, "tasks": tasks,
                 "merged": merged_ids, "red": red, "conflict": conflict, "protected": protected, "green": green}
         ev = _build_event(spec, kind, events, now, opts, hook)
         if kind == "phase-start":
@@ -508,6 +572,13 @@ def progress_end(spec: str, run_key: Optional[str], outcome: str, record: Option
                 merged = sum(1 for p in state.tasks.values() if p.status == "merged")
                 total = start.get("total") if isinstance(start.get("total"), int) else None
             usd = _record_usd(record, env) if record else None
+            if state.run_kind == "research":
+                try:
+                    from .. import research_ledger
+
+                    research_ledger.deactivate(research_ledger.checkout_root(str(Path.cwd())), spec, key)
+                except Exception as exc:  # noqa: BLE001
+                    warnings.append(f"⚠ research: {type(exc).__name__}: {exc}")
             err = prog.append(key, {"kind": "end", "at": _utc_iso(now), "outcome": outcome, "merged": merged,
                                     "total": total, "usd": usd}, env)
             ok = err is None

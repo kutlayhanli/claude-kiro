@@ -33,6 +33,7 @@ _FIELDS: Dict[str, Tuple[str, ...]] = {
     "merge": ("task",),
     "landing": ("tasks", "merged", "red", "conflict", "protected", "green"),
     "task-failed": ("task", "reason"),
+    "task-end": ("task", "outcome", "reason"),
     "hand-landing": ("task",),
     "park": ("task", "parkKind", "parkedAt"),
     "unpark": ("task",),
@@ -365,6 +366,13 @@ def fold(events: Sequence[Mapping[str, Any]]) -> RunState:
             put(task, status="failed")
             desc = f"task {task} failed"
             cause = f"{desc} ({ev.get('reason')})" if ev.get("reason") else desc
+        elif kind == "task-end" and task is not None:
+            # research runs (R<n> ids): answered counts like a merged implement task
+            outcome = ev.get("outcome")
+            put(task, status="merged" if outcome == "answered" else "failed" if outcome == "failed" else "skipped")
+            desc = f"task {task} {outcome if isinstance(outcome, str) else 'ended'}"
+            if outcome == "failed":
+                cause = desc
         elif kind == "hand-landing" and task is not None:
             put(task, status="hand")
             open_wait(f"hand-{task}", minute)
