@@ -1,7 +1,7 @@
 # Plan: Antigravity Compatibility
 
 **Status:** Decided
-**Updated:** 2026-12-19
+**Updated:** 2026-12-20
 **Evolves:** none
 
 ## Problem
@@ -100,6 +100,13 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Why:** stated by the user. `ck run` keeps logs, spec checks and notifications; a direct `agy` run has none of these around it.
 **Rejected:** a separate ck command - duplicated code
 **Decided by:** user
+
+### D10: Questions raised by the spec review (2026-12-20)
+- **Headless `agy` without the unattended marker:** not covered. The protections are promised for `ck run` and the documented direct command; the README warns about the rest. **Decided by:** user
+- **Commit messages that name a credential file:** literal text is allowed; a message that runs a command is still checked. **Decided by:** user
+- **Quota stop in the middle of a merge:** never lose uncommitted work; leave that merge open, name the checkout and say what to do. **Decided by:** user
+- **Nine OpenCode tests that were already outdated:** repair them first; editing their outdated assertions is approved. **Decided by:** user
+- **End-of-turn reminder in task worktrees:** as in Claude Code, a task whose gate never ran is not named there. **Decided by:** earlier discussion (guarantees-first: "the same guarantees as in Claude Code")
 
 ## Delegated to Spec
 - Model mapping per role, file layout and timeouts (the user agreed these need no further question). Starting map: Gemini Hydrogen for implementer and test writer, Carbon for reviewer, Neon for arbiter and fixer. Only Hydrogen has been tried.

@@ -16,7 +16,8 @@ Terms used below:
 - **Antigravity plugin**: the package ck generates from the plugin source and installs into `agy`.
 - **Guard**: ck's check before a tool call that protects tests, requirements and test plans.
 - **Main agent / subagent**: the agent the user talks to / any agent started by it or by a workflow.
-- **Unattended run**: a run started by `ck run` with the Antigravity harness, or by `agy` directly in headless mode.
+- **Unattended run**: a run started by `ck run` with the Antigravity harness, or by the documented direct `agy` command.
+  Both set the unattended marker. A headless `agy` call typed without the marker is not one (11.2).
 - **Always-denied list**: `git push`, `git reset --hard`, `git clean`, forced `git worktree remove`, and reading
   credential files (the credential paths `ck run` already protects, including `.env` files).
 - **Tested version**: the `agy` version the port was last verified with, 1.6.1 at the time of writing.
@@ -171,7 +172,8 @@ run on one model.
 - 7.4 WHEN the gate cannot finish before Antigravity's hook timeout, THE SYSTEM SHALL tell the agent that the task
   is unverified and how to run the gate; it SHALL NOT report a pass.
 - 7.5 WHEN a turn ends with tasks marked Done whose gate failed or never ran, THE SYSTEM SHALL name those tasks
-  without running tests and without blocking the end of the turn.
+  without running tests and without blocking the end of the turn; as in Claude Code, in a linked task worktree it
+  SHALL name only tasks whose gate ran and failed or did not finish.
 - 7.6 IF a Done or Stop check itself fails, THEN THE SYSTEM SHALL let the session continue; landing SHALL still
   run the gate.
 
@@ -238,7 +240,9 @@ script (D7, Q6). With permissions skipped and no list, nothing stops a push or a
 - 10.1 WHEN `ck run` starts `agy`, THE SYSTEM SHALL skip all permissions and keep the sandbox on, always both.
 - 10.2 WHEN any agent in an unattended run issues an action on the always-denied list, THE SYSTEM SHALL deny it
   with a reason, also when the git command names another directory or is one part of a chained command.
-- 10.3 WHEN a file-reading tool or the text of a shell command names a credential file, THE SYSTEM SHALL deny it.
+- 10.3 WHEN a file-reading tool or the text of a shell command names a credential file, THE SYSTEM SHALL deny it,
+  except in the literal message text of `git commit`, `tag`, `merge` or `notes`; a command substitution inside that
+  text is still checked.
 - 10.4 WHEN a command only resembles a listed one (for example `git stash push`, or a commit message containing
   "git push"), THE SYSTEM SHALL not deny it because of the list.
 - 10.5 WHEN ck itself removes a worktree or lands a branch as part of its own commands, THE SYSTEM SHALL not be
@@ -257,7 +261,8 @@ script (D7, Q6). With permissions skipped and no list, nothing stops a push or a
 - 11.1 WHEN I start the documented headless `agy` command for a spec, THE SYSTEM SHALL run the same whole-spec
   workflow as Story 9.
 - 11.2 WHEN the direct command is documented, THE SYSTEM SHALL give it in full, with all permissions skipped and
-  the sandbox on, and state that it has no ck pre-checks, logs or notifications around it.
+  the sandbox on, state that it has no ck pre-checks, logs or notifications around it, and warn that without the
+  unattended marker the always-denied list is off and a failing guard lets calls through.
 - 11.3 WHEN a run is started with the documented command, THE SYSTEM SHALL treat it as unattended: 6.5, 6.8 and
   Story 10's denials apply to the main agent and to every subagent.
 
@@ -272,7 +277,9 @@ script (D7, Q6). With permissions skipped and no list, nothing stops a push or a
 - 12.1 WHEN Antigravity reports that a quota limit is reached, THE SYSTEM SHALL start no further agents, not count
   the refusal as a failed attempt at a task, and end the run with the quota as the stated reason.
 - 12.2 WHEN a run stops for quota, THE SYSTEM SHALL leave the target branch without a half-finished merge, keep
-  committed task work, and report merged and unfinished tasks and the command to resume.
+  committed task work, and report merged and unfinished tasks and the command to resume. IF ending the merge could
+  lose uncommitted work, THEN THE SYSTEM SHALL leave it open, name the checkout, say what to do there, and exit
+  with an error.
 - 12.3 WHEN Antigravity states when the quota returns, THE SYSTEM SHALL include that time in the report.
 - 12.4 WHEN I start the same spec again, THE SYSTEM SHALL continue with the unfinished tasks and not repeat merged
   ones.
@@ -315,7 +322,8 @@ unproven (Q5; PLAN.md, Order of Work).
 ## Non-Functional Requirements
 
 - **NFR-1 Existing harnesses:** the existing Claude Code and OpenCode test suites pass with no assertion removed or
-  weakened, and both keep running the JS workflows.
+  weakened, and both keep running the JS workflows. Nine OpenCode tests were already out of date before this spec;
+  they are first brought in line with the current `plugin/`, keeping what each one checks.
 - **NFR-2 Single source:** the repository contains no second hand-maintained copy of a skill, agent, hook policy or
   workflow. An automated test fails when an item of the plugin source is missing from the generated plugin.
 - **NFR-3 Guard speed:** a guard decision takes under 1 second at the 95th percentile over 100 calls on the

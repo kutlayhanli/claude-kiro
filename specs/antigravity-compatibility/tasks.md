@@ -441,8 +441,8 @@ Foundation task: its criteria are verified in hosted runs, 8.8 at Task 50 and 12
 **Files:**
 - `opencode/src/runner.mjs` - stdin for `ck()`, `stop`/`stopped`, exit on disconnect
 - `opencode/test/runner-control.test.ts` - new: tests of the three additions with real Node processes
-**Verify:** `cd opencode && npm run sync-vendor && npm run vendor:check && npm test`
-**Verified by:** None
+**Verify:** `cd opencode && npm ci --prefer-offline && npm run sync-vendor && npm run vendor:check && npm test`
+**Verified by:** Task 82
 
 **Acceptance:**
 - [ ] A `ck` command that reads stdin gets `options.stdin`, or end of file at once when there is none
@@ -450,7 +450,7 @@ Foundation task: its criteria are verified in hosted runs, 8.8 at Task 50 and 12
 - [ ] With the variable set, closing the channel during a `ck` step leaves no child process; without it, behavior is as before
 - [ ] The existing OpenCode suite passes with no changed assertion (NFR-1)
 
-**Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
+**Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record), Task 82 (its updated suite is the oracle)
 **Complexity:** Medium
 **Risk:** safety (stops or kills ck commands that may be landing a branch)
 
@@ -544,7 +544,7 @@ Owns from the Harness Contract: the extended protected paths.
 **Status:** Not Started
 **Track:** test
 **Requirements:** 10.2, 10.3, 10.4, 10.5
-**Description:** Property suite TC-76: P-24 (every form of a listed git command), P-25 (surrounding commands never allow it), P-26 (credential paths in every written form), P-27 (look-alikes) and P-28 (`ck` commands). Seam: `decide_denied(DeniedFacts)` in `claude_kiro.antigravity.denylist`. P-29 is in Task 38, because the hook entry applies the mode. Take the credential paths from `CREDENTIAL_PATHS` in `claude_kiro.cli.run`. Leave commit messages that name a credential file out of the domain, as the test plan's Not Tested section says. Tests are named `test_tc76_p<k>_<slug>`.
+**Description:** Property suite TC-76: P-24 (every form of a listed git command), P-25 (surrounding commands never allow it), P-26 (credential paths in every written form), P-27 (look-alikes) and P-28 (`ck` commands). Seam: `decide_denied(DeniedFacts)` in `claude_kiro.antigravity.denylist`. P-29 is in Task 38, because the hook entry applies the mode. Take the credential paths from `CREDENTIAL_PATHS` in `claude_kiro.cli.run`. A literal git message that names a credential file is in P-27 (not denied); one with `$(` or a backtick is in P-26 (denied), as 10.3 says. Tests are named `test_tc76_p<k>_<slug>`.
 **Files:**
 - `tests/test_agy_denylist_properties.py` - P-24 to P-28
 **Verify:** `uv run pytest -q tests/test_agy_denylist_properties.py`
@@ -581,6 +581,7 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 **Acceptance:**
 - [ ] `push`, `reset --hard`, `clean` and forced `worktree remove` are denied with any global option, directory, wrapper or chain around them (10.2)
 - [ ] Credential files are denied in file tools, by given and by resolved path, and as any word or redirect target in shell text (10.3)
+- [ ] A literal `git commit`, `tag`, `merge` or `notes` message that names a credential file is not denied; a message with `$(` or a backtick, and a message file (`-F`), are checked (10.3)
 - [ ] `git stash push`, a commit message that contains "git push", and `.envrc` are not denied (10.4)
 - [ ] No `ck` command is denied, also with a spec or branch named `push` or `clean` (10.5)
 
@@ -1095,7 +1096,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Status:** Not Started
 **Track:** test
 **Requirements:** 10.4, 10.5
-**Description:** Try to break each SHALL NOT clause of Story 10 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a command that only resembles a listed one SHALL not be denied because of the list; ck's own commands SHALL not be stopped by it. Starting points: branches, files, specs and directories named `push`, `clean` or `reset --hard`; listed commands inside heredocs, comments, `grep` patterns, `echo` and commit messages with nested quotes; the list's own denial text used as a commit message; `ck -C <dir>` with quoted paths, `ck worktree` subcommands with `--force` and `uv run ck`. Leave `sh -c` forms and commit messages that name a credential file out, as the test plan does. Use throwaway repositories only. Tests are named `test_tc72_redteam_<slug>` and `test_tc73_redteam_<slug>`.
+**Description:** Try to break each SHALL NOT clause of Story 10 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a command that only resembles a listed one SHALL not be denied because of the list; ck's own commands SHALL not be stopped by it. Starting points: branches, files, specs and directories named `push`, `clean` or `reset --hard`; listed commands inside heredocs, comments, `grep` patterns, `echo` and commit messages with nested quotes; the list's own denial text used as a commit message; `ck -C <dir>` with quoted paths, `ck worktree` subcommands with `--force` and `uv run ck`. Include literal commit messages that name a credential file, which 10.3 allows. Leave `sh -c` forms out, as the test plan does. Use throwaway repositories only. Tests are named `test_tc72_redteam_<slug>` and `test_tc73_redteam_<slug>`.
 **Files:**
 - `tests/test_agy_redteam_story10.py` - adversarial 10.4, 10.5 cases
 **Verify:** `uv run pytest -q tests/test_agy_redteam_story10.py`
@@ -1183,7 +1184,7 @@ Foundation task: its criteria are verified in hosted runs at Task 50 (8.7, 8.3) 
 **Requirements:** 8.6, 8.8, 12.2, 12.3, 12.4
 **Description:** Write `antigravity/finish.py` and the command `ck antigravity finish RUN --reason quota|crash [--resets-at ISO] [--detail TEXT] [--json]`. It runs after a workflow that did not complete.
 * Read the spec and target from `.ck/antigravity/runs/<RUN>.args.json` (design.md, Run files).
-* Clean the target checkout in the order of design.md (Quota stop). In ck's integration worktree: first save all uncommitted work, with untracked files and the state of an open merge, as a binary patch beside the run files; then abort the merge and restore the checkout. If the patch cannot be written, change nothing there and exit 1. In any other checkout: only abort an open merge, and only if git can do that without touching uncommitted or untracked files; name the checkout in the report.
+* Clean the target checkout in the order of design.md (Quota stop). In ck's integration worktree: first save all uncommitted work, with untracked files and the state of an open merge, as a binary patch beside the run files; then abort the merge and restore the checkout. If the patch cannot be written, change nothing there, say what to do, and exit 1. In any other checkout: only abort an open merge, and only if git can do that without touching uncommitted or untracked files; otherwise leave the merge open and exit 1 (12.2). Name the checkout and what to do there in the report.
 * Release this spec's task claims for this run, so that a new run does not find them busy. Use the existing claim functions in `src/claude_kiro/worktrees.py`.
 * Read merged and unfinished tasks from `ck worktree report`, and write `runs/<RUN>.result.json` as a `WorkflowResult` with `status`, `reason`, `resetsAt` (null when Antigravity stated no time) and the `resume` command.
 
@@ -1198,11 +1199,11 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 **Verified by:** Task 80
 
 **Acceptance:**
-- [ ] After it ran, the target has no open merge and is at a landed commit (12.2)
+- [ ] After it ran, the target has no open merge and is at a landed commit, unless ending the merge could lose uncommitted work (12.2)
 - [ ] Uncommitted changes are in the patch before the checkout is restored; in a checkout that is not ck's, at most an open merge is aborted, and no uncommitted or untracked file changes
 - [ ] Task commits and worktrees are kept, and the claims of other specs and runs stay
 - [ ] The report has merged and unfinished tasks, the resume command, and a return time only when one was given (12.3)
-- [ ] A target that cannot be cleaned is named, with exit 1
+- [ ] A target that cannot be cleaned is named, with what to do there and exit 1
 - [ ] When the patch cannot be written, nothing is aborted or restored, and the exit code is 1
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record), Task 80 (its tests are the oracle)
@@ -1409,11 +1410,11 @@ Each call has a role, a prompt and an optional schema, and goes through the same
 **Status:** Not Started
 **Track:** test
 **Requirements:** 9.2, 9.3, NFR-1
-**Description:** Implement TC-60, TC-64, TC-102, TC-103 and P-19 of property suite TC-68. `--harness nope` lists `claude` and `antigravity` (TC-60); output without a harness equals the baseline, and so does `--harness claude` (TC-64). P-19: for any valid option set, no harness equals `--harness claude`, through CLI dry runs at 15 examples. TC-102 and TC-103 add no test code: they are the existing Python, JS and OpenCode suites, listed under Verify. Those two and the first half of TC-64 pass today and must keep passing. Property tests are named `test_tc68_p19_<slug>`.
+**Description:** Implement TC-60, TC-64, TC-102, TC-103 and P-19 of property suite TC-68. `--harness nope` lists `claude` and `antigravity` (TC-60); output without a harness equals the baseline, and so does `--harness claude` (TC-64). P-19: for any valid option set, no harness equals `--harness claude`, through CLI dry runs at 15 examples. TC-102 and TC-103 add no test code: they are the existing Python, JS and OpenCode suites, listed under Verify. TC-102 and the first half of TC-64 pass today, TC-103 passes after Task 82, and all must keep passing. Property tests are named `test_tc68_p19_<slug>`.
 **Files:**
 - `tests/test_agy_run.py` - TC-60, TC-64
 - `tests/test_agy_run_properties.py` - P-19
-**Verify:** `uv run pytest -q tests/test_agy_run.py -k "tc60_ or tc64_"` `uv run pytest -q tests/test_agy_run_properties.py -k "p19_"` `uv run pytest -q tests/test_run.py tests/test_workflow_scripts.py` `cd opencode && npm run sync-vendor && npm run vendor:check && npm test`
+**Verify:** `uv run pytest -q tests/test_agy_run.py -k "tc60_ or tc64_"` `uv run pytest -q tests/test_agy_run_properties.py -k "p19_"` `uv run pytest -q tests/test_run.py tests/test_workflow_scripts.py` `cd opencode && npm ci --prefer-offline && npm run sync-vendor && npm run vendor:check && npm test`
 **Properties:** P-19
 **Verifies:** Task 55
 
@@ -1427,7 +1428,7 @@ Each call has a role, a prompt and an optional schema, and goes through the same
 - [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
 - [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
-**Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 9 (dry-run baseline)
+**Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 9 (dry-run baseline), Task 82 (runs the OpenCode suite it repairs)
 **Complexity:** Medium
 **Risk:** normal
 
@@ -1571,7 +1572,7 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 **Status:** Not Started
 **Track:** test
 **Requirements:** 10.7, 11.2
-**Description:** Implement TC-75 over the Antigravity section of `README.md`: the always-denied list is there, with the statement that it matches command text and does not stop a determined workaround. The direct command is in a fenced `bash` block right after the marker `<!-- agy-direct-run -->`, has `<spec>` as its only placeholder (the model slug is a real value), sets `CK_RUN_HEADLESS=1`, has both flags, and the text says that it has no ck pre-checks, logs or notifications.
+**Description:** Implement TC-75 over the Antigravity section of `README.md`: the always-denied list is there, with the statement that it matches command text and does not stop a determined workaround. The direct command is in a fenced `bash` block right after the marker `<!-- agy-direct-run -->`, has `<spec>` as its only placeholder (the model slug is a real value), sets `CK_RUN_HEADLESS=1`, has both flags, and the text says that it has no ck pre-checks, logs or notifications. It also warns that without `CK_RUN_HEADLESS=1` the always-denied list is off and a failing guard lets calls through.
 **Files:**
 - `tests/test_agy_docs.py` - TC-75
 **Verify:** `uv run pytest -q tests/test_agy_docs.py`
@@ -1594,7 +1595,7 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 **Requirements:** 5.1, 9.5, 10.7, 11.2, 13.3
 **Description:** Add an Antigravity section to `README.md`: install and update (`ck antigravity install`, again after `ck update`), the six commands, the default role mapping with a configuration example, `ck run <spec> --harness antigravity`, `ck doctor --harness antigravity`, and the tested version.
 
-Give the direct command in full, in a fenced `bash` block right after the marker `<!-- agy-direct-run -->`, with `<spec>` as its only placeholder. Copy it from design.md (Unattended runs), with `CK_RUN_HEADLESS=1`, both flags and `--no-server`. State that it has no ck pre-checks, logs or notifications around it.
+Give the direct command in full, in a fenced `bash` block right after the marker `<!-- agy-direct-run -->`, with `<spec>` as its only placeholder. Copy it from design.md (Unattended runs), with `CK_RUN_HEADLESS=1`, both flags and `--no-server`. State that it has no ck pre-checks, logs or notifications around it, and warn that without `CK_RUN_HEADLESS=1` the always-denied list is off and a failing guard lets calls through.
 
 List the always-denied actions, and state that the list matches command text and does not stop a determined workaround. State what is weaker than in Claude Code: permissions are skipped, Antigravity decides what leaves the sandbox, and there is no confirmed network allowlist or removal of credential variables.
 
@@ -1606,7 +1607,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 
 **Acceptance:**
 - [ ] The direct command works when only the spec name is filled in, and has both flags (11.2)
-- [ ] The limits of the direct command and of the always-denied list are stated (10.7, 11.2)
+- [ ] The limits of the direct command, the warning about the missing marker, and the limits of the always-denied list are stated (10.7, 11.2)
 - [ ] The default model of every role is documented (5.1)
 
 **Dependencies:** Task 60 (its tests are the oracle)
@@ -2057,7 +2058,7 @@ If the quota ends the run, resume it later with the reported command and run the
 **Status:** Not Started
 **Track:** test
 **Requirements:** 8.8, 12.2
-**Description:** Implement TC-110 through the real `ck antigravity finish` on real temporary repositories, with run files written as design.md (Run files) describes. Cases: (a) an integration worktree with an open merge, uncommitted edits (also binary and non-ASCII names) and an untracked file ends clean, and the saved patch, applied to the same commit, gives back the same bytes; (b) a target that is the user's own checkout keeps its uncommitted and untracked files byte-identical and is named in the report; (c) when the patch cannot be written, nothing is aborted or restored and the exit code is 1; (d) a second run changes nothing; (e) the claims of another spec and of another run remain. Task commits, branches and task worktrees are kept in every case.
+**Description:** Implement TC-110 through the real `ck antigravity finish` on real temporary repositories, with run files written as design.md (Run files) describes. Cases: (a) an integration worktree with an open merge, uncommitted edits (also binary and non-ASCII names) and an untracked file ends clean, and the saved patch, applied to the same commit, gives back the same bytes; (b) a target that is the user's own checkout keeps its uncommitted and untracked files byte-identical and is named in the report, and when its open merge cannot be aborted without touching those files, the merge stays open, the report says what to do, and the exit code is 1; (c) when the patch cannot be written, nothing is aborted or restored and the exit code is 1; (d) a second run changes nothing; (e) the claims of another spec and of another run remain. Task commits, branches and task worktrees are kept in every case.
 **Files:**
 - `tests/test_agy_finish.py` - TC-110
 **Verify:** `uv run pytest -q tests/test_agy_finish.py`
@@ -2092,6 +2093,36 @@ If the quota ends the run, resume it later with the reported command and run the
 **Dependencies:** Task 13 (its tests are the oracle), Task 75 (runs the check it adds), Task 76 (uses the plugin its checks have shown to work)
 **Complexity:** Low
 **Risk:** safety (real agent with permissions skipped; spends account quota)
+
+---
+
+### Task 82: Bring the nine outdated OpenCode tests up to date
+**Status:** Not Started
+**Track:** test
+**Requirements:** NFR-1
+**Description:** Nine of the 166 tests in `opencode/test/` fail on the code this spec starts from, because `plugin/` moved on and they did not. The user approved editing their outdated assertions (PLAN.md, D10). Change tests only, and keep what each one checks.
+* `agents.test.ts` (2 tests): the agent list and its count lack `ck-arbiter`, `ck-auditor` and `ck-runner`.
+* `commands.test.ts` (2 tests): the skill and command lists lack `explore`.
+* `runner.test.ts` (3 tests): the arguments lack `agents`, which `spec-implement.js` now requires. Give them a valid one.
+* `schema.test.ts` (2 tests): they look for the schemas `PLAN` and `LAND`, which the workflow no longer defines under those names. Require the schemas that exist now. Check that null is accepted for `checkGreen` where the workflow reads it today.
+
+Delete no test and no assertion. If a check has nothing left to apply to, park the task as needs-input and quote the test. If a failure turns out to be a real bug in `opencode/src/`, park it and say so.
+**Files:**
+- `opencode/test/agents.test.ts` - current agent list
+- `opencode/test/commands.test.ts` - current skill list
+- `opencode/test/runner.test.ts` - valid `agents` argument
+- `opencode/test/schema.test.ts` - current schema names
+**Verify:** `cd opencode && npm ci --prefer-offline && npm run sync-vendor && npm run vendor:check && npm test`
+**Verifies:** Task 17
+
+**Acceptance:**
+- [ ] All OpenCode tests pass, and there are at least 166
+- [ ] No test is deleted, skipped or marked todo, and no file outside `opencode/test/` changes
+- [ ] Each changed assertion is as strict as before: exact lists stay exact
+
+**Dependencies:** None
+**Complexity:** Low
+**Risk:** normal
 
 ---
 
@@ -2180,6 +2211,7 @@ graph TD
   T79["79 Capture real hook payloads from agy"]
   T80["80 Test what a stopped run leaves behind"]:::test
   T81["81 Run the create live check and commit its record"]
+  T82["82 Bring the nine outdated OpenCode tests up to date"]:::test
 
   T1 --> T2
   T2 --> T3
@@ -2374,6 +2406,8 @@ graph TD
   T76 --> T78
   T77 --> T78
   T81 --> T78
+  T82 --> T17
+  T82 --> T54
   T7 --> T79
   T8 --> T79
   T9 --> T79
@@ -2390,5 +2424,5 @@ graph TD
 ## Schedule
 
 There are no waves: each task starts as soon as its own Dependencies are merged, so the plan is the dependency graph above.
-- **Ready at start:** Task 1
-- **Critical path:** Task 1 -> Task 2 -> Task 3 -> Task 4 -> Task 6 -> Task 7 -> Task 9 -> Task 79 -> Task 23 -> Task 26 -> Task 31 -> Task 34 -> Task 43 -> Task 50 -> Task 67 -> Task 75 -> Task 81 -> Task 78 (18 of 81 tasks; the floor on wall-clock time however many agents run)
+- **Ready at start:** Task 1, Task 82
+- **Critical path:** Task 1 -> Task 2 -> Task 3 -> Task 4 -> Task 6 -> Task 7 -> Task 9 -> Task 79 -> Task 23 -> Task 26 -> Task 31 -> Task 34 -> Task 43 -> Task 50 -> Task 67 -> Task 75 -> Task 81 -> Task 78 (18 of 82 tasks; the floor on wall-clock time however many agents run)

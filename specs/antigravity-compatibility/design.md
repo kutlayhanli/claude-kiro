@@ -57,7 +57,7 @@ Facts read from `agy` 1.6.1 and its docs on 2026-12-19, in addition to EXPLORE.m
   `"timeout"` and the file as seen, so the gate is not run again on the next shell command (7.1, 7.4).
 - `src/claude_kiro/hooks/stop_verify.py` - in the session's own checkout it already lists any claim that is not
   `"pass"`. In a linked task worktree it lists only `"fail"`, so a timed-out gate there would be dropped. That branch now
-  also lists `"timeout"` (7.5). A task there without any claim is work in flight and is treated as today. The message says
+  also lists `"timeout"` (7.5). A task there without any claim is work in flight and is not named, as today (7.5). The message says
   "gate did not finish" for `"timeout"`. Claude Code never records `"timeout"`, so nothing changes there.
 - `src/claude_kiro/worktrees.py` and `src/claude_kiro/protect.py` - both `PROTECTED_PATHS` tuples gain `.agents/**`,
   `**/.agents/**`, `.gemini/**`, `**/.gemini/**` and `.antigravity-plugin/**` (8.9). This applies to landings from every
@@ -266,9 +266,10 @@ of theirs does not count. `resets_at` is the time in the refusal text, else the 
 `finish` cleans the target checkout (8.8, 12.2):
 - *ck's integration worktree:* first it saves all uncommitted work, with untracked files and the state of an open merge, as
   a binary patch against `HEAD` beside the run files. Then it aborts the merge and restores the checkout. If the patch
-  cannot be written, it changes nothing there, names the checkout in the report and exits 1.
+  cannot be written, it changes nothing there, names the checkout and what to do in the report, and exits 1.
 - *any other checkout:* it only aborts an open merge, and only if git can do that without touching uncommitted or untracked
-  files; otherwise it exits 1. It saves and restores nothing, and names the checkout in the report.
+  files; otherwise it leaves the merge open and exits 1 (12.2). It saves and restores nothing, and names the checkout and
+  what to do there in the report.
 
 It releases this spec's task claims of this run, so a resumed run does not find them busy, and reads merged and unfinished
 tasks from `ck worktree report`. A second call changes nothing. Starting the spec again skips Done tasks, as today (12.4).
@@ -284,7 +285,8 @@ CK_RUN_HEADLESS=1 agy -p "/spec-implement <spec> all" --dangerously-skip-permiss
 
 The environment also carries `CK_RUN_NOTIFY`, `CK_PROGRESS_DIR` and `CK_ANTIGRAVITY_RUN` (the run ID, used for the result
 file). The documented direct command is this same line without the extra variables. `CK_RUN_HEADLESS=1` in it is what
-makes the hooks treat the run as unattended (11.3).
+makes the hooks treat the run as unattended (11.3). A headless call without it gets the interactive rules: no always-denied
+list, and a failing guard lets calls through. The README warns about this (11.2).
 
 | `ck run` option | With `antigravity` |
 |---|---|
@@ -394,7 +396,9 @@ those rules.
 - *Credential files:* `CREDENTIAL_PATHS` from `cli/run.py`, files below those directories, and any file named `.env` or
   `.env.*`. File tools are checked by given path and by resolved path. In shell text, every word and redirect target is
   split at quotes, `=`, `:`, `,`, `@` and brackets, then `~`, `$HOME` and relative parts are resolved. The message of
-  `git commit`, `tag`, `merge` and `notes` (`-m`, `--message`) is not checked.
+  `git commit`, `tag`, `merge` and `notes` (`-m`, `--message`, also combined as in `-am`) is not checked when it is
+  literal text. A message that contains `$(` or a backtick is checked like any other text, whatever its quotes. A
+  message file (`-F`, `--file`) is a path and is checked.
 
 ## Data Models
 
@@ -740,7 +744,7 @@ sequenceDiagram
 | 10.6 | `decide_options` |
 | 10.7 | README; `ck antigravity install` output links to it |
 | 11.1 | Same skill and `prepare` as Story 9 |
-| 11.2 | README: the full command and what it lacks |
+| 11.2 | README: the full command, what it lacks, and the warning about the missing marker |
 | 11.3 | `CK_RUN_HEADLESS=1` and `--no-server` in the command |
 | 12.1 | `classify_failure`; no answer to the failed call; `{t:"stop"}` |
 | 12.2 | Runner waits for running `ck` commands; `finish`, also called by `ck run` when the main agent was refused |
@@ -756,7 +760,7 @@ sequenceDiagram
 | 14.3 | `live-check guard` |
 | 14.4 | Live check record: models, duration, `usageBefore`, `usageAfter` |
 | 14.5 | `live-check create` through `ck run --command create`; `decide_live` |
-| NFR-1 | Claude and OpenCode paths change only where listed under Existing Components |
+| NFR-1 | Claude and OpenCode paths change only where listed under Existing Components; the nine outdated OpenCode tests are updated first (Task 82) |
 | NFR-2 | Generated plugin; launcher and host copied from the package; comparison with `plugin/` |
 | NFR-3 | See Performance |
 | NFR-4 | `deadline_for`: 20 s of 30 s, 585 s of 600 s |
