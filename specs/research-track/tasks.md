@@ -1721,7 +1721,7 @@ workflow does not appear before the approval paragraph. Tests named `test_tc8_re
 **Files:**
 - `tests/test_research_redteam_story2.py` - adversarial 2.2, 2.6 cases
 **Verify:** `uv run pytest -q tests/test_research_redteam_story2.py`
-**Verifies:** Task 51 (research skill approval and keep-or-regenerate steps; the guide text it also reads lands first in Task 50)
+**Verifies:** Task 51 (research skill approval and keep-or-regenerate steps; the guide section it also reads lands first in Task 50, and Task 51 adds that section's approval condition)
 
 **Acceptance:**
 - [x] Written from requirements only, before and without reading the implementation
@@ -1816,16 +1816,19 @@ The README half of TC-83 is checked at Task 51, together with the research skill
 6. Always run `ck progress end`.
 7. When `synthesis.gateOk` is false and `rejectedTo` is null, run `ck gate <spec> --research --synthesis --reject --json` first (8.6). Print the summary (answered, unverified-heavy, failed, never started with reasons, stopped at the spend cap, ledger write errors, failed synthesis checks and the rejected file's name) and ask: back to `/spec:plan` or on to `/spec:create`.
 State that research runs in-session only (not under `ck run`), and point to the README's `WebFetch`/`WebSearch` allow rule (TC-83).
+Also edit the "/spec:research (no Workflow tool)" section that Task 50 wrote in `plugin/resources/without-workflow-tool.md`: before its first command or agent (`ck stats begin`, `ck progress begin`, `spec:researcher`), say that these steps start only after I have approved the task list `/spec:research` showed me (2.2). It restates the condition from step 3 and does not ask again. Change nothing else in the guide; Task 52 regenerates its vendored copy.
 Harness Contract: owns `plugin/skills/research/SKILL.md` launching `name: "spec:spec-research"` with the vendor-mode fallback and the `without-workflow-tool.md` reference.
 **Files:**
 - `plugin/skills/research/SKILL.md` - new skill
-**Verify:** `uv run pytest -q tests/test_research_docs.py -k "tc8_ or tc9_ or tc13_ or tc83_"` `uv run pytest -q tests/test_research_redteam_story2.py`
+- `plugin/resources/without-workflow-tool.md` - approval condition at the start of the research section
+**Verify:** `uv run pytest -q tests/test_research_docs.py -k "tc8_ or tc9_ or tc12_ or tc13_ or tc83_"` `uv run pytest -q tests/test_research_redteam_story2.py`
 **Verified by:** Task 47, Task 48
 
 **Acceptance:**
 - [ ] The skill refuses and points to `/spec:plan` on a failed readiness check
 - [ ] It asks keep or regenerate before touching an existing `research-tasks.md`
 - [ ] It shows the task list (with defaulted caps marked) and waits for approval before launching
+- [ ] The without-workflow guide's research section says, before its first command or agent, that its steps start only after I approved the shown task list
 - [ ] It launches `spec:spec-research` with the vendor-mode fallback, references `without-workflow-tool.md` and `ck stats begin --kind research`, and always runs `ck progress end`
 - [ ] It ends with the summary and the plan-or-create question
 

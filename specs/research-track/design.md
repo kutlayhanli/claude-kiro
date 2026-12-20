@@ -176,7 +176,10 @@ checkout is unaffected (6.1, 6.6, 6.8).
   model and effort from `ck agents --json` (4.8) and told to Read its ticket (from the `ck progress begin` JSON) first; it runs `ck cost --run <run key> --json` before each start and does
   not start a task at the cap or on unknown spend (7.4, 7.6). It says that a fetch the main session makes itself is
   unattributed and proves nothing, and that where the harness leaves no readable transcripts spend becomes unknown once
-  an agent has run, so tasks after the first starts will not start; the skill tells me this before I approve.
+  an agent has run, so tasks after the first starts will not start; the skill tells me this before I approve. The
+  section opens, before its first command (`ck stats begin`, `ck progress begin`) or agent, by saying that its steps
+  start only after I have approved the task list `/spec:research` showed me (2.2). The skill's step 3 still asks for
+  the approval; the guide restates the condition and does not ask a second time.
 - `tests/test_plugin.py`, `tests/test_gate.py`, `tests/test_guard_postcheck.py`, `tests/js/load_decisions.mjs` - pinned
   lists, the hooks.json/`HOOK_SETTINGS` parity test, the pinned installed-hook lists and the decisions loader learn the
   new skill, agents, workflow, hook entries and decision names (test plan owns the details).
@@ -881,7 +884,7 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 1.8 | `DEFAULT_CAPS`, `DEFAULT_SPEND_CAP_USD`, `cap_defaulted`/`capsDefaulted` shown by plan and research skills |
 | 1.9 | `plugin/skills/explore/SKILL.md` "when to use" text |
 | 2.1 | research SKILL step 3; `research-tasks.md` format; `parse_research_tasks_text` |
-| 2.2 | research SKILL step 3 approval before step 4 |
+| 2.2 | research SKILL step 3 approval before step 4; without-workflow guide research section opens with the same condition |
 | 2.3 | research SKILL step 3 revise-and-show loop |
 | 2.4 | `research_readiness` Status rule; `ck principles check --research` exit 1; skill stops |
 | 2.5 | `research_readiness` section rule |
