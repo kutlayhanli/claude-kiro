@@ -79,6 +79,9 @@ DEFAULTS: Dict[str, Dict[str, Any]] = {
     # Resolves a merge conflict in the task worktree. A bad resolution lands broken
     # or weakened code on the target, so it gets a strong model.
     "resolver": {"model": "opus", "effort": "high"},
+    # Research track: the researcher writes findings, the verifier re-checks each claim.
+    "researcher": {"model": "sonnet", "effort": "medium"},
+    "verifier": {"model": "sonnet", "effort": "high"},
     # How many tasks may have an implementing agent at work at once (review and the
     # merge queue don't count). null = unlimited; lower it for memory-heavy test
     # suites or a tight usage budget.
@@ -115,6 +118,8 @@ ROLE_KEYS = {
     "arbiter": {"model", "effort", "risky_model", "risky_effort"},
     "orchestrator": {"model", "effort"},
     "resolver": {"model", "effort"},
+    "researcher": {"model", "effort"},
+    "verifier": {"model", "effort"},
     "run": {"max_concurrent", "allowed_domains", "budget_usd", "budget_per_task_usd", "finish_first", "handoff", "analytics", "machine_label", "notify_command",
             "eta_slip_minutes"},
 }

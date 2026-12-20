@@ -976,7 +976,7 @@ commands) and `test_tc19_registration` in `tests/test_guard_postcheck.py` (the `
 ---
 
 ### Task 27: Add the researcher and verifier agent roles and agent files
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.1, 4.3, 4.6, 4.7, 4.9
 **Description:**
@@ -1000,9 +1000,9 @@ Harness Contract: owns `plugin/agents/researcher.md`, `plugin/agents/verifier.md
 **Verified by:** Task 26
 
 **Acceptance:**
-- [ ] `ck agents --json` lists `researcher` (sonnet, medium) and `verifier` (sonnet, high), and `ck agents set researcher.model opus` changes it
-- [ ] `researcher.md` grants only Read, Grep, Glob, Write, WebSearch and WebFetch; `verifier.md` has WebFetch and no WebSearch
-- [ ] Both agent bodies state the ticket-first, `unverified` and verdict rules above
+- [x] `ck agents --json` lists `researcher` (sonnet, medium) and `verifier` (sonnet, high), and `ck agents set researcher.model opus` changes it
+- [x] `researcher.md` grants only Read, Grep, Glob, Write, WebSearch and WebFetch; `verifier.md` has WebFetch and no WebSearch
+- [x] Both agent bodies state the ticket-first, `unverified` and verdict rules above
 
 **Dependencies:** Task 26 (its tests are the oracle)
 **Complexity:** Low
