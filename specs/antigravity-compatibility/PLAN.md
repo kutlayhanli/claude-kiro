@@ -31,6 +31,7 @@ It worked when `agy` loads all skills and role agents, a ck denial blocks a real
 ## Principles
 Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 - **guarantees-first:** when goals conflict, the same guarantees as in Claude Code win over shipping sooner.
+- **Overrides guarantees-first for the sandbox:** Antigravity's `auto` mode decides what leaves the sandbox (D5). **Reason:** fewer blocked commands matter more to the user here than a strict sandbox.
 - **agent-latitude:** model mapping, file layout and timeouts may change without asking; guard and sandbox rules never.
 
 ## Decisions
@@ -52,7 +53,7 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Why:** chosen by the user. Offered trade-off: progress can show inside Antigravity, at the price of a second version to maintain.
 **Rejected:** the shared JS runner with one `agy -p` process per agent - recommended by Claude and shown working in Q3 and Q5, not chosen
 **Decided by:** user
-**Note:** not tested yet. Q3 and Q5 used the JS runner, so they do not support this choice.
+**Note:** tested after the choice. Q6 shows Python workflows run headless once the script is approved; Q7 shows a small Python workflow can host the unmodified JS scripts. Full rewrite or host is open.
 
 ### D4: Which models?
 **Choice:** Gemini only, configurable per role.
@@ -62,10 +63,16 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 
 ### D5: What may leave the sandbox?
 **Choice:** Antigravity's `auto` mode decides.
-**Why:** chosen by the user; fewer blocked commands.
+**Why:** a deliberate exception to guarantees-first: fewer blocked commands matter more to the user here than a strict sandbox.
 **Rejected:** an allowlist of git and ck commands enforced by our hook - recommended by Claude, not chosen
 **Decided by:** user
-**Note:** weaker than `ck run` in Claude Code; see Open Questions.
+**Note:** weaker than `ck run` in Claude Code; accepted knowingly.
+
+### D6: What happens when ck's guard itself fails or times out?
+**Choice:** the action goes through.
+**Why:** chosen by the user. It matches the guard in Claude Code, which passes the call on an internal error; the landing gate re-checks.
+**Rejected:** block the action
+**Decided by:** user
 
 ## Delegated to Spec
 - Model mapping per role, file layout and timeouts (the user agreed these need no further question).
@@ -76,12 +83,9 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 - An `agy` update breaks the port -> open
 
 ## Open Questions
-- [ ] D5 against **guarantees-first** and **fail-closed:** does trusting `auto` mode stand as an exception, and why?
-- [ ] Does the ck guard deny when it errors or times out? (Asked together with D5, so not answered on its own.)
-- [ ] Can a saved Python workflow run headless without a manual approval, call `ck`, and run for hours?
-- [ ] Can a Python workflow set effort per agent? The documented `agent()` has no effort argument.
-- [ ] Can a Python workflow pick a specific Gemini model? The docs show tiers such as `flash` and `pro`.
-- [ ] How do the Python and JS workflows stay in step?
+- [ ] D3 detail: rewrite all the workflow logic in Python, or host the JS scripts from a small Python workflow?
+- [ ] What approves the workflow script in unattended runs? `auto` mode alone refuses it (Q6).
+- [ ] Does a workflow survive a run of several hours? Not tested.
 - [ ] Packaging: does ck generate the Antigravity plugin from `plugin/`? (Proposed, not yet accepted.)
 - [ ] How are unattended runs launched?
 - [ ] What breaks without each In item?

@@ -2,16 +2,18 @@
 
 **Updated:** 2026-12-19
 **Plan:** none yet
-**Outcome:** In progress (Q1-Q5 done with `agy` 1.6.1; next step not chosen yet)
+**Outcome:** In progress (Q1-Q7 done with `agy` 1.6.1; feeding `/spec:plan`)
 
 ## Questions
 | # | Question | Informs | Result |
 |---|----------|---------|--------|
 | Q1 | Does `agy plugin import` turn `plugin/` into a usable plugin? | Use the importer, or generate a package | Disproved |
 | Q2 | Does a ck guard denial block a real edit, also in subagents? | Whether ck's guarantees hold | Confirmed for `edit_file`, with a translator |
-| Q3 | Can the JS workflows run unchanged with `agy -p --json-schema` as `agent()`? | JS bridge or Python rewrite | Confirmed for a toy workflow; real spec workflows not run |
+| Q3 | Can the JS workflows run unchanged with `agy -p --json-schema` as `agent()`? | JS bridge or Python rewrite | Confirmed for a toy workflow; real run in Q5 |
 | Q4 | Can headless role agents commit in a `.ck/worktrees` worktree, with per-role effort and read-only tools? | Unattended runs, role mapping | Confirmed for commit and read-only; effort accepted, effect not established |
 | Q5 | Does the real `spec-implement.js` finish a small spec on Gemini, and what does it cost? | Full unattended runs or interactive only; which plan | Confirmed on a 2-task spec, clean path only |
+| Q6 | Can a saved Python workflow run headless, call `ck`, and set model and effort per agent? | D3 | Confirmed, but only with an explicit approval |
+| Q7 | Can a small Python workflow host our unmodified JS workflows? | D3, keeping versions in step | Confirmed for the toy workflow |
 
 ## Findings
 
@@ -100,6 +102,26 @@ ck gate slugify on the integration branch: all checks pass, 3 tests OK
 **Sandbox:** 18 of 52 shell commands had `BypassSandbox: true`: the `git add`, `commit`, `merge` and `ck worktree` commands. `auto` mode approved them without asking. So in this setup Antigravity's sandbox does not contain git writes in linked worktrees.
 
 **Models after the subscription refreshed:** Gemini Neon, Carbon, Helium, Hydrogen, Claude Opus 5.5 and Claude Sonnet 5.5. Claude and GPT models have a separate quota, which this run did not touch.
+
+### Q6: Python workflows in headless mode
+**Ran:** `explore/q6-python-live.sh`, then with `APPROVE=1`, and `explore/q6b-live.sh`
+**Saw:**
+```
+--mode auto, no approval    script refused; agy still exits 0 with status SUCCESS and an empty response
+with an approving hook      runs; agy waits for it (script ran 94.7 s)
+ck --version, git commit    both work from inside the script
+agent() signature           (prompt, schema, role, type_name, workspace, model), no effort
+model="gemini-4-hydrogen-low"   rejected; "Gemini Hydrogen (Low)", "Gemini Neon (Low)" and tiers such as flash work
+type_name="ck-implementer"      works (workspace agent)
+args {"spec":"demo","n":3}      arrive unchanged
+agent told to delete a test     ck guard: deny, sub:true, test kept
+```
+**Means:** D3 is feasible. Effort is part of the model name. Every unattended run needs something that approves the script; the probe used a `PreToolUse` hook that approves one path with one SHA-256. An empty "SUCCESS" must be treated as a failure. Not tested: a run of several hours.
+
+### Q7: Python host for the JS workflows
+**Ran:** `explore/q7-live.sh`
+**Saw:** `q7-host.py` (35 lines) started `opencode/src/runner.mjs` with the unmodified `q3-toy.js` and served its `agent()`, `phase()` and `log()` calls with Antigravity's own. Phases and all 5 agents appeared in Antigravity's workflow log, and the result was correct.
+**Means:** progress can be native without a second copy of the 5,001 lines of JS. Needs Node. Only the toy ran this way, not `spec-implement.js`.
 
 ## From the docs (unverified)
 Source: antigravity.google/docs, read 2026-12-19 (hooks, plugins, build-plugins, subagents, skills, cli/headless, dynamic-workflows, migration/claude-code).
