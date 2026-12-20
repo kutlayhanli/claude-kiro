@@ -407,3 +407,56 @@ def test_p40_a_plan_may_be_decided_exactly_when_the_real_section_holds_a_bullet(
     text, expected = case
     ok, reason = plan_may_be_decided(text)
     assert ok is expected, (text, ok, reason)
+
+
+# --------------------------------------------------------------------------- research-track TC-3, TC-4 (Status `Research planned`)
+
+
+def _research_check(tmp_path, *, status="Research planned", empty_principles=False, drop_informs_of=None, research=False):
+    import research_helpers as rh
+
+    project = rh.research_project(tmp_path, research_questions=("Q1", "Q2"))
+    text = project.plan_path.read_text()
+    if empty_principles:
+        text = text.replace("- Every claim cites a source that was actually fetched\n", "")
+    if drop_informs_of:
+        head, _, tail = text.partition(f"### {drop_informs_of}:")
+        first = tail.split("\n")
+        idx = next(i for i, ln in enumerate(first) if ln.startswith("**Informs:**"))
+        del first[idx]
+        text = head + f"### {drop_informs_of}:" + "\n".join(first)
+    project.plan_path.write_text(text.replace("**Status:** Research planned", f"**Status:** {status}"))
+    args = ["principles", "check", project.spec, "--json"] + (["--research"] if research else [])
+    out = project.ck(*args)
+    return out, rh._json_or_none(out.stdout)
+
+
+def test_tc3_research_planned_with_a_principles_bullet_passes_like_decided(tmp_path):
+    out, data = _research_check(tmp_path / "a")
+    decided_out, decided = _research_check(tmp_path / "b", status="Decided")
+    assert out.exit_code == 0, out.output
+    assert data == {"ok": True, "reason": "ok"}
+    assert decided_out.exit_code == 0 and decided == data
+    assert out.stdout == decided_out.stdout
+
+
+def test_tc4_research_planned_with_empty_principles_fails_like_decided(tmp_path):
+    out, data = _research_check(tmp_path / "a", empty_principles=True)
+    decided_out, decided = _research_check(tmp_path / "b", status="Decided", empty_principles=True)
+    assert out.exit_code == 1, out.output
+    assert data is not None and data["ok"] is False
+    assert decided_out.exit_code == 1 and decided == data
+
+
+def test_tc3_research_flag_passes_when_every_question_names_informs(tmp_path):
+    out, data = _research_check(tmp_path, research=True)
+    assert out.exit_code == 0, out.output
+    assert data is not None and data["ok"] is True
+
+
+def test_tc4_research_flag_fails_naming_the_question_without_informs(tmp_path):
+    out, data = _research_check(tmp_path, research=True, drop_informs_of="Q2")
+    assert out.exit_code == 1, out.output
+    assert data is not None and data["ok"] is False
+    assert "Q2" in json.dumps(data["problems"])
+    assert "Q1" not in json.dumps(data["problems"])

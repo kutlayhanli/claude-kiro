@@ -552,7 +552,7 @@ Harness Contract: owns the workflow `meta` and the pure block's `readyResearch`,
 ---
 
 ### Task 14: Test `ck principles check` on a `Research planned` plan
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 1.2, 1.3
 **Description:** Implement TC-3 and TC-4 in `tests/test_principles.py`. TC-3: PLAN.md with `**Status:** Research
@@ -567,9 +567,9 @@ question) when one does not.
 **Verifies:** Task 15 (ck principles check --research)
 
 **Acceptance:**
-- [ ] Real `ck principles check` subprocess on a real git repo
-- [ ] The `--research` variant fails before the implementation on the unknown option
-- [ ] Existing principles tests unchanged
+- [x] Real `ck principles check` subprocess on a real git repo
+- [x] The `--research` variant fails before the implementation on the unknown option
+- [x] Existing principles tests unchanged
 
 **Dependencies:** Task 1 (research_project factory)
 **Complexity:** Low
