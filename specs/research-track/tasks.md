@@ -1699,7 +1699,7 @@ WebFetch allow rule.
 ---
 
 ### Task 48: Red-team Story 2's approval and no-overwrite rules
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.2, 2.6
 **Description:** Try to break each SHALL NOT clause of Story 2 with adversarial inputs: unusual surface forms,
@@ -1719,9 +1719,9 @@ workflow does not appear before the approval paragraph. Tests named `test_tc8_re
 **Verifies:** Task 51 (research skill approval and keep-or-regenerate steps; the guide text it also reads lands first in Task 50)
 
 **Acceptance:**
-- [ ] Written from requirements only, before and without reading the implementation
-- [ ] Reads the real shipped text by position; no copies of the text
-- [ ] Fails before the implementation because the research skill does not exist
+- [x] Written from requirements only, before and without reading the implementation
+- [x] Reads the real shipped text by position; no copies of the text
+- [x] Fails before the implementation because the research skill does not exist
 
 **Dependencies:** None
 **Complexity:** Low
