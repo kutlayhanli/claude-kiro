@@ -56,9 +56,12 @@ try {
       return { task: m[1], startedAt: r && r.startedAt, finishedAt: r && r.finishedAt, ...override[m[1]] }
     }
     if (patch && /^plan \\d+/.test(opts.label) && r && !r.error) {
-      const done = [...new Set([...(r.done || []), ...(patch.done || [])])]
-      const deps = { ...(r.deps || {}), ...(patch.deps || {}) }
-      return { ...r, done, deps }
+      // A thin call answers in the CK_CALL envelope ({ exitCode, json }): the plan to patch is its json.
+      const plan = r.json && typeof r.json === 'object' ? r.json : r
+      const done = [...new Set([...(plan.done || []), ...(patch.done || [])])]
+      const deps = { ...(plan.deps || {}), ...(patch.deps || {}) }
+      const patched = { ...plan, done, deps }
+      return plan === r ? patched : { ...r, json: patched, stdout: JSON.stringify(patched) }
     }
     return r
   }
