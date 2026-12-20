@@ -260,7 +260,7 @@ the real CLI) lives in Task 34. Module map `PROPERTIES = {"P-1": ..., "P-4": ...
 ---
 
 ### Task 6: Add research path constants and the research-tasks.md parser, readiness check and planner
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.7, 1.8, 2.1, 2.4, 2.5, 3.1, 3.4, 3.5, 7.8, NFR-2
 **Description:** Create `src/claude_kiro/research_tasks.py` using the stdlib only, with the types and constants in design.md "research_tasks.py types": `DEFAULT_CAPS = {"brief": 30, "standard": 80, "deep": 160}`, `DEFAULT_SPEND_CAP_USD = 25.0`, `PLAN_STATUSES_FOR_RESEARCH`, and the dataclasses `ResearchTask`, `ResearchTasksDoc`, `ResearchPlan` and `Readiness`. It holds three pure seams:
@@ -277,11 +277,11 @@ Harness Contract: owns the test plan's `research_plan.plan`, `parse_research_tas
 **Verified by:** Task 5
 
 **Acceptance:**
-- [ ] A task with no `**Cap:**` gets `DEFAULT_CAPS[depth]` and `cap_defaulted=True`; a missing spend cap becomes 25.0 with `spend_cap_defaulted=True`; a missing run call cap becomes the sum of the task caps
-- [ ] `plan_research` orders ready tasks by longest dependency chain, then by task number, and returns cycles and unknown deps with an empty ready set
-- [ ] `research_readiness` refuses a missing PLAN.md, any other Status, a missing `## Research`, and a question with no Informs, each with the reason text from design.md Error Handling (checked through `ck principles check --research` at Task 15)
-- [ ] The `## Research` example in design.md passes `research_readiness`; a section whose only content is bullets or a table holds no question and is refused (checked through the plan skill's example by TC-1 at Task 49)
-- [ ] The same input always gives identical output (no clock, no randomness, sorted where order is not semantic)
+- [x] A task with no `**Cap:**` gets `DEFAULT_CAPS[depth]` and `cap_defaulted=True`; a missing spend cap becomes 25.0 with `spend_cap_defaulted=True`; a missing run call cap becomes the sum of the task caps
+- [x] `plan_research` orders ready tasks by longest dependency chain, then by task number, and returns cycles and unknown deps with an empty ready set
+- [x] `research_readiness` refuses a missing PLAN.md, any other Status, a missing `## Research`, and a question with no Informs, each with the reason text from design.md Error Handling (checked through `ck principles check --research` at Task 15)
+- [x] The `## Research` example in design.md passes `research_readiness`; a section whose only content is bullets or a table holds no question and is refused (checked through the plan skill's example by TC-1 at Task 49)
+- [x] The same input always gives identical output (no clock, no randomness, sorted where order is not semantic)
 
 **Dependencies:** Task 5 (its tests are the oracle)
 **Complexity:** Medium

@@ -84,3 +84,10 @@ def is_scaffold_path(rel_path: str, extra_patterns: Optional[List[str]] = None) 
     if any(path.match(pattern) for pattern in SCAFFOLD_FILES):
         return True
     return any(fnmatch.fnmatch(rel_path, pattern) for pattern in extra_patterns or [])
+
+# Research track: the workflow script, and where research files live (relative to a spec dir or project).
+RESEARCH_WORKFLOW = ".claude/workflows/spec-research.js"
+RESEARCH_TASKS = "research-tasks.md"
+RESEARCH_DIR = "research"
+RESEARCH_DOC = "RESEARCH.md"
+RESEARCH_STATE_DIR = ".ck/research"
