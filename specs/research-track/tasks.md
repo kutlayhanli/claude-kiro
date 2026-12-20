@@ -892,7 +892,7 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir inside t
 ---
 
 ### Task 25: Red-team Story 6's unattributed-is-never-proof and no-run pass-through rules
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.16, 6.4, 6.6, 6.8
 **Description:** Try to break each SHALL NOT clause of Story 6 with adversarial inputs: unusual surface forms,
@@ -913,9 +913,9 @@ stale marker older than `MARKER_TTL_S`; a marker file that is malformed JSON; a 
 **Verifies:** Task 28 (hook attribution and no-run pass-through)
 
 **Acceptance:**
-- [ ] Written from requirements only; real hook processes and the real gate seam, no network
-- [ ] Each found break is a separate named test
-- [ ] Fails before the implementation because the hook does not exist
+- [x] Written from requirements only; real hook processes and the real gate seam, no network
+- [x] Each found break is a separate named test
+- [x] Fails before the implementation because the hook does not exist
 
 **Dependencies:** Task 1 (hook wrapper, ticket binding, snapshot_tree, write_ledger)
 **Complexity:** Medium
