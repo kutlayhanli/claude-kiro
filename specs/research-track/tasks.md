@@ -1265,7 +1265,7 @@ Harness Contract: owns `ck plan <spec> --research [--json]`.
 ---
 
 ### Task 36: Test the evidence gate rules through `ck gate --research`
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 4.3, 4.5, 4.6, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 5.9, 5.11, 5.15, 5.17, 7.7, 8.2, 8.3, 8.4, 8.6, NFR-2
 **Description:** Implement TC-29, TC-30, TC-35, TC-36, TC-37, TC-38, TC-40, TC-41, TC-42, TC-44, TC-63, TC-94, TC-96, TC-104, TC-105 and the gate
