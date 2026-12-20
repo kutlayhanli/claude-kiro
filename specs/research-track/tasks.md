@@ -207,7 +207,7 @@ this property runs as soon as the parser seam lands. Module map
 ---
 
 ### Task 4: Fail closed on unknown Track values in the tasks.md parser
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 10.1, 10.2, 10.4, 10.5
 **Description:** In `src/claude_kiro/hooks/_shared/spec_parser.py` add the pure seam `classify_track(raw: Optional[str]) -> Literal["test","impl","unknown"]`. A value that starts with `test` is `"test"`. `impl` (any case, surrounding whitespace ignored), an empty value or no Track line is `"impl"`. Anything else, including `research` and `implementation`, is `"unknown"`. Add `track_error: Optional[str] = None` to `SpecTask`. In `parse_tasks_text` (the Track handling around lines 317-319), stop turning every non-test track into impl: store `track = classify_track(raw)`, and when the result is `"unknown"` set `track_error` to the raw value. Add `class TrackError(ValueError)` with `problems: List[Tuple[str, str]]` (task id, raw track) and the message `Task <n> has unknown Track '<value>' (known: test, impl)`, one line per offending task. Add `validate_tracks(tasks: Sequence[SpecTask]) -> None`, which raises `TrackError` naming every offending task. Do not raise from `parse_tasks_text`: hooks that call `parse_tasks` must keep working, and an `"unknown"` task owns no test files, so the guard treats it as untrusted. Then check that every `specs/*/tasks.md` in this repository still parses with no unknown track (10.5). If the test plan's harness name `UnknownTrackError` is kept, make it an alias of `TrackError`.
@@ -218,10 +218,10 @@ Harness Contract: owns `spec_parser.classify_track`, `validate_tracks`, `TrackEr
 **Verified by:** Task 3
 
 **Acceptance:**
-- [ ] `classify_track("test")`, `classify_track("test-integration")` -> `"test"`; `classify_track("impl")`, `classify_track(None)`, `classify_track("")` -> `"impl"`; `classify_track("research")`, `classify_track("implementation")`, `classify_track("docs")` -> `"unknown"`
-- [ ] `validate_tracks` raises `TrackError` whose message names each task with an unknown track and its value, and returns None when every track is known
-- [ ] A task with no Track line parses exactly as before
-- [ ] Every existing `specs/*/tasks.md` in the repo passes `validate_tracks` (checked through `ck plan` by TC-80 at Task 35)
+- [x] `classify_track("test")`, `classify_track("test-integration")` -> `"test"`; `classify_track("impl")`, `classify_track(None)`, `classify_track("")` -> `"impl"`; `classify_track("research")`, `classify_track("implementation")`, `classify_track("docs")` -> `"unknown"`
+- [x] `validate_tracks` raises `TrackError` whose message names each task with an unknown track and its value, and returns None when every track is known
+- [x] A task with no Track line parses exactly as before
+- [x] Every existing `specs/*/tasks.md` in the repo passes `validate_tracks` (checked through `ck plan` by TC-80 at Task 35)
 
 **Dependencies:** Task 3 (its tests are the oracle)
 **Complexity:** Low

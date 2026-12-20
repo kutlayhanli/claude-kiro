@@ -8,7 +8,7 @@ import glob
 import re
 from pathlib import Path
 from dataclasses import dataclass, field
-from typing import List, Tuple, Optional, NamedTuple
+from typing import List, Tuple, Optional, NamedTuple, Literal, Sequence
 
 from claude_kiro.paths import spec_roots
 
@@ -193,6 +193,29 @@ class SpecParser:
         return files
 
 
+def classify_track(raw: Optional[str]) -> Literal["test", "impl", "unknown"]:
+    """Classify a raw Track value. Unknown values fail closed, never impl."""
+    value = (raw or "").strip().lower()
+    if value.startswith("test"):
+        return "test"
+    if value in ("", "impl"):
+        return "impl"
+    return "unknown"
+
+
+class TrackError(ValueError):
+    """One or more tasks have a Track value that is not test or impl."""
+
+    def __init__(self, problems: List[Tuple[str, str]]):
+        self.problems = list(problems)
+        super().__init__(
+            "\n".join(f"Task {n} has unknown Track '{v}' (known: test, impl)" for n, v in self.problems)
+        )
+
+
+UnknownTrackError = TrackError
+
+
 @dataclass
 class SpecTask:
     """One "### Task N: Title" block from tasks.md, with the fields the gate uses."""
@@ -200,7 +223,8 @@ class SpecTask:
     num: str
     title: str
     status: str = "Not Started"
-    track: str = "impl"  # "impl" or "test"
+    track: str = "impl"  # "impl", "test" or "unknown" (see classify_track)
+    track_error: Optional[str] = None  # raw Track value when track is "unknown"
     files: List[str] = field(default_factory=list)
     verify: List[str] = field(default_factory=list)  # **Verify:** `cmd` `cmd`
     verified_by: List[str] = field(default_factory=list)  # **Verified by:** Task 7
@@ -314,9 +338,10 @@ def parse_tasks_text(content: str) -> List[SpecTask]:
             task.status = status
         elif re.search(r"✅|\b(?:COMPLETE|DONE)\b", task.title):
             task.status = "Done"  # older specs put the status in the title
-        track = (_field(block, "Track") or "").lower()
-        if track.startswith("test"):
-            task.track = "test"
+        raw_track = _field(block, "Track")
+        task.track = classify_track(raw_track)
+        if task.track == "unknown":
+            task.track_error = (raw_track or "").strip()
 
         task.risk, task.risk_reason = _risk(_field(block, "Risk"))
         complexity = re.match(r"(low|medium|high)\b", (_field(block, "Complexity") or "").lower())
@@ -339,3 +364,10 @@ def parse_tasks_text(content: str) -> List[SpecTask]:
         ]
         tasks.append(task)
     return tasks
+
+
+def validate_tracks(tasks: Sequence[SpecTask]) -> None:
+    """Raise TrackError naming every task whose Track value is unknown."""
+    problems = [(t.num, t.track_error or "") for t in tasks if t.track == "unknown"]
+    if problems:
+        raise TrackError(problems)
