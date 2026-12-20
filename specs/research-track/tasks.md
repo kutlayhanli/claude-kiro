@@ -1237,7 +1237,7 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir and `fre
 ---
 
 ### Task 35: Add `ck plan --research` and the track check in `ck plan`
-**Status:** In Progress
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.4, 3.5, 3.6, 10.3, 9.9
 **Description:** In `src/claude_kiro/cli/worktree.py`:
@@ -1256,12 +1256,12 @@ Harness Contract: owns `ck plan <spec> --research [--json]`.
 **Verified by:** Task 16, Task 31, Task 32, Task 33, Task 34
 
 **Acceptance:**
-- [ ] `ck plan <spec> --research` prints `ck-research-plan/1` JSON computed from `research-tasks.md` and does not open `tasks.md`
-- [ ] A missing `research-tasks.md` -> exit 2 with a message naming the file
-- [ ] A cycle or unknown dependency -> exit 1 with them in the JSON and an empty `ready`
-- [ ] `ck plan <spec>` on a tasks.md holding a `**Track:** research` task exits 2 with "Task <n> has unknown Track 'research' (known: test, impl)" and writes no task status
-- [ ] After a plan call reports an unknown track, at the start or mid-run, the implement workflow starts no task, gate, landing or status change, leaves running work on its branches, and reports the error
-- [ ] `ck plan` output for existing specs is unchanged, and `ck graph` output is unchanged
+- [x] `ck plan <spec> --research` prints `ck-research-plan/1` JSON computed from `research-tasks.md` and does not open `tasks.md`
+- [x] A missing `research-tasks.md` -> exit 2 with a message naming the file
+- [x] A cycle or unknown dependency -> exit 1 with them in the JSON and an empty `ready`
+- [x] `ck plan <spec>` on a tasks.md holding a `**Track:** research` task exits 2 with "Task <n> has unknown Track 'research' (known: test, impl)" and writes no task status
+- [x] After a plan call reports an unknown track, at the start or mid-run, the implement workflow starts no task, gate, landing or status change, leaves running work on its branches, and reports the error
+- [x] `ck plan` output for existing specs is unchanged, and `ck graph` output is unchanged
 
 **Dependencies:** Task 4 (calls validate_tracks), Task 6 (calls parse_research_tasks_text, plan_research), Task 10 (calls answered_tasks), Task 13 (its parity tests compare against the decisions block's readyResearch), Task 28 (its tests' answer() records proof fetches through the research hook), Task 16 (its tests are the oracle), Task 31 (its tests are the oracle), Task 32 (its tests are the oracle), Task 33 (its tests are the oracle), Task 34 (its tests are the oracle)
 **Complexity:** Medium
