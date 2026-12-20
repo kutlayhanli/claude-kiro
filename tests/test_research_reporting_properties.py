@@ -35,7 +35,7 @@ PROPERTIES = {"P-23": "test_tc74_p23_share_no_leak"}
 CLI = dict(max_examples=25, derandomize=True, database=None, deadline=None, suppress_health_check=list(HealthCheck))
 
 # dict levels whose keys are enumerated values (roles, models, verdicts), not field names
-MAP_PREFIXES = ("agents_by_role", "verdicts", "tokens.by_model", "tokens.by_role", "config", "cost.by_model", "cost.by_role")
+MAP_PREFIXES = ("agents_by_role", "verdicts", "tokens.by_model", "tokens.by_role", "durations.by_role", "config", "cost.by_model", "cost.by_role")
 
 _SAFE = st.characters(blacklist_categories=("Cs", "Cc", "Zs", "Zl", "Zp"))
 _WORD = st.text(_SAFE, min_size=5, max_size=14)
