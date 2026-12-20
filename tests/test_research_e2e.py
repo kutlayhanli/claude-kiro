@@ -5,9 +5,6 @@ TC-24, TC-85 and TC-90. Real `ck` subprocesses, real hook processes and real fil
 test plays the researcher and the verifier by sending the same hook payloads Claude Code would.
 """
 
-import json
-from pathlib import Path
-
 import research_helpers as rh
 from research_helpers import Claim, RTask, Source, Verdict
 
@@ -40,7 +37,7 @@ def _assert_evidence_invariant(project, tasks):
     for task in tasks:
         code, _ = rh.gate(project, task)
         path = project.research_dir / f"{task}.md"
-        if code != 0 or not path.is_file():
+        if code != GATE_PASSES or not path.is_file():
             continue
         finding = parse_finding(path.read_text())
         sources = {s.id: s for s in finding.sources}
@@ -58,8 +55,11 @@ def _write(project, task, urls, *, verdict="supported"):
     cs = [Claim(f"C{i}", f"claim {i} of {task}", (f"S{i}",)) for i, _ in enumerate(urls, 1)]
     ss = [Source(f"S{i}", u, f"quote {i}") for i, u in enumerate(urls, 1)]
     vs = [Verdict(f"C{i}", f"S{i}", u, verdict) for i, u in enumerate(urls, 1)]
-    rh.write_finding(project, task, claims=cs, sources=ss, verdicts=None)
     return cs, ss, vs
+
+
+def _failed(data):
+    return sorted(c["name"] for c in (data or {}).get("checks", []) if not c["ok"])
 
 
 def test_tc24_written_finding_parses_back_to_what_was_written(tmp_path):
@@ -118,29 +118,39 @@ def test_tc90_critical_path_a_end_to_end(tmp_path):
 
 
 def test_tc85_cap_hit_leaves_no_answered_unproven_claim(tmp_path):
-    project = rh.research_project(tmp_path, tasks=[RTask("R1", cap=1)])
+    project = rh.research_project(tmp_path, tasks=[RTask("R1", cap=2), RTask("R2")])
     rh.begin_run(project)
     u1, u2 = "https://example.test/r1/s1", "https://example.test/r1/s2"
     assert not rh.is_blocked(_fetch(project, "R1", u1))
+    cs, ss, vs = _write(project, "R1", [u1, u2])
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=None)
+    assert not rh.is_blocked(_fetch(project, "R1", u1, role="verifier"))
     assert rh.is_blocked(_fetch(project, "R1", u2))
-    cs, ss, _ = _write(project, "R1", [u1, u2])
-    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=[Verdict("C1", "S1", u1), Verdict("C2", "S2", u2)])
-    code, _ = rh.gate(project, "R1")
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
+    rh.answer(project, "R2")
+    code, data = rh.gate(project, "R1")
     assert code == GATE_FAILS
-    _assert_evidence_invariant(project, ["R1"])
+    assert "R1 sources-fetched" in _failed(data), _failed(data)
+    assert rh.gate(project, "R2")[0] == GATE_PASSES
+    _assert_evidence_invariant(project, ["R1", "R2"])
 
 
 def test_tc85_run_cap_leaves_no_answered_unproven_claim(tmp_path):
-    project = rh.research_project(tmp_path, tasks=[RTask("R1"), RTask("R2")], run_call_cap=1)
+    project = rh.research_project(tmp_path, tasks=[RTask("R1"), RTask("R2")], run_call_cap=2)
     rh.begin_run(project)
     u1, u2 = "https://example.test/r1/s1", "https://example.test/r2/s1"
+    cs, ss, vs = _write(project, "R1", [u1])
     assert not rh.is_blocked(_fetch(project, "R1", u1))
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=None)
+    assert not rh.is_blocked(_fetch(project, "R1", u1, role="verifier"))
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
     assert rh.is_blocked(_fetch(project, "R2", u2))
-    for task, url in (("R1", u1), ("R2", u2)):
-        cs, ss, vs = _write(project, task, [url])
-        rh.write_finding(project, task, claims=cs, sources=ss, verdicts=vs)
-    code, _ = rh.gate(project, "R2")
+    cs2, ss2, vs2 = _write(project, "R2", [u2])
+    rh.write_finding(project, "R2", claims=cs2, sources=ss2, verdicts=vs2)
+    code, data = rh.gate(project, "R2")
     assert code == GATE_FAILS
+    assert "R2 sources-fetched" in _failed(data), _failed(data)
+    assert rh.gate(project, "R1")[0] == GATE_PASSES
     _assert_evidence_invariant(project, ["R1", "R2"])
 
 
@@ -150,10 +160,12 @@ def test_tc85_verifier_refuted_claim_does_not_answer(tmp_path):
     url = "https://example.test/r1/s1"
     assert not rh.is_blocked(_fetch(project, "R1", url))
     cs, ss, vs = _write(project, "R1", [url], verdict="refuted")
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=None)
     assert not rh.is_blocked(_fetch(project, "R1", url, role="verifier"))
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
-    code, _ = rh.gate(project, "R1")
+    code, data = rh.gate(project, "R1")
     assert code == GATE_FAILS
+    assert "R1 verdicts-support" in _failed(data), _failed(data)
     _assert_evidence_invariant(project, ["R1"])
 
 
@@ -161,12 +173,15 @@ def test_tc85_unattributed_fetch_does_not_prove_a_source(tmp_path):
     project = rh.research_project(tmp_path, tasks=[RTask("R1")])
     rh.begin_run(project)
     url = "https://example.test/r1/s1"
-    # no ticket read first: this agent is bound to no task
-    rh.hook(project, "PreToolUse", "WebFetch", url, agent_id="stray-agent")
     cs, ss, vs = _write(project, "R1", [url])
+    # the researcher fetches without reading its ticket first, so the fetch is bound to no task
+    rh.hook(project, "PreToolUse", "WebFetch", url, agent_id="researcher-R1")
+    rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=None)
+    assert not rh.is_blocked(_fetch(project, "R1", url, role="verifier"))
     rh.write_finding(project, "R1", claims=cs, sources=ss, verdicts=vs)
-    code, _ = rh.gate(project, "R1")
+    code, data = rh.gate(project, "R1")
     assert code == GATE_FAILS
+    assert "R1 sources-fetched" in _failed(data), _failed(data)
     _assert_evidence_invariant(project, ["R1"])
 
 
