@@ -1049,7 +1049,7 @@ Harness Contract: owns `ck --hook research-ledger` in `HookRegistry` and `HOOK_S
 ---
 
 ### Task 29: Red-team Story 4's no-confirmed-downstream rule and the researcher/verifier write scope
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 4.5, 4.9, 6.9
 **Description:** Implement TC-98 and the Story 4 red-team. Try to break each SHALL NOT clause of Story 4 with adversarial inputs: unusual surface forms,
