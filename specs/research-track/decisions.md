@@ -76,3 +76,15 @@
 - **Commit:** 1fd62c78d880521ca8798c3ca8e740e394be0fb2
 - **Landed:** yes
 
+## Ruling 7: Task 28 (audit)
+
+- **At:** 2026-12-20T16:15:38Z
+- **Trigger:** audit
+- **Claim:** 28|test:tests/test_research_redteam_story6.py::test_tc55_redteam_caps_count_per_run - Task 28's selected test tests/test_research_redteam_story6.py test_tc55_redteam_caps_count_per_run does not fit the spec: Alpha and beta each have R1 with cap 1, so each run call cap defaults to 1. The test expects beta's first call, by agent-beta, to be allowed after alpha's agent made calls. Under design.md's rule that unattributed calls count in every live run's total, alpha's calls would use up beta's run cap and block beta's call. The test only passes if a call by an agent bound in another live run is not counted here, and the design does not say that. (needs The same clarification as for test_tc55_two_specs_have_separate_ledgers_and_caps: the per-run routing rule for a bound agent must be stated in design.md and Task 28.)
+- **Tier:** risky
+- **Ruling:** code - The test fits the spec as it now stands. The clarification this claim asks for has already landed: ruling 6 (commit 91f8ed2, present in this worktree's branch) put the per-run routing rule in design.md and Task 28. No spec, test or requirements change is left to make, so the implementer only has to build the rule as written. Where the rule is stated: - design.md, "Attributing a hook event to a research task" and Error Handling 6.4 and 6.8. - tasks.md, Task 28: the PreToolUse and PostToolUse bullets, and the acceptance item on two live runs. The rule: an agent bound to one task of exactly one live run has its calls recorded and counted in that run only. Only an agent bound in no live run, or to two tasks, counts in every live run. The test traced against that rule (alpha and beta each have R1 with cap 1, so each run call cap defaults to 1): 1. agent-alpha reads only alpha's R1 ticket, so it is bound in alpha only. Its first fetch is allowed and recorded in alpha's ledger alone. 2. Its second fetch is denied by alpha's R1 cap of 1. A denial is a `blocked` event, not a `call`, so alpha's used count stays at 1. 3. agent-beta reads only beta's R1 ticket. Beta's ledger holds no calls, so its R1 count and run total are both 0 and the fetch is allowed. 4. Both statuses end as {"R1": 1}, which is what the test asserts. The claim's premise, that alpha's calls use up beta's run cap, needs agent-alpha to be unattributed. Under 6.4 it is not, because its calls can be attributed to exactly one research task. Requirement 6.8 and the TC-55 row ("caps count separately") ask for the result the test checks. The landed seams support this: `attribute_agent`, `counts_from_events` and `decide_call` in src/claude_kiro/research_ledger.py each work on the one run's events or counts they are given. I established this by reading. The test cannot pass yet, because the Task 28 hook does not exist.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
