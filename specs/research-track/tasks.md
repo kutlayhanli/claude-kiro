@@ -864,7 +864,7 @@ call is below the `ck --version` baseline itself, so ordinary Reads in a vendore
 ---
 
 ### Task 24: Property-test the hook's no-run pass-through
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 6.6
 **Description:** Property P-20 (host TC-53), split out of the hook-seam properties because it runs through the real
@@ -881,9 +881,9 @@ suppress_health_check=[HealthCheck.function_scoped_fixture])`, temp dir inside t
 **Verifies:** Task 28 (hook entry returns None with no live marker)
 
 **Acceptance:**
-- [ ] Generators cover the tools, ticket sets, codes and events in the row
-- [ ] Deterministic settings; calls the real hook entry through `execute_hook`
-- [ ] Fails before the implementation because the `research-ledger` hook is not registered
+- [x] Generators cover the tools, ticket sets, codes and events in the row
+- [x] Deterministic settings; calls the real hook entry through `execute_hook`
+- [x] Fails before the implementation because the `research-ledger` hook is not registered
 
 **Dependencies:** Task 1 (`hook_inproc`, `snapshot_tree`)
 **Complexity:** Low
