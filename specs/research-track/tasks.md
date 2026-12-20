@@ -1512,7 +1512,7 @@ failed: `result.synthesis` is `{written: true, gateOk: false, failures: ["synthe
 ---
 
 ### Task 43: Test the research workflow's prompts, agent roles and synthesis inputs
-**Status:** Not Started
+**Status:** In Progress
 **Track:** test
 **Requirements:** 3.7, 4.2, 4.3, 4.4, 4.5, 4.8, 4.9, 5.5, 6.7, 8.1, 8.2, 8.3, 8.4
 **Description:** Implement TC-23 (workflow part), TC-25, TC-27 (workflow prompt), TC-28, TC-33, TC-34 (workflow
