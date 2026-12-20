@@ -1501,9 +1501,9 @@ failed: `result.synthesis` is `{written: true, gateOk: false, failures: ["synthe
 **Verifies:** Task 46 (workflow orchestration)
 
 **Acceptance:**
-- [ ] Runs the real `plugin/workflows/spec-research.js` through `runWorkflow`; only LLM agents and thin ck answers are stubbed
-- [ ] Ordering checks use the virtual clock trace, not sleeps
-- [ ] Fails before the implementation because spec-research.js does not exist
+- [x] Runs the real `plugin/workflows/spec-research.js` through `runWorkflow`; only LLM agents and thin ck answers are stubbed
+- [x] Ordering checks use the virtual clock trace, not sleeps
+- [x] Fails before the implementation because spec-research.js does not exist
 
 **Dependencies:** Task 2 (researchStub, virtual clock delays)
 **Complexity:** High
