@@ -407,7 +407,7 @@ def begin_run(project: ResearchProject) -> RunInfo:
     if research.get("error") or not research.get("active", True):
         raise CkFailed(f"research run not active: {research.get('error') or research}")
     ledger = Path(research.get("ledger", ""))
-    run = str(data.get("run") or data.get("run_id") or research.get("run") or ledger.stem)
+    run = ledger.stem
     info = RunInfo(run, ledger, research.get("tickets", {}), Path(research.get("marker", "")))
     project.run_info = info
     return info
@@ -577,14 +577,24 @@ def answer(project: ResearchProject, task: str, *, claims: int = 1) -> Path:
     """Make `task` pass its gate: real hook fetches by a researcher and then by a separate verifier, plus a finding."""
     if project.current_run is None:
         begin_run(project)
-    cs, ss, vs = [], [], []
+    cs, ss, vs, urls = [], [], [], []
     for i in range(1, claims + 1):
         url = f"https://example.test/{task.lower()}/s{i}"
-        for role, agent in (("researcher", f"researcher-{task}"), ("verifier", f"verifier-{task}")):
-            hook(project, "PreToolUse", "WebFetch", url, task=task, role=role, agent_id=agent)
+        urls.append(url)
         cs.append(Claim(f"C{i}", f"claim {i} of {task}", (f"S{i}",)))
         ss.append(Source(f"S{i}", url, f"quote {i}"))
         vs.append(Verdict(f"C{i}", f"S{i}", url))
+
+    def fetch(role: str, agent: str) -> None:
+        for url in urls:
+            res = hook(project, "PreToolUse", "WebFetch", url, task=task, role=role, agent_id=agent)
+            if is_blocked(res):
+                raise CkFailed(f"the hook denied {role} fetch of {url} for {task}: {res.stdout or res.stderr}")
+
+    # The verifier may fetch only URLs cited in the finding, so the finding (claims + sources) exists before it fetches.
+    fetch("researcher", f"researcher-{task}")
+    write_finding(project, task, claims=cs, sources=ss, verdicts=None)
+    fetch("verifier", f"verifier-{task}")
     return write_finding(project, task, claims=cs, sources=ss, verdicts=vs)
 
 

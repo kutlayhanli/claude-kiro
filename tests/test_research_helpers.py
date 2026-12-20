@@ -189,6 +189,14 @@ def test_harness_ck_wrappers_fail_with_cks_own_error_not_a_harness_bug(tmp_path)
         assert "research" in with_exc and "Traceback" not in with_exc.split("\n")[0]
     else:
         assert info.run and info.tickets
+    # gate/plan: either ck answers with its own unknown-option / unknown-hook style text, or the feature exists and it succeeds.
+    for args in (("gate", "--research", p.spec, "R1", "--json"), ("plan", "--research", p.spec)):
+        out = p.ck(*args)
+        assert isinstance(out.exit_code, int)
+        if out.exit_code != 0:
+            text = out.output.lower()
+            assert "traceback" not in text
+            assert any(w in text for w in ("unknown", "unrecognized", "no such", "research", "usage", "error")), out.output
     code, _data = rh.gate(p, "R1")
     assert isinstance(code, int)
     code, _data = rh.plan(p)
