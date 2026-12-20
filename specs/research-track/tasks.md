@@ -1655,7 +1655,7 @@ Harness Contract: owns the workflow args, agent labels, the `research R<n>` / `v
 ---
 
 ### Task 47: Test the shipped research route text (plan, create, explore, research skills, docs)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 1.1, 1.2, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.9, 2.10, 11.1, 11.3, 11.4
 **Description:** Implement TC-1, TC-2, TC-5, TC-6, TC-7, TC-8, TC-9, TC-12 (doc part), TC-13 (skill text), TC-81 and
@@ -1687,10 +1687,10 @@ WebFetch allow rule.
 **Verifies:** Task 49 (TC-1, TC-2, TC-5, TC-6), Task 50 (TC-7, TC-12, TC-81), Task 51 (TC-8, TC-9, TC-13, TC-83)
 
 **Acceptance:**
-- [ ] Reads the real shipped files; order assertions use positions in the text
-- [ ] TC-1 ties stated default numbers to the code constants
-- [ ] Fails before the implementation because no shipped text mentions `/spec:research`
-- [ ] Existing `tests/test_skill_contracts.py` anchors are not edited
+- [x] Reads the real shipped files; order assertions use positions in the text
+- [x] TC-1 ties stated default numbers to the code constants
+- [x] Fails before the implementation because no shipped text mentions `/spec:research`
+- [x] Existing `tests/test_skill_contracts.py` anchors are not edited
 
 **Dependencies:** None
 **Complexity:** Medium
