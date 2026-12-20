@@ -17,9 +17,10 @@ from claude_kiro.cli.runner import HOOK_SETTINGS
 
 REPO = Path(__file__).resolve().parents[1]
 PLUGIN = REPO / "plugin"
-SKILLS = ["plan", "explore", "create", "implement", "review", "spawn-worktree"]
-AGENTS = {"implementer": "implementer", "test-writer": "test_writer", "fixer": "fixer", "resolver": "resolver", "reviewer": "reviewer", "arbiter": "arbiter", "auditor": "reviewer"}
-WORKFLOWS = ["spec-create", "spec-implement"]
+SKILLS = ["plan", "explore", "create", "implement", "review", "spawn-worktree", "research"]
+AGENTS = {"implementer": "implementer", "test-writer": "test_writer", "fixer": "fixer", "resolver": "resolver", "reviewer": "reviewer", "arbiter": "arbiter", "auditor": "reviewer",
+          "researcher": "researcher", "verifier": "verifier"}
+WORKFLOWS = ["spec-create", "spec-implement", "spec-research"]
 
 
 def frontmatter(text: str) -> dict:
@@ -60,7 +61,7 @@ def test_every_skill_agent_workflow_resource_and_hook_is_present():
         text = (PLUGIN / "workflows" / f"{name}.js").read_text()
         assert text.startswith("export const meta") and f"name: '{name}'" in text
     # Only workflow scripts in workflows/: Markdown there would be parsed as a workflow.
-    assert sorted(p.name for p in (PLUGIN / "workflows").iterdir()) == ["spec-create.js", "spec-implement.js"]
+    assert sorted(p.name for p in (PLUGIN / "workflows").iterdir()) == ["spec-create.js", "spec-implement.js", "spec-research.js"]
     assert (PLUGIN / "resources/spec-implement-brief.md").exists()
     assert (PLUGIN / "resources/without-workflow-tool.md").exists()
     assert (PLUGIN / "resources/asking-me.md").exists()
@@ -90,9 +91,17 @@ def test_hooks_json_reproduces_the_hooks_ck_init_configured():
     for event, groups in hooks.items():
         for group in groups:
             for h in group["hooks"]:
-                assert h["command"].startswith('"${CLAUDE_PLUGIN_ROOT}/bin/ck" --hook ')
-                found.append({"event": event, "matcher": group.get("matcher"), "hook": h["command"].split()[2], "timeout": h["timeout"]})
-    assert sorted(found, key=json.dumps) == sorted(HOOK_SETTINGS, key=json.dumps)
+                command = h["command"]
+                shim = '"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook" --hook '
+                if command.startswith(shim):
+                    # only the research hook runs through the fast marker-guard shim
+                    assert command.split()[2] == "research-ledger", command
+                else:
+                    assert command.startswith('"${CLAUDE_PLUGIN_ROOT}/bin/ck" --hook '), command
+                found.append({"event": event, "matcher": group.get("matcher"), "hook": command.split()[2], "timeout": h["timeout"]})
+    # HOOK_SETTINGS may carry an optional `command` (the vendored marker guard); hooks.json has its own form
+    settings = [{k: v for k, v in spec.items() if k != "command"} for spec in HOOK_SETTINGS]
+    assert sorted(found, key=json.dumps) == sorted(settings, key=json.dumps)
 
 
 def test_skills_use_the_plugin_root_and_namespaced_workflows():
@@ -115,6 +124,11 @@ def test_skills_use_the_plugin_root_and_namespaced_workflows():
         text = (PLUGIN / "skills" / name / "SKILL.md").read_text()
         assert "ck-implementer" not in text and "ck-reviewer" not in text, name
         assert "/spawn-worktree" not in text.replace("/spec:spawn-worktree", ""), name
+    research = (PLUGIN / "skills/research/SKILL.md").read_text()
+    assert 'name: "spec:spec-research"' in research
+    assert '.claude/ck-manifest.json' in research and '"mode": "vendor"' in research
+    assert research.index('"mode": "vendor"') < research.index('name: "spec:spec-research"')
+    assert ".claude/workflows/spec-research.js" in research and "scriptPath" in research
     guide = (PLUGIN / "resources/without-workflow-tool.md").read_text()
     for agent in AGENTS:
         assert f"`spec:{agent}`" in guide
@@ -161,7 +175,7 @@ def test_vendored_rendering_has_no_plugin_placeholders_and_local_agent_types():
         if target.endswith(".md"):
             assert "${CLAUDE_PLUGIN_ROOT}" not in text, target
             assert "<plugin-root>" not in text and "plugin-only" not in text, target
-            assert not re.search(r"`spec:(implementer|test-writer|fixer|resolver|reviewer|arbiter|auditor)`", text), target
+            assert not re.search(r"`spec:(implementer|test-writer|fixer|resolver|reviewer|arbiter|auditor|researcher|verifier)`", text), target
     implement = files[".claude/commands/spec/implement.md"]
     assert '"brief": ".claude/workflows/spec-implement-brief.md"' in implement
     assert ".claude/commands/spec/implement.md" in implement

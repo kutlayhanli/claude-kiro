@@ -380,7 +380,9 @@ def test_tc19_registration():
     base = {("PreToolUse", "Edit|Write|MultiEdit|Bash", "pre-tool-guard"),
             ("PostToolUse", "Edit|Write|MultiEdit", "post-file-ops"),
             ("PostToolUse", "Edit|Write|MultiEdit|Bash", "done-verify"),
-            ("Stop", None, "stop-verify")}
+            ("Stop", None, "stop-verify"),
+            ("PreToolUse", "WebFetch|WebSearch|Read", "research-ledger"),
+            ("PostToolUse", "WebFetch", "research-ledger")}
     got = {(s["event"], s["matcher"], s["hook"]) for s in HOOK_SETTINGS}
     expected = set(base)
     if marker_built:

@@ -433,7 +433,10 @@ def test_init_installs_hooks_and_keeps_foreign_ones(tmp_path):
     assert foreign in hooks["PreToolUse"]
     commands = {e: [h["command"] for g in gs for h in g["hooks"]] for e, gs in hooks.items()}
     assert "ck --hook pre-tool-guard" in commands["PreToolUse"]
-    assert commands["PostToolUse"] == ["ck --hook post-file-ops", "ck --hook done-verify"]  # old ms-timeout entry replaced
+    research = [c for c in commands["PostToolUse"] if "research-ledger" in c]  # the guarded research hook command
+    assert len(research) == 1
+    assert [c for c in commands["PostToolUse"] if c not in research] == ["ck --hook post-file-ops", "ck --hook done-verify"]  # old ms-timeout entry replaced
+    assert len([c for c in commands["PreToolUse"] if "research-ledger" in c]) == 1
     assert hooks["PostToolUse"][0]["hooks"][0]["timeout"] == 10
     assert commands["Stop"] == ["ck --hook stop-verify"] and hooks["Stop"][0]["hooks"][0]["timeout"] == 30
     assert "SubagentStop" not in hooks
