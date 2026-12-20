@@ -1856,7 +1856,7 @@ Harness Contract: owns the generated `ck-researcher.md` and `ck-verifier.md` and
 ---
 
 ### Task 53: Probe ticket binding in real Claude Code (Read, WebSearch and WebFetch hooks share one agent_id)
-**Status:** In Progress
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.3, 4.9, 5.4, 6.1, 6.3, 7.1
 **Description:** A one-time spike that settles the Assumption every per-task guarantee rests on. Copy `specs/research-track/explore/q1-hook-sees-subagent-webfetch.sh` to `q2-ticket-binding.sh` and change it: match `Read|WebSearch|WebFetch` on PreToolUse and `WebFetch` on PostToolUse, allow those tools, and run two headless `claude -p` probes. One runs a one-agent Workflow, the other an Agent-tool subagent (the no-Workflow path, 2.9). Each agent Reads a ticket file in the scratch folder, then runs one WebSearch, then one WebFetch. The script writes `specs/research-track/explore/q2-ticket-binding.json`: per probe the events seen (event, tool, `agent_id`, `agent_type`, `session_id`), the transcript path found for that `agent_id`, and `confirmed`, true only when PreToolUse fired for all three tools with one non-empty `agent_id` and the WebFetch PostToolUse carries the same one. Add the result to `EXPLORE.md` as Q2 and remove the matching Still Unknown item.
@@ -1870,9 +1870,9 @@ When a probe is not confirmed, leave the task open and bring the result to me: t
 **Verified by:** None
 
 **Acceptance:**
-- [ ] The recorded events show PreToolUse for Read, WebSearch and WebFetch with one `agent_id` in a Workflow agent and in an Agent-tool subagent
-- [ ] The result file is written by the script from the hook log, and names where each agent's transcript was found
-- [ ] EXPLORE.md Q2 states the result and what it means for D3 and D7
+- [x] The recorded events show PreToolUse for Read, WebSearch and WebFetch with one `agent_id` in a Workflow agent and in an Agent-tool subagent
+- [x] The result file is written by the script from the hook log, and names where each agent's transcript was found
+- [x] EXPLORE.md Q2 states the result and what it means for D3 and D7
 
 **Dependencies:** None
 **Complexity:** Low

@@ -1,0 +1,79 @@
+{
+  "claudeCode": "2.1.353 (Claude Code)",
+  "workflow": {
+    "confirmed": true,
+    "agentIds": [
+      "a917487241c6c2804"
+    ],
+    "transcript": "~/.claude/projects/-home-kutlay--claude-jobs-9c04fb92-tmp-q2/3278c3c0-2a82-4ec9-99ad-6bba71a16bf3/subagents/workflows/wf_e3926135-230/agent-a917487241c6c2804.jsonl",
+    "events": [
+      {
+        "event": "PreToolUse",
+        "tool": "Read",
+        "agent_id": "a917487241c6c2804",
+        "agent_type": "workflow-subagent",
+        "session_id": "3278c3c0-2a82-4ec9-99ad-6bba71a16bf3"
+      },
+      {
+        "event": "PreToolUse",
+        "tool": "WebSearch",
+        "agent_id": "a917487241c6c2804",
+        "agent_type": "workflow-subagent",
+        "session_id": "3278c3c0-2a82-4ec9-99ad-6bba71a16bf3"
+      },
+      {
+        "event": "PreToolUse",
+        "tool": "WebFetch",
+        "agent_id": "a917487241c6c2804",
+        "agent_type": "workflow-subagent",
+        "session_id": "3278c3c0-2a82-4ec9-99ad-6bba71a16bf3"
+      },
+      {
+        "event": "PostToolUse",
+        "tool": "WebFetch",
+        "agent_id": "a917487241c6c2804",
+        "agent_type": "workflow-subagent",
+        "session_id": "3278c3c0-2a82-4ec9-99ad-6bba71a16bf3",
+        "code": 200
+      }
+    ]
+  },
+  "subagent": {
+    "confirmed": true,
+    "agentIds": [
+      "af5b24ab2466d6f96"
+    ],
+    "transcript": "~/.claude/projects/-home-kutlay--claude-jobs-9c04fb92-tmp-q2/6ade17d9-7f24-4491-8fd4-f4780c872713/subagents/agent-af5b24ab2466d6f96.jsonl",
+    "events": [
+      {
+        "event": "PreToolUse",
+        "tool": "Read",
+        "agent_id": "af5b24ab2466d6f96",
+        "agent_type": "general-purpose",
+        "session_id": "6ade17d9-7f24-4491-8fd4-f4780c872713"
+      },
+      {
+        "event": "PreToolUse",
+        "tool": "WebSearch",
+        "agent_id": "af5b24ab2466d6f96",
+        "agent_type": "general-purpose",
+        "session_id": "6ade17d9-7f24-4491-8fd4-f4780c872713"
+      },
+      {
+        "event": "PreToolUse",
+        "tool": "WebFetch",
+        "agent_id": "af5b24ab2466d6f96",
+        "agent_type": "general-purpose",
+        "session_id": "6ade17d9-7f24-4491-8fd4-f4780c872713"
+      },
+      {
+        "event": "PostToolUse",
+        "tool": "WebFetch",
+        "agent_id": "af5b24ab2466d6f96",
+        "agent_type": "general-purpose",
+        "session_id": "6ade17d9-7f24-4491-8fd4-f4780c872713",
+        "code": 200
+      }
+    ]
+  }
+}
