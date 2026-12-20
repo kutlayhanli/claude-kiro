@@ -1452,7 +1452,7 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 - Resolve the spec by `research-tasks.md` under `research_ledger.checkout_root(cwd)` (design.md "Which checkout a run lives in"). Accept task ids both as positional arguments after the spec and through the existing `--task/-t` option; `R1` and `1` both resolve to `R1`.
 - Exit 2 with a usage message when `research-tasks.md` is missing or a task id is not in it.
 - Call `research_gate.run_research_gate` and print its `ck-gate/1` result (`--json`) or the text report. Exit 0 when every check passes, 1 when any fails.
-- Never import or call `gate.run_gate`, read `tasks.md`, or read Verify lines.
+- Never import or call `gate.run_gate`, read `tasks.md`, or read Verify lines. Do not load `specs/ck.json` (no `load_config`) on this path: no research check uses a project setting, and `load_config` raises on invalid UTF-8.
 Without `--research`, leave the command as it is: `main.py` does no track check of its own. In `src/claude_kiro/gate.py`, have `run_gate` call `validate_tracks`. When it raises, return a `GateResult` with a single failed `track-known` check whose detail is the `TrackError` message, and run no command. The CLI prints that `ck-gate/1` result and exits 1 (not `ck plan`'s exit 2), and the done-verify hook gets the same result.
 Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (and `--synthesis`).
 **Files:**
@@ -1467,6 +1467,7 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 - [ ] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken; with `--reject` a failed file becomes `RESEARCH.rejected.md`, and without it no file changes
 - [ ] `ck gate <spec> --research --synthesis` with no `RESEARCH.md` prints the failed `synthesis-*` checks naming the file and exits 1, with or without `--reject`
 - [ ] With a sentinel verify command in `specs/ck.json` and a sentinel Verify line in tasks.md, `ck gate --research` writes no sentinel
+- [ ] With a `specs/ck.json` that is invalid JSON or invalid UTF-8, `ck gate --research` still passes a valid finding (exit 0)
 - [ ] `ck gate <spec>` on a tasks.md with an unknown track prints a `ck-gate/1` result with one failed `track-known` check, exits 1 and runs no test command; on ordinary specs its output is unchanged
 
 **Dependencies:** Task 4 (calls validate_tracks), Task 10 (calls run_research_gate), Task 28 (both edit src/claude_kiro/cli/main.py; its tests record proof fetches through the hook), Task 35 (its P-24 and red-team tests also run ck plan --research), Task 12 (its tests are the oracle), Task 29 (its tests are the oracle), Task 32 (its tests are the oracle), Task 34 (its tests are the oracle), Task 36 (its tests are the oracle), Task 37 (its tests are the oracle), Task 38 (its tests are the oracle), Task 39 (its tests are the oracle), Task 40 (its tests are the oracle)

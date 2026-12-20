@@ -88,7 +88,9 @@ checkout is unaffected (6.1, 6.6, 6.8).
   `required` file argument so research looks for `research-tasks.md` rather than `tasks.md`.
 - `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173) - gains `--research` (and `--synthesis`, used only with
   `--research`). With `--research` it resolves the spec by `research-tasks.md`, calls `research_gate.run_research_gate`
-  and prints its `ck-gate/1` result; it never imports or calls `gate.run_gate` (5.12). Positional task ids after the
+  and prints its `ck-gate/1` result; it never imports or calls `gate.run_gate` (5.12). It does not load
+  `specs/ck.json` either: no research check uses a project setting, and that file is where the test commands live, so
+  a malformed or undecodable one does not change the result. Positional task ids after the
   spec name (`ck gate --research <spec> R1 R2`) and the existing `--task/-t` option are both accepted. Without
   `--research`, `gate` is unchanged (5.13): the track check lives only in `run_gate`, whose failed `track-known` result
   it prints like any other (exit 1).
@@ -943,7 +945,7 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 5.9 | `evaluate_task` `finding-present` |
 | 5.10 | `parse_finding`/`FindingError`, ledger line errors -> `inputs-readable` |
 | 5.11 | `ck gate --research` exit 2 for missing file or unknown task id |
-| 5.12 | `--research` branch never calls `gate.run_gate`, never reads `tasks.md` or Verify lines |
+| 5.12 | `--research` branch never calls `gate.run_gate`, never reads `tasks.md` or Verify lines, and does not load `specs/ck.json` |
 | 5.13 | `ck gate` without `--research` unchanged (only the track check, 10.3) |
 | 5.14 | `taskOutcome` requires the `ck gate --research` result; verifier output alone never answers a task |
 | 5.15 | `evaluate_task` verdict rule: source in the claim's `sources`, same normalized URL |
