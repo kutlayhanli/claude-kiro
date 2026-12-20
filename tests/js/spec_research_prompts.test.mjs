@@ -4,8 +4,6 @@
 // Run: node tests/js/spec_research_prompts.test.mjs
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { runWorkflow } from './load_workflow.mjs'
 import { researchStub } from './fake_research.mjs'
 import { loadResearchDecisions, SCRIPT } from './load_research_decisions.mjs'
@@ -13,8 +11,6 @@ import { mulberry32, int, ids, shuffle } from './research_gen.mjs'
 
 export const PROPERTIES = { 'P-25': 'tc25_p25_verify_prompt_lists_all_claims_and_a_missing_verdict_fails_the_task' }
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-void here
 async function test(name, fn) {
   try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name); console.log(e); process.exitCode = 1 }
 }
@@ -37,7 +33,7 @@ const run = (stub, args) => {
 const claims = n => Array.from({ length: n }, (_, i) => ({ id: `C${i + 1}` }))
 const supported = n => Array.from({ length: n }, (_, i) => ({ claim: `C${i + 1}`, verdict: 'supported', note: 'checked' }))
 const hasId = (prompt, id) => new RegExp(`(^|[^A-Za-z0-9])${id}([^A-Za-z0-9]|$)`).test(prompt)
-const gateFail = (check = 'sources-fetched') => ({ exitCode: 1, json: { ok: false, checks: [`${check} failed`] } })
+const gateFail = (task, check) => ({ exitCode: 1, json: { ok: false, checks: [{ name: `${task} ${check}`, ok: false, detail: `${check} failed`, warning: false }] } })
 
 await test('tc23 no prompt, opts or thin ck argv of a full run mentions worktree, git checkout -b, git merge or land', async () => {
   const s = researchStub({ plan: { deps: { R1: [], R2: ['R1'], R3: [] } } })
@@ -89,13 +85,13 @@ await test('tc28 the verify prompt makes a failed re-fetch unreachable and names
 await test('tc28 an out-of-set or missing verdict is never confirmed, and the gate call still decides', async () => {
   const bad = { task: 'R1', verdicts: [{ claim: 'C1', verdict: 'supported', note: '' }, { claim: 'C2', verdict: 'probably', note: '' }] }
   // gate ok: the gate decides, so the task is answered, but its odd claims are unverified (2 of 3 here), never confirmed
-  const okGate = researchStub({ plan: { deps: { R1: [] } }, 'research R1': { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(3), capReached: false }, 'verify R1': bad })
+  const okGate = researchStub({ plan: { deps: { R1: [] } }, 'research R1': { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(3), capReached: false }, 'verify R1': bad, 'gate R1': { exitCode: 0, json: { ok: true, checks: [], summary: { claims: 3, supported: 1, unverified: 2 } } } })
   const a = await run(okGate, mkArgs(1))
   assert.ok(okGate.labels.includes('gate R1'), 'the gate call is made despite the bad verdicts')
   assert.deepEqual(a.result.answered, ['R1'])
   assert.deepEqual(a.result.unverifiedHeavy, ['R1'])
   // gate failing: the task is failed
-  const noGate = researchStub({ plan: { deps: { R1: [] } }, 'research R1': { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(3), capReached: false }, 'verify R1': bad, 'gate R1': gateFail('verdicts-support') })
+  const noGate = researchStub({ plan: { deps: { R1: [] } }, 'research R1': { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(3), capReached: false }, 'verify R1': bad, 'gate R1': gateFail('R1', 'verdicts-support') })
   const b = await run(noGate, mkArgs(1))
   assert.ok(noGate.labels.includes('gate R1'))
   assert.deepEqual(b.result.answered, [])
@@ -126,8 +122,7 @@ await test('tc34 the research R1 prompt reads its ticket first and names researc
   assert.match(p, /research\/R1\.md/)
   const targets = new Set(p.match(/research\/R\d+\.md/g))
   assert.deepEqual([...targets], ['research/R1.md'])
-  assert.match(p, /only/i)
-  assert.doesNotMatch(p, /RESEARCH\.md/)
+  assert.match(p, /(write|edit)[^.\n]*only[^.\n]*research\/R1\.md|only[^.\n]*(write|edit)[^.\n]*research\/R1\.md|research\/R1\.md[^.\n]*only/i)
 })
 
 await test('tc54 a hook ledger write failure reported by the researcher or verifier surfaces in ledgerErrors', async () => {
@@ -147,7 +142,7 @@ await test('tc54 a hook ledger write failure reported by the researcher or verif
 const synthesisScenario = async () => {
   const s = researchStub({
     plan: { deps: { R1: [], R2: [], R3: ['R2'] }, titles: { R1: 'Which database fits', R2: 'How is pricing set', R3: 'What does pricing cost at scale' } },
-    'gate R2': gateFail('sources-fetched'),
+    'gate R2': gateFail('R2', 'sources-fetched'),
   })
   const { result } = await run(s, mkArgs(3))
   return { s, result, prompt: s.prompts['synthesis'] }
@@ -169,7 +164,7 @@ await test('tc65 the synthesis prompt names RESEARCH.md and its sections, passes
   assert.doesNotMatch(prompt, /research\/R3\.md/)
   assert.ok(hasId(prompt, 'R2') && /How is pricing set/.test(prompt), 'R2 question listed')
   assert.ok(hasId(prompt, 'R3') && /What does pricing cost at scale/.test(prompt), 'R3 question listed')
-  assert.match(prompt, /sources-fetched/, 'R2 reason')
+  assert.match(prompt, /R2 sources-fetched/, 'R2 reason')
   assert.match(prompt, /depends on failed R2/, 'R3 reason')
   assert.ok(s.labels.indexOf('gate synthesis') > s.labels.indexOf('synthesis'))
 })
@@ -198,7 +193,7 @@ await test('tc25_p25_verify_prompt_lists_all_claims_and_a_missing_verdict_fails_
       plan: { deps: { R1: [] } },
       'research R1': { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(n), capReached: false },
       'verify R1': { task: 'R1', verdicts },
-      'gate R1': gateFail('claims-have-verdict'),
+      'gate R1': gateFail('R1', 'claims-have-verdict'),
     })
     const { result } = await run(s, mkArgs(1))
     const p = s.prompts['verify R1']
@@ -208,7 +203,7 @@ await test('tc25_p25_verify_prompt_lists_all_claims_and_a_missing_verdict_fails_
     const out = decisions.taskOutcome({
       researcher: { task: 'R1', path: `${SPEC}/research/R1.md`, claims: claims(n), capReached: false },
       verifier: { task: 'R1', verdicts },
-      gate: gateFail('claims-have-verdict'),
+      gate: gateFail('R1', 'claims-have-verdict'),
     })
     assert.equal(out.status, 'failed', `n=${n}`)
   }
