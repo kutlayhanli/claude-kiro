@@ -1172,7 +1172,7 @@ their branches, and the result reports the track error and no fallback schedule;
 ---
 
 ### Task 33: Test ready-order parity between the workflow and `ck plan --research`
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.1, 3.5
 **Description:** Implement TC-92 and property P-10 (host TC-92). For Hypothesis-generated DAGs of 1-10 tasks
@@ -1189,10 +1189,10 @@ gets a fixed-example test `test_tc92_ready_parity_examples` (chain tie, R2 vs R1
 **Verifies:** Task 35 (ck plan --research ready order against the decisions block)
 
 **Acceptance:**
-- [ ] Generators cover chains, ties on chain length and ids R2 vs R10
-- [ ] Settings deterministic (`derandomize=True`, `database=None`)
-- [ ] Calls the real CLI and the real decisions block, not a reimplementation
-- [ ] Fails before the implementation (unknown option / missing decision functions)
+- [x] Generators cover chains, ties on chain length and ids R2 vs R10
+- [x] Settings deterministic (`derandomize=True`, `database=None`)
+- [x] Calls the real CLI and the real decisions block, not a reimplementation
+- [x] Fails before the implementation (unknown option / missing decision functions)
 
 **Dependencies:** Task 1 (factory), Task 2 (decisions loader)
 **Complexity:** Medium
