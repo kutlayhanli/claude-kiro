@@ -839,7 +839,7 @@ checkout has none; a payload whose `cwd` and `CLAUDE_PROJECT_DIR` are the main c
 ---
 
 ### Task 23: Test the research hook's overhead (serial)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-3, 6.6
 **Description:** Implement TC-88 as a `@pytest.mark.serial` test. With an active run, 20 PreToolUse + PostToolUse
@@ -853,9 +853,9 @@ call is below the `ck --version` baseline itself, so ordinary Reads in a vendore
 **Verifies:** Task 28 (shim and hook fast path)
 
 **Acceptance:**
-- [ ] Measures the real shim/hook process, not an in-process call
-- [ ] Marked `serial`; uses the median of 20 calls
-- [ ] Fails before the implementation because the shim and hook do not exist
+- [x] Measures the real shim/hook process, not an in-process call
+- [x] Marked `serial`; uses the median of 20 calls
+- [x] Fails before the implementation because the shim and hook do not exist
 
 **Dependencies:** Task 1 (factory, hook payloads)
 **Complexity:** Low
