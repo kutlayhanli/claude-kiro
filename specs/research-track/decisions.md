@@ -138,3 +138,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 12: Task 52 (test-conflict)
+
+- **At:** 2026-12-20T21:47:02Z
+- **Trigger:** test-conflict
+- **Claim:** 52|test:tests/test_stats_label_corpus.py::test_current_labels_all_parse_and_cover_every_role - 9.4 needs ROLES to include researcher, verifier and synthesis, but the test's emit_labels.mjs corpus emits only spec-implement and spec-create labels. The test fails with 'roles never produced by the corpus: [researcher, synthesis, verifier]'.
+- **Tier:** normal
+- **Ruling:** test_repair - tests/test_stats_label_corpus.py comes from the run-analytics spec. It requires the labels emitted by tests/js/emit_labels.mjs to produce every role in analytics ROLES. That helper runs only spec-implement.js and spec-create.js. Task 19, for requirement 9.4, added researcher, verifier and synthesis to ROLES (design.md line 137, tasks.md line 698). That change is correct, so the code is right. The spec documents are not unclear either: they already say what the research labels and roles are. TC-93 and RESEARCH_LABELS in fake_research.mjs cover the research grammar on their own. The fault is in the old test's setup, whose corpus does not include the new real workflow. Under test-intent, only setup may move. So the repair extends the corpus helper to also run the real spec-research.js through the existing researchStub, and leaves the assertions alone. Excluding the research roles from the coverage set was the other fix the agent proposed. I rejected it because it narrows what the test guards. plan:2 allows changes to test setup and wiring without asking. I ran the research workflow under load_workflow.mjs with researchStub (two tasks, R2 depends on R1) and parsed every emitted label with the worktree's parse_label. researcher, verifier and synthesis all appear, and no label maps to 'other'. The worktree is still clean: the .venv that uv created is git-ignored. This matches ruling 11 on this task, which also repaired an old run-analytics test that had not been updated for spec-research.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
