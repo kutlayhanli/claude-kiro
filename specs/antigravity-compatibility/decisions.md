@@ -1,0 +1,14 @@
+# Rulings: antigravity-compatibility
+
+## Ruling 1: create-refuted
+
+- **At:** 2026-12-20T02:49:10Z
+- **Trigger:** create-refuted
+- **Claim:** antigravity-compatibility|refuted:R6 - The arbiter's guard lane is granted on prompt text that anyone can write. In Claude Code the guard uses the agent type in the hook input. Here, any subagent whose first prompt contains `[ck-role: ck-arbiter]` gets the lane, so a main agent that starts a subagent can give it the arbiter's write access to the spec lane. The same call gets a different decision than in Claude Code, which breaks 6.1. It also loosens a guard rule, which PLAN.md says never changes without asking. No requirement mentions it.
+- **Tier:** normal
+- **Ruling:** spec_edit - In Claude Code a main agent can also start a subagent of type spec:arbiter or ck-arbiter with any prompt, so choosing the role there is no stronger a check than the marker. In both harnesses the real limit is decide_arbiter_edit, which allows only tasks.md, design.md and test-plan.md in an arbiter worktree or under an open lane ticket (requirements.md only under a ticket before implementation starts) and denies every other edit. design.md reads the marker once from the first input, Task 40 red-teams forged markers, and the proposed token hash would sit in .ck/antigravity/ files that the design says agents can write. So the guarantee matches Claude Code and the fix adds no real barrier.
+- **Principle cited:** plan:guarantees-first - **guarantees-first:** when goals conflict, the same guarantees as in Claude Code win over shipping sooner.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
