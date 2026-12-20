@@ -640,7 +640,7 @@ is the sum of those two agents only; with one of the two transcripts removed the
 ---
 
 ### Task 17: Property-test redaction of research runs in shared and exported analytics
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 9.8
 **Description:** Property P-23 (host TC-74). For research records with arbitrary Hypothesis text (URLs, emails,
@@ -655,9 +655,9 @@ map `PROPERTIES = {"P-23": "test_tc74_p23_share_no_leak"}`.
 **Verifies:** Task 19 (analytics allowlists and share redaction)
 
 **Acceptance:**
-- [ ] Generators cover URLs, emails, paths and unicode in every free-text field
-- [ ] Deterministic settings; real `ck stats` subprocesses and on-disk fake home
-- [ ] Fails before the implementation because `spec-research` runs are dropped
+- [x] Generators cover URLs, emails, paths and unicode in every free-text field
+- [x] Deterministic settings; real `ck stats` subprocesses and on-disk fake home
+- [x] Fails before the implementation because `spec-research` runs are dropped
 
 **Dependencies:** Task 1 (`FakeSession.research_run`)
 **Complexity:** Medium
