@@ -317,6 +317,11 @@ The workflow's synthesis gate passes `--reject`: when a synthesis check fails, `
 Without `--reject` the gate changes no file. When the gate call itself returned no answer (`gateOk` false, `rejectedTo`
 null), the skill runs the same command again before its summary, so an unchecked file is not left as `RESEARCH.md`.
 
+A missing or unreadable `RESEARCH.md` with `--synthesis` is a failed check, not a usage error: all three `synthesis-*`
+checks fail with a detail naming the file, and the gate prints its JSON and exits 1. Exit 2 stays for the cases listed
+in the CLI block above and for flag misuse. With `--reject` and no `RESEARCH.md`, nothing is renamed and `summary` has
+no `rejectedTo`; an unreadable file that exists is renamed like any failed file (8.6).
+
 ### Hook `research-ledger`
 
 Registered for `PreToolUse` (`WebFetch|WebSearch|Read`) and `PostToolUse` (`WebFetch`). Entry
@@ -847,6 +852,8 @@ sequenceDiagram
   answer does not end the run. A reached cap (7.4) still stops every later start.
 - **7.7** Cap stops a researcher mid-finding: the researcher prompt requires claims it could not confirm to be
   marked `unverified`; a finding missing or failing the gate makes the task failed (never answered).
+- **8.6** Missing or unreadable `RESEARCH.md` with `--synthesis`: the three `synthesis-*` checks fail naming the file,
+  exit 1; with `--reject` a missing file is not renamed and no `rejectedTo` is reported.
 - **10.2** Unknown Track: `TrackError` message "Task <n> has unknown Track '<value>' (known: test, impl)".
 - **10.3** `ck plan` exits 2 with that message and prints no plan; `ck gate` prints `run_gate`'s result, one failed
   `track-known` check, exits 1 and runs no command (the CLI does no check of its own, so it and the done-verify hook

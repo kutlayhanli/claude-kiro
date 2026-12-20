@@ -1448,7 +1448,7 @@ named `test_tc59_redteam_<slug>`, `test_tc63_redteam_<slug>` (Python) and `tc60_
 **Status:** Not Started
 **Track:** impl
 **Requirements:** 5.1, 5.11, 5.12, 5.13, 5.14, 8.6, 10.3, NFR-2, NFR-4
-**Description:** In `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173), add a `--research` flag, a `--synthesis` flag that is valid only with `--research`, and a `--reject` flag that is valid only with `--synthesis` (else exit 2): when a synthesis check fails it renames `RESEARCH.md` to `RESEARCH.rejected.md` and adds `rejectedTo` to the JSON `summary` (8.6). With `--research`:
+**Description:** In `src/claude_kiro/cli/main.py` (`gate`, lines 1119-1173), add a `--research` flag, a `--synthesis` flag that is valid only with `--research`, and a `--reject` flag that is valid only with `--synthesis` (else exit 2): when a synthesis check fails it renames `RESEARCH.md` to `RESEARCH.rejected.md` and adds `rejectedTo` to the JSON `summary` (8.6). A missing or unreadable `RESEARCH.md` with `--synthesis` is three failed `synthesis-*` checks and exit 1, not a usage error (`run_research_gate` already returns them); with `--reject` and no `RESEARCH.md`, rename nothing, add no `rejectedTo` and do not raise. With `--research`:
 - Resolve the spec by `research-tasks.md` under `research_ledger.checkout_root(cwd)` (design.md "Which checkout a run lives in"). Accept task ids both as positional arguments after the spec and through the existing `--task/-t` option; `R1` and `1` both resolve to `R1`.
 - Exit 2 with a usage message when `research-tasks.md` is missing or a task id is not in it.
 - Call `research_gate.run_research_gate` and print its `ck-gate/1` result (`--json`) or the text report. Exit 0 when every check passes, 1 when any fails.
@@ -1465,6 +1465,7 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 - [ ] `ck gate <spec> --research --json` prints a `ck-gate/1` object with one named check per rule per task; exit 0 when all pass, 1 when any fails
 - [ ] `ck gate <spec> --research R9` (unknown id) and a spec with no `research-tasks.md` both exit 2 with a message naming the problem
 - [ ] `ck gate <spec> --research --synthesis` passes a well-formed RESEARCH.md and fails exactly the check whose rule is broken; with `--reject` a failed file becomes `RESEARCH.rejected.md`, and without it no file changes
+- [ ] `ck gate <spec> --research --synthesis` with no `RESEARCH.md` prints the failed `synthesis-*` checks naming the file and exits 1, with or without `--reject`
 - [ ] With a sentinel verify command in `specs/ck.json` and a sentinel Verify line in tasks.md, `ck gate --research` writes no sentinel
 - [ ] `ck gate <spec>` on a tasks.md with an unknown track prints a `ck-gate/1` result with one failed `track-known` check, exits 1 and runs no test command; on ordinary specs its output is unchanged
 
