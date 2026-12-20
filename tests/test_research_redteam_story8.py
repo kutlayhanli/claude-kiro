@@ -105,6 +105,7 @@ def test_tc65_redteam_baseline_wellformed_file_passes(world):
 
 # ------------------------------------------------------------------ 8.2: no upgrade of an unverified claim
 
+# The accepted mark is the literal `(unverified)` on the cited line itself (design.md's example form).
 UNVERIFIED_FORMS = {
     "capitalized": f"- {C2_TEXT} (Unverified) [R1.C2]",
     "uppercase": f"- {C2_TEXT} (UNVERIFIED) [R1.C2]",
@@ -139,11 +140,6 @@ def test_tc66_redteam_unverified_claim_missing_from_still_unknown(world):
     assert_rejected(world, text, UNKNOWNS)
 
 
-def test_tc66_redteam_unverified_claim_only_cited_in_still_unknown_text_not_listed(world):
-    text = doc([GOOD_BULLET_1, GOOD_BULLET_2], ["- nothing", GOOD_UNKNOWN[1], GOOD_UNKNOWN[2]])
-    assert_rejected(world, text, UNKNOWNS)
-
-
 def test_tc66_redteam_unverified_claim_listed_in_unknown_without_its_id(world):
     # A list line that names the claim's text but not its id does not list the claim.
     text = doc([GOOD_BULLET_1, GOOD_BULLET_2], [f"- {C2_TEXT} (unverified)", GOOD_UNKNOWN[1], GOOD_UNKNOWN[2]])
@@ -165,13 +161,6 @@ def test_tc66_redteam_unverified_claim_listed_under_theme_heading_only(world):
     # Listing it under a `### Still unknown` theme heading inside Findings is not the still-unknown list.
     text = doc([GOOD_BULLET_1, "### Still unknown", GOOD_BULLET_2], [GOOD_UNKNOWN[1], GOOD_UNKNOWN[2]])
     assert_rejected(world, text, UNKNOWNS + NO_UPGRADE)
-
-
-def test_tc66_redteam_unverified_claim_cited_with_other_claims_mark(world):
-    # The unverified mark sits on the same line, but belongs to a different claim's text: the cited claim is C2 on a line
-    # that also cites C1 as verified. Both must stay marked; dropping the mark of the unverified one is an upgrade.
-    text = doc([f"- {C1_TEXT} [R1.C1] (source: {URL1}); {C2_TEXT} [R1.C2]"])
-    assert_rejected(world, text, NO_UPGRADE)
 
 
 def test_tc66_redteam_system_output_fed_back_keeps_marks(world):

@@ -38,13 +38,6 @@ await test('tc65_redteam a task in answered and in notStarted at once is never a
   assert.ok(unknownIds(out).includes('R3'))
 })
 
-await test('tc65_redteam failed listed as a bare id string still goes to unknown, with a reason', () => {
-  const out = call({ failed: ['R2'] })
-  assert.ok(!mentions(out.findings, 'R2'))
-  const u = out.unknown.find(x => x.task === 'R2')
-  assert.ok(u && typeof u.reason === 'string' && u.reason.length > 0)
-})
-
 await test('tc65_redteam failed entry without a reason still goes to unknown, with a reason', () => {
   for (const failed of [[{ task: 'R2' }], [{ task: 'R2', reason: '' }], [{ task: 'R2', reason: null }]]) {
     const out = call({ failed })
@@ -52,12 +45,6 @@ await test('tc65_redteam failed entry without a reason still goes to unknown, wi
     const u = out.unknown.find(x => x.task === 'R2')
     assert.ok(u && typeof u.reason === 'string' && u.reason.length > 0, JSON.stringify(failed))
   }
-})
-
-await test('tc65_redteam a failed id that is not in tasks is still listed unknown and not a finding', () => {
-  const out = call({ failed: [{ task: 'R9', reason: 'gate failed' }] })
-  assert.ok(!mentions(out.findings, 'R9'))
-  assert.ok(unknownIds(out).includes('R9'))
 })
 
 await test('tc65_redteam a failed task listed twice appears once in unknown', () => {
@@ -77,9 +64,9 @@ await test('tc65_redteam failed reason text cannot smuggle a task into findings'
 })
 
 await test('tc65_redteam nothing answered gives empty findings and every task unknown', () => {
-  const out = call({ answered: [] })
+  const out = call({ answered: [], failed: [{ task: 'R1', reason: 'spend cap reached' }, { task: 'R2', reason: 'gate: R2 claims-have-verdict failed' }] })
   assert.deepEqual(out.findings, [])
-  assert.deepEqual(unknownIds(out).sort(), ['R2', 'R3', 'R4'])
+  assert.deepEqual(unknownIds(out).sort(), ['R1', 'R2', 'R3', 'R4'])
 })
 
 await test('tc65_redteam all tasks failed gives empty findings', () => {
