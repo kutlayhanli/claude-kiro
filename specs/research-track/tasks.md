@@ -698,12 +698,13 @@ Its criteria are reachable only through `ck eta --kind research`, so they are ve
 - `analytics/roles.py`: add `"researcher"`, `"verifier"` and `"synthesis"` to `ROLES`. `match_label` dispatches `spec-research` to a new `_research(label)` grammar: `research R<n>` -> researcher, `verify R<n>` -> verifier, `synthesis` -> synthesis, and `plan research`, `spend R<n>`, `gate R<n>`, `gate synthesis` and `progress <event>` -> the orchestrator/runner roles the create grammar uses for thin ck steps. Add `spec:researcher`, `spec:verifier`, `ck-researcher` and `ck-verifier` to `SPEC_AGENT_TYPES` and `_TYPE_ROLE`.
 - `analytics/share.py`: `WORKFLOWS` += `"spec-research"`, `PHASES` += `"research"`, `"synthesis"`, `CONFIG_ROLES` += `"researcher"`, `"verifier"`, keeping the same allowlist and redaction path.
 - `analytics/show.py`: the `--kind research` filter maps to records whose `workflow` is `spec-research`.
+- `analytics/collect.py`: `_workflow_metrics` today writes a `phases` dict only for spec-create and spec-implement. For a `spec-research` record, store per-phase minutes as a title -> minutes dict (Plan, Research, Synthesis), computed the way `_create_metrics` computes `phases`. `eta.history.fit_research_model` reads durations only from `phases`, so without this TC-70 (Task 21) stays red and research ETAs stay at confidence `none`.
 - `analytics/agentcollect.py`: `begin_run(kind="research")` writes a manifest with kind `research` and no `done` snapshot, as for create; map `research` to `workflow_name` `spec-research` where it is derived from the kind (lines 334 and 431), which today gives every non-implement kind `spec-create`.
 - `cli/stats.py` `begin_cmd` (line 208): add `research` to the `--kind` choice.
 Harness Contract: owns `analytics.roles.match_label(label, "spec-research")` and `ck stats begin|show --kind research`.
 **Files:**
 - `src/claude_kiro/analytics/runfile.py` - allowlist `spec-research`
-- `src/claude_kiro/analytics/collect.py` - `_kind_of` research
+- `src/claude_kiro/analytics/collect.py` - `_kind_of` research; `_workflow_metrics` phases for spec-research
 - `src/claude_kiro/analytics/roles.py` - research roles, label grammar, agent types
 - `src/claude_kiro/analytics/share.py` - workflow, phase and role allowlists
 - `src/claude_kiro/analytics/show.py` - `--kind research` filter
@@ -717,6 +718,7 @@ Harness Contract: owns `analytics.roles.match_label(label, "spec-research")` and
 - [ ] Its `research R1`, `verify R1` and `synthesis` agents get the researcher, verifier and synthesis roles
 - [ ] `ck stats begin --kind research --spec <f> --json` starts a research record, and `ck stats show --kind research` lists only research runs
 - [ ] A shared or exported research record carries only allowlisted fields (no URLs or queries)
+- [ ] A collected `spec-research` record has a `phases` dict (Plan, Research, Synthesis minutes), so `fit_research_model` can fit it
 - [ ] Implement and create stats output is unchanged
 
 **Dependencies:** Task 16 (its tests are the oracle), Task 17 (its tests are the oracle)

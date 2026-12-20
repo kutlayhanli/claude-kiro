@@ -328,7 +328,7 @@ def test_tc93_every_research_label_maps_to_a_research_or_thin_role():
     got: Dict[str, Any] = {label: roles.match_label(label, "spec-research") for label in labels}
     assert {label for label, m in got.items() if m.role == "other"} == set(), "labels with no role"
     assert got["research R1"].role == "researcher" and got["verify R1"].role == "verifier" and got["synthesis"].role == "synthesis"
-    thin_or_other = {label for label in labels if label not in ("research R1", "verify R1", "synthesis")}
+    thin_or_other = {label for label in labels if not label.startswith(("research R", "verify R")) and label != "synthesis"}
     for label in thin_or_other:
         assert got[label].role not in ("researcher", "verifier", "synthesis"), f"{label} maps to {got[label].role}"
     for label, m in got.items():
