@@ -48,3 +48,15 @@
 - **What changed:** tasks.md: Task 13 now also depends on Tasks 7 and 8. The Order convention at the top covers Story 14 tasks, and the dependency graph matches. `ck lint` passes, and every task except 1-8 now depends on both checks.
 - **Commit:** none
 
+## Ruling 5: create-drift
+
+- **At:** 2026-12-20T02:59:33Z
+- **Trigger:** create-drift
+- **Claim:** antigravity-compatibility|drift:D2 - D2
+- **Tier:** normal
+- **Ruling:** spec_edit - PLAN.md's Order of Work says the work "ends with a realistic small spec that forces a retry and a merge conflict", and test-plan.md Critical Path 7 also puts the final spec last. In tasks.md, Tasks 20, 77 and 81 could still finish after the final check, Task 78.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** tasks.md: Task 78 now also depends on Tasks 20, 77 and 81, so it is the last task. The Order convention, the dependency graph and the critical path (now 18 of 81 tasks, ending 50 -> 67 -> 75 -> 81 -> 78) are updated. `ck lint` passes with no cycles.
+- **Commit:** none
+
