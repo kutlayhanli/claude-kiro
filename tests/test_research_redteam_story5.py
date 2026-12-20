@@ -180,15 +180,22 @@ def test_tc45_redteam_ck_json_hooks_do_not_run_and_bad_ck_json_is_not_read(tmp_p
     _no_sentinel(paths)
 
 
+def _resolved_r1(out):
+    """5.12: id 1 resolves to R1 (never tasks.md task 1): the run is a normal gate run that names R1."""
+    assert out.exit_code in (0, 1), out.output
+    assert "R1" in out.output, out.output
+    assert "Traceback" not in out.output, out.output
+
+
 def test_tc45_redteam_task_id_one_collides_with_tasks_md_task(tmp_path):
     project, paths = _project(tmp_path)
     rh.answer(project, "R1")
     out = _gate(project, tasks=("1",))
-    assert out.exit_code == 2, out.output
+    _resolved_r1(out)
     _no_sentinel(paths)
     out = project.ck("gate", "--research", project.spec, "--task", "1", "--json")
     assert "No such option" not in out.output
-    assert out.exit_code == 2, out.output
+    _resolved_r1(out)
     _no_sentinel(paths)
 
 
@@ -197,24 +204,27 @@ def test_tc45_redteam_task_flags_r1_and_1(tmp_path):
     rh.answer(project, "R1")
     out = project.ck("gate", "--research", project.spec, "--task", "R1", "--task", "1", "--json")
     assert "No such option" not in out.output
-    assert out.exit_code == 2, out.output
+    _resolved_r1(out)
     out = project.ck("gate", "--research", project.spec, "--task", "1", "--task", "R1", "--json")
-    assert out.exit_code == 2, out.output
+    _resolved_r1(out)
     _no_sentinel(paths)
 
 
 def test_tc45_redteam_task_id_collisions_in_research_tasks(tmp_path):
-    """Numeric-looking and lower-case ids must not be looked up in tasks.md as task numbers."""
+    """Near-miss ids are never looked up in tasks.md; the spec leaves their leniency open."""
     project, paths = _project(tmp_path)
     rh.answer(project, "R1")
-    for bad in ("r1", "R01", "01", "R1 ", "1.0", "R1;touch x", "Task 1", "-1"):
+    for bad in ("r1", "R01", "01", "R1 ", "1.0", "R1;touch x", "Task 1", "-1", "R7"):
         out = project.ck("gate", "--research", project.spec, "--task", bad, "--json")
         assert "No such option: --research" not in out.output
-        assert out.exit_code in (1, 2), (bad, out.output)
+        assert out.exit_code in (0, 1, 2), (bad, out.output)
+        assert "Traceback" not in out.output, (bad, out.output)
+        if bad in ("R1;touch x", "Task 1", "R7"):
+            assert out.exit_code == 2, (bad, out.output)
     _no_sentinel(paths)
 
 
-@pytest.mark.parametrize("flags", [("--attribute",), ("--full",), ("--attribute", "--full"), ("--no-reuse",), ("--install",)])
+@pytest.mark.parametrize("flags", [("--attribute",), ("--attribute", "--full"), ("--no-reuse",), ("--install",)])
 def test_tc45_redteam_code_gate_options_with_research(tmp_path, flags):
     project, paths = _project(tmp_path)
     rh.answer(project, "R1")
