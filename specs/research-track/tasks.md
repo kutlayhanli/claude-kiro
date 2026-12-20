@@ -728,7 +728,7 @@ Harness Contract: owns `analytics.roles.match_label(label, "spec-research")` and
 ---
 
 ### Task 20: Price research runs in `ck cost --run`
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.9, 9.7, 7.4, 7.6
 **Description:**
@@ -746,11 +746,11 @@ Harness Contract: owns `ck cost --run <id>` for a research run key.
 **Verified by:** Task 16
 
 **Acceptance:**
-- [ ] `ck cost --run <research key> --json` reports the priced spend of the research workflow run, researcher and verifier agents included, with `researchRun`
-- [ ] Before any agent binds it reports `priced_usd: 0.0` with `basis: "no-agents-yet"`
-- [ ] Unreadable transcripts -> exit 1 with a message
-- [ ] On the no-Workflow path it prices the bound Agent subagents only, never the main session's own usage
-- [ ] `ck cost --run wf_...` output is unchanged
+- [x] `ck cost --run <research key> --json` reports the priced spend of the research workflow run, researcher and verifier agents included, with `researchRun`
+- [x] Before any agent binds it reports `priced_usd: 0.0` with `basis: "no-agents-yet"`
+- [x] Unreadable transcripts -> exit 1 with a message
+- [x] On the no-Workflow path it prices the bound Agent subagents only, never the main session's own usage
+- [x] `ck cost --run wf_...` output is unchanged
 
 **Dependencies:** Task 8 (reads the hook ledger through read_ledger), Task 16 (its tests are the oracle)
 **Complexity:** Medium

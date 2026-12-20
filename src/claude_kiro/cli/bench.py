@@ -170,6 +170,9 @@ def cost(session_id: str, run_id: str, as_json: bool):
     the local `ck-run-local/1` record written by `ck stats record`.
     """
     home = b.claude_home()
+    if run_id and not session_id and not run_id.startswith("wf_"):
+        if _research_cost(home, run_id, as_json):
+            return
     if run_id and not session_id:
         session_id = b.find_run_session(home, run_id)
     if not session_id and run_id:
@@ -188,6 +191,47 @@ def cost(session_id: str, run_id: str, as_json: bool):
         click.echo(f"❌ No transcripts found for session {session_id}{' run ' + run_id if run_id else ''} under {home}")
         sys.exit(1)
     click.echo(json.dumps(s, indent=2) if as_json else "\n".join(b.spend_lines(s)))
+
+
+def _research_ledger_path(run_key: str):
+    from .. import research_ledger as rl
+
+    root = Path(rl.checkout_root(str(Path.cwd())))
+    for base in ("specs", ".claude/specs"):
+        for p in sorted((root / base).glob(f"*/research/ledger/{run_key}.jsonl")):
+            return rl, p
+    return rl, None
+
+
+def _research_cost(home: Path, run_key: str, as_json: bool) -> bool:
+    """Print the spend of research run RUN_KEY; False when no hook ledger exists for it."""
+    rl, path = _research_ledger_path(run_key)
+    if path is None:
+        return False
+    events, err = rl.read_ledger(str(path))
+    if err:
+        click.echo(f"❌ Cannot read the research ledger: {err}")
+        sys.exit(1)
+    run = b.find_research_run(home, events)
+    if run is None:
+        s = {"priced_usd": 0.0, "basis": "no-agents-yet", "researchRun": run_key}
+        click.echo(json.dumps(s, indent=2) if as_json else f"research run {run_key}: no agents yet, $0.00")
+        return True
+    if run.wf_run_id:
+        s = b.session_spend(home, run.session_id, run.wf_run_id)
+        if not s["transcripts"]:
+            click.echo(f"❌ No transcripts found for research run {run_key} (workflow {run.wf_run_id}) under {home}")
+            sys.exit(1)
+    else:
+        s = b.session_spend(home, run.session_id, None, None, run.agent_ids)
+        found = s["transcripts"]
+        if found < len(run.agent_ids):
+            click.echo(f"❌ A bound agent's transcript is missing for research run {run_key}: "
+                       f"{found} of {len(run.agent_ids)} agents ({', '.join(run.agent_ids)}) under {home}")
+            sys.exit(1)
+    s["researchRun"] = run_key
+    click.echo(json.dumps(s, indent=2) if as_json else "\n".join(b.spend_lines(s)))
+    return True
 
 
 def _local_record(run_id: str) -> dict:

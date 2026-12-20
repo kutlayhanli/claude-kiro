@@ -32,7 +32,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, NamedTuple, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from claude_kiro.model_catalog import catalog_pricing
 
@@ -417,7 +417,33 @@ def aggregate_usage(scans: Iterable[Dict[str, Any]]) -> Dict[str, Dict[str, int]
     return by_model
 
 
-def session_spend(home: Path, session_id: str, run_id: Optional[str] = None, pricing: Optional[dict] = None) -> Dict[str, Any]:
+class ResearchRun(NamedTuple):
+    session_id: str
+    wf_run_id: Optional[str]
+    agent_ids: List[str]
+
+
+def find_research_run(home: Path, ledger_events: Sequence[Dict[str, Any]]) -> Optional[ResearchRun]:
+    """The session, workflow run and bound agents of a research hook ledger (None before the first bind)."""
+    binds = [e for e in ledger_events if isinstance(e, dict) and e.get("event") == "bind"]
+    if not binds:
+        return None
+    session_id = str(binds[0].get("sessionId") or "")
+    first = str(binds[0].get("agentId") or "")
+    agent_ids: List[str] = []
+    for e in binds:
+        a = e.get("agentId")
+        if a and str(a) not in agent_ids:
+            agent_ids.append(str(a))
+    wf: Optional[str] = None
+    for f in sorted(home.glob(f"projects/*/{session_id}/subagents/workflows/*/agent-{first}.jsonl")):
+        wf = f.parent.name
+        break
+    return ResearchRun(session_id, wf, agent_ids)
+
+
+def session_spend(home: Path, session_id: str, run_id: Optional[str] = None, pricing: Optional[dict] = None,
+                  agent_ids: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Spend of a session (or of one workflow run in it), from its transcripts.
 
     claude_usd: Claude Code's own running total (budget_usd attachments; session-wide, present when
@@ -427,7 +453,11 @@ def session_spend(home: Path, session_id: str, run_id: Optional[str] = None, pri
     pricing = pricing or {}
     main = sorted(home.glob(f"projects/*/{session_id}.jsonl"))
     sdirs = sorted(home.glob(f"projects/*/{session_id}"))
-    if run_id:
+    if agent_ids is not None:
+        files = [f for d in sdirs for a in agent_ids for f in sorted(d.glob(f"subagents/agent-{a}.jsonl"))]
+        wf_files = []
+        main = []
+    elif run_id:
         files = [f for d in sdirs for f in sorted(d.glob(f"subagents/workflows/{run_id}/agent-*.jsonl"))]
         wf_files = [f for d in sdirs for f in d.glob(f"workflows/{run_id}.json")]
     else:
