@@ -1552,7 +1552,7 @@ claims, the `verify R<n>` prompt lists all n ids, and with one verdict removed a
 ---
 
 ### Task 44: Test the research workflow end to end against the real ck (Node)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.8, 3.7, 4.1, 7.4, 7.5, 8.1, 8.5, 9.1, NFR-1
 **Description:** Implement TC-11, TC-23 (E2E part), TC-24, TC-67, TC-68, TC-85, TC-90 and TC-103 in the
@@ -1581,10 +1581,10 @@ with `spend cap reached`, `outcome == "stopped-spend-cap"`, and synthesis still 
 **Verifies:** Task 46 (workflow against the real ck)
 
 **Acceptance:**
-- [ ] Real `ck` CLI, real hook processes and real files on a temp git repo; only the LLM agents are scripted
-- [ ] No network; no worktree or branch created
-- [ ] No `ck cost` answer is stubbed: `mayLaunch` is fed by real `ck cost` output over on-disk transcripts
-- [ ] Fails before the implementation because the workflow, `--research` flags and hook do not exist
+- [x] Real `ck` CLI, real hook processes and real files on a temp git repo; only the LLM agents are scripted
+- [x] No network; no worktree or branch created
+- [x] No `ck cost` answer is stubbed: `mayLaunch` is fed by real `ck cost` output over on-disk transcripts
+- [x] Fails before the implementation because the workflow, `--research` flags and hook do not exist
 
 **Dependencies:** Task 1 (factory script mode, transcripts), Task 2 (stub/harness)
 **Complexity:** High
