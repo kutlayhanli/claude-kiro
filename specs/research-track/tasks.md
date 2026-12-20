@@ -689,7 +689,7 @@ Its criteria are reachable only through `ck eta --kind research`, so they are ve
 ---
 
 ### Task 19: Keep research runs in analytics, stats and sharing
-**Status:** In Progress
+**Status:** Done
 **Track:** impl
 **Requirements:** 9.4, 9.5, 9.6, 9.8, 2.9
 **Description:**
@@ -717,7 +717,7 @@ Harness Contract: owns `analytics.roles.match_label(label, "spec-research")` and
 - [x] A finished `spec-research` run file is collected with `workflow: "spec-research"` and listed by `--kind research` instead of being dropped
 - [x] Its `research R1`, `verify R1` and `synthesis` agents get the researcher, verifier and synthesis roles
 - [x] `ck stats begin --kind research --spec <f> --json` starts a research record, and `ck stats show --kind research` lists only research runs
-- [ ] A shared or exported research record carries only allowlisted fields (no URLs or queries)
+- [x] A shared or exported research record carries only allowlisted fields (no URLs or queries)
 - [x] A collected `spec-research` record has a `phases` dict (Plan, Research, Synthesis minutes), so `fit_research_model` can fit it
 - [x] Implement and create stats output is unchanged
 
