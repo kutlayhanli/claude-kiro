@@ -40,7 +40,17 @@ GOOD_UNKNOWN = [
 @pytest.fixture
 def world(tmp_path):
     p = rh.research_project(tmp_path, tasks=TASKS, plan_decisions=("D1", "D2", "D3"))
-    rh.answer(p, "R1", claims=1)
+    # R1 answered: the hook ledger shows a researcher and then a separate verifier binding to R1 and fetching its source.
+    events = []
+    for role in ("researcher", "verifier"):
+        agent, use = f"{role}-R1", f"toolu-{role}"
+        base = {"agentId": agent, "sessionId": "s1", "task": "R1", "role": role}
+        events += [
+            {**base, "event": "bind", "ticket": f".ck/research/demo/run-1/tickets/R1.{role}.md"},
+            {**base, "event": "call", "tool": "WebFetch", "url": URL1, "toolUseId": use},
+            {**base, "event": "result", "tool": "WebFetch", "url": URL1, "finalUrl": URL1, "code": 200, "ok": True, "toolUseId": use},
+        ]
+    rh.write_ledger(p, "run-1", events)
     rh.write_finding(
         p, "R1",
         claims=[rh.Claim("C1", C1_TEXT, ("S1",)), rh.Claim("C2", C2_TEXT, (), unverified=True)],
