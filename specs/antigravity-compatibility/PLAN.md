@@ -1,6 +1,6 @@
 # Plan: Antigravity Compatibility
 
-**Status:** Discussing
+**Status:** Decided
 **Updated:** 2026-12-19
 **Evolves:** none
 
@@ -74,10 +74,11 @@ Project defaults (`specs/PRINCIPLES.md`) apply unless overridden here.
 **Decided by:** user
 **Note:** weaker than `ck run` in Claude Code; accepted knowingly.
 
-### D6: What happens when ck's guard itself fails or times out?
-**Choice:** the action goes through.
-**Why:** chosen by the user. It matches the guard in Claude Code, which passes the call on an internal error; the landing gate re-checks.
-**Rejected:** block the action
+### D6: What happens when ck's hook itself fails?
+**Choice:** in interactive sessions the action goes through; in unattended runs it is blocked.
+**Why:** chosen by the user. Interactive matches the guard in Claude Code, which passes the call on an internal error; the landing gate re-checks. Unattended runs ask nobody for permission, and the always-denied list (D7) runs in the same hook, so a crash must not open it.
+**Rejected:** block everywhere; let through everywhere
+**Note:** per the docs, Antigravity lets the call through when a hook times out, so a hard timeout may still slip past. The hook should stop itself and answer before that.
 **Decided by:** user
 
 ### D7: What approves actions in unattended runs?
