@@ -1966,7 +1966,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 57: Snapshot the cited URLs at the verifier's bind and scope its fetches to the snapshot
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.3, 5.17, 6.9
 **Description:** Finding D1. In `src/claude_kiro/hooks/research_ledger.py`, when a PreToolUse Read binds a verifier ticket, parse the Sources block of that task's `research/R<n>.md` and write the normalized URLs into the `bind` event as `cited` (`[]` when the finding is missing or does not parse). For a verifier's WebFetch/WebSearch, pass `decide_call` the `cited` of that agent's **first** verifier `bind` to the task in the run's ledger, never the live finding file (`cited_urls_for` stops being used for the decision). In `src/claude_kiro/research_ledger.py` add the reader for that snapshot and remove the unused `ActiveRun.cited_urls` field, matching design.md (Hook ledger, ActiveRun, `decide_call` row). A second ticket Read writes a `bind` but does not widen the scope.
@@ -1977,9 +1977,9 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verified by:** Task 56
 
 **Acceptance:**
-- [ ] A verifier `bind` event carries `cited`, the normalized Sources URLs at bind time
-- [ ] A verifier fetch of a URL added to the finding after its bind is denied, also after a second ticket Read
-- [ ] Researcher calls and the existing cap, attribution and write-failure behaviour are unchanged
+- [x] A verifier `bind` event carries `cited`, the normalized Sources URLs at bind time
+- [x] A verifier fetch of a URL added to the finding after its bind is denied, also after a second ticket Read
+- [x] Researcher calls and the existing cap, attribution and write-failure behaviour are unchanged
 
 **Dependencies:** Task 56 (its tests are the oracle), Task 28 (edits the hook it wrote)
 **Complexity:** Medium

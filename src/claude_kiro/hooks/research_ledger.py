@@ -112,17 +112,21 @@ def _bind(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Optional[D
         if binding is None:
             continue
         try:
-            rl.locked_append(run.ledger, lambda _events, b=binding: _event(
-                "bind", input_data, b.task, b.role, ticket=path, tool=None, url=None, query=None))
+            extra: Dict[str, Any] = {}
+            if binding.role == "verifier":
+                extra["cited"] = list(rl.cited_urls_for(run.spec_dir, binding.task))
+            rl.locked_append(run.ledger, lambda _events, b=binding, x=extra: _event(
+                "bind", input_data, b.task, b.role, ticket=path, tool=None, url=None, query=None, **x))
         except Exception as exc:  # fail closed: the agent retries the Read instead of running unattributed
             return _deny(f"research ledger unavailable: {exc}")
     return None
 
 
-def _decide(run: rl.ActiveRun, events: List[Dict[str, Any]], call: rl.CallAttempt, attribution: rl.Attribution) -> rl.CallDecision:
+def _decide(run: rl.ActiveRun, events: List[Dict[str, Any]], call: rl.CallAttempt, attribution: rl.Attribution,
+            call_agent: Any = None) -> rl.CallDecision:
     cited: frozenset = frozenset()
     if attribution.task is not None and attribution.role == "verifier" and call.tool == "WebFetch":
-        cited = frozenset(rl.cited_urls_for(run.spec_dir, attribution.task))
+        cited = frozenset(rl.bind_snapshot(events, _text(call_agent), attribution.task))
     return rl.decide_call(call, attribution, rl.counts_from_events(events),
                           rl.RunCaps(by_task=dict(run.caps), run_call_cap=run.run_call_cap), cited)
 
@@ -148,7 +152,7 @@ def _pre_call(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Option
                 events, error = _read_shared(run.ledger)
                 if error:
                     raise ValueError(error)
-                decision = _decide(run, events, call, attribution)
+                decision = _decide(run, events, call, attribution, input_data.get("agent_id"))
                 if not decision.allow:
                     denial = denial or decision.reason
                     _try_append(run.ledger, lambda _e, r=decision.reason: blocked_event(r))
@@ -158,7 +162,7 @@ def _pre_call(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Option
             outcome: Dict[str, str] = {}
 
             def build(events: List[Dict[str, Any]], run: rl.ActiveRun = run) -> Dict[str, Any]:
-                decision = _decide(run, events, call, attribution)
+                decision = _decide(run, events, call, attribution, input_data.get("agent_id"))
                 if decision.allow:
                     return _event("call", input_data, task, role)
                 outcome["reason"] = decision.reason

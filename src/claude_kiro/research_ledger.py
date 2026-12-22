@@ -24,6 +24,7 @@ LedgerEvent = TypedDict("LedgerEvent", {
     "task": Optional[str], "role": Optional[str], "tool": Optional[str], "url": Optional[str],
     "query": Optional[str], "finalUrl": Optional[str], "code": Optional[int], "ok": Optional[bool],
     "toolUseId": Optional[str], "reason": Optional[str], "ticket": Optional[str], "at": Optional[str],
+    "cited": List[str],
 }, total=False)
 
 
@@ -38,14 +39,12 @@ class ActiveRun:
     run_call_cap: int
     root: str
     tickets: Dict[str, Dict[str, str]]
-    cited_urls: Dict[str, Tuple[str, ...]] = field(default_factory=dict)
 
     def to_json(self) -> Dict[str, Any]:
         return {"schema": ACTIVE_SCHEMA, "spec": self.spec, "run": self.run, "spec_dir": self.spec_dir,
                 "ledger": self.ledger, "started_epoch_s": self.started_epoch_s, "caps": dict(self.caps),
                 "run_call_cap": self.run_call_cap, "root": self.root,
-                "tickets": {t: dict(r) for t, r in self.tickets.items()},
-                "cited_urls": {t: list(u) for t, u in self.cited_urls.items()}}
+                "tickets": {t: dict(r) for t, r in self.tickets.items()}}
 
     @staticmethod
     def from_json(data: Mapping[str, Any]) -> "ActiveRun":
@@ -54,8 +53,7 @@ class ActiveRun:
             ledger=str(data["ledger"]), started_epoch_s=float(data["started_epoch_s"]),
             caps={str(k): int(v) for k, v in data["caps"].items()}, run_call_cap=int(data["run_call_cap"]),
             root=str(data["root"]),
-            tickets={str(t): {str(r): str(p) for r, p in rs.items()} for t, rs in data["tickets"].items()},
-            cited_urls={str(t): tuple(u) for t, u in (data.get("cited_urls") or {}).items()})
+            tickets={str(t): {str(r): str(p) for r, p in rs.items()} for t, rs in data["tickets"].items()})
 
 
 @dataclass(frozen=True)
@@ -429,3 +427,13 @@ def cited_urls_for(spec_dir: str, task: str) -> Tuple[str, ...]:
         return tuple(normalize_url(s["url"]) for s in data if isinstance(s, dict) and s.get("url"))
     except (OSError, ValueError, TypeError, KeyError):
         return ()
+
+
+def bind_snapshot(events: Sequence[Mapping[str, Any]], agent_id: Optional[str], task: str) -> Tuple[str, ...]:
+    """The cited URLs recorded on this agent's first verifier bind to the task (empty when there is none)."""
+    for ev in events:
+        if (ev.get("event") == "bind" and ev.get("agentId") == agent_id and ev.get("task") == task
+                and ev.get("role") == "verifier"):
+            cited = ev.get("cited")
+            return tuple(str(u) for u in cited) if isinstance(cited, list) else ()
+    return ()
