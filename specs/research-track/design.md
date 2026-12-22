@@ -102,9 +102,11 @@ checkout is unaffected (6.1, 6.6, 6.8).
   `--research` the output is unchanged; `plan_may_be_decided` already ignores Status, so a `Research planned` plan
   with a Principles bullet already passes (1.2, 1.3). A docstring line records that.
 - `src/claude_kiro/cli/eta.py` - `progress begin --kind` choice adds `research`; for `research` the open ids are the
-  research task ids not yet answered (from `research_tasks.plan_research`) and the begin step calls
-  `research_ledger.activate(checkout_root(cwd), ...)`, adding `research: {active, marker, ledger, tickets}` (or `research: {error}`) to
-  the JSON (6.6, 6.1). `progress end` calls `research_ledger.deactivate(...)` for a research run. `progress event`
+  research task ids not yet answered (from `research_tasks.plan_research`), and they drive only the progress start
+  event and the ETA. The begin step calls `research_ledger.activate(checkout_root(cwd), ...)` with tickets and caps for
+  **every** task in `research-tasks.md`, answered ones included: a named re-run of an answered task (2.8) needs a ticket
+  to bind, or its calls would be unattributed and its gate would fail. It adds `research: {active, marker, ledger, tickets}` (or `research: {error}`) to
+  the JSON (6.6, 6.1, 2.8). `progress end` calls `research_ledger.deactivate(...)` for a research run. `progress event`
   accepts `task-start` and `task-end --outcome answered|failed|skipped` for research runs (9.1). `eta --kind` choice
   adds `research` (9.2).
 - `src/claude_kiro/eta/history.py` and `src/claude_kiro/eta/service.py` - a `research` kind: `RESEARCH_PHASES`
@@ -157,13 +159,26 @@ checkout is unaffected (6.1, 6.6, 6.8).
   install, upgrade, the hook status checks and the switch to plugin mode all handle the guarded entry.
 - `src/claude_kiro/hooks/pre_tool_guard.py` - for an `Edit|Write|MultiEdit` call during an active research run, asks
   `research_ledger.decide_write(...)` and denies a bound researcher/verifier's write outside its own finding file
-  (4.9), and any caller's write to the hook ledger, marker or tickets (6.9). Nothing changes when no research run is active.
+  (4.9), and any caller's write to the hook ledger, marker or tickets (6.9). It also denies every Edit/Write/MultiEdit
+  from a research agent that is not bound to exactly one task (4.9): an agent whose binds name two tasks (attribution
+  reason "bound to more than one task", in one live run or across live runs), and an agent with no bind whose payload
+  `agent_type` is a research agent type (`spec:researcher`, `ck-researcher`, `spec:verifier`, `ck-verifier`). The
+  payload's `agent_type` is passed to `decide_write` (Decision Seams). Callers that are not research agents (the main
+  session, the synthesis agent, other agents with no bind) keep today's decision outside the protected paths.
+  Residual: the EXPLORE.md Q1/Q2 probes saw Workflow agents report `agent_type: "workflow-subagent"` (no `agentType`
+  was passed there), so a Workflow researcher that never reads its ticket is caught by the type rule only where Claude
+  Code reports the `agentType` the workflow passes; its fetches still prove nothing (6.4). Nothing changes when no
+  research run is active.
 - `plugin/hooks/hooks.json` - adds the two `research-ledger` entries, command
   `"${CLAUDE_PLUGIN_ROOT}/bin/ck-research-hook" --hook research-ledger --plugin-hook` (the fast shim below, with the same
   argument positions as the other entries) (6.6, NFR-3). The `--plugin-hook` ck-project check in `cli/main.py` does not
   stop `research-ledger`: that check looks only at the payload's `cwd`, so from a subdirectory it would skip recording
   and caps during an active run (6.1, 7.1). The live-run marker decides instead, and with no active run the hook still
-  does nothing (6.6). Every other hook keeps the check.
+  does nothing (6.6). `pre-tool-guard` carries the research write guard (4.9, 6.9), so the same cwd-only check would
+  turn that guard off from a subdirectory while the ledger hook keeps recording: for `pre-tool-guard` the check also
+  passes when a live research marker exists under `checkout_root(cwd)` or `checkout_root(CLAUDE_PROJECT_DIR)`. When it
+  passes only because of the marker, the guard runs its research write block (`_research_write_block`) and nothing
+  else, so the rest of the guard keeps today's project check. Every other hook keeps the check unchanged.
 - `plugin/.claude-plugin/plugin.json` - description lists `/spec:research` (11.1).
 - `plugin/skills/plan/SKILL.md` - adds the `## Research` section to the PLAN.md template (questions with scope,
   depth, caps, `Informs`; run spend cap), Status `Discussing | Research planned | Decided`, a Step 4 branch that sets
@@ -233,13 +248,18 @@ checkout is unaffected (6.1, 6.6, 6.8).
    answer (2.6).
 3. Write `research-tasks.md` from PLAN.md `## Research`, applying `DEFAULT_CAPS` for any missing cap (7.8); run
    `ck plan --research <spec>`; on `cycles` or `unknownDeps` fix the file with me first (3.4). Show the list; revise
-   and show again until I approve (2.2, 2.3).
+   and show again until I approve (2.2, 2.3). The list shows each task's cap, the run spend cap **and the run call
+   cap** (7.2), each marked when it was defaulted; the run call cap is defaulted whenever PLAN.md set none (PLAN.md's
+   `## Research` grammar has no run call cap field), so a cap that can block every call of the run is never silent.
 4. `ck agents --json` (roles, `runtime.agentSlots`), `ck progress begin <spec> --kind research --json`; refuse to
    launch when its `research.error` is set.
 5. Workflow tool available: run `spec-research.js` with the args below. Not available: follow the
    without-workflow guide's research section (Agent-tool `spec:researcher`/`spec:verifier` subagents that Read their
    tickets) and `ck stats begin --kind research --spec <spec> --json` (2.9).
-6. `ck progress end <spec> --outcome <outcome> --json` (always, also after a failure).
+6. Only after the Workflow returns its result (or the launch failed or was refused, or the no-Workflow path has
+   ended): `ck progress end <spec> --outcome <outcome> --json` (always, also after a failure). It deactivates the hook
+   ledger, so running it while the Workflow still runs would stop binding, recording and capping mid-run (6.6, 7.1)
+   and fail every later task's `sources-fetched`. Launching the Workflow does not end step 5.
 7. Print the run summary (answered, unverified-heavy, failed, never started with reasons, stopped-at-spend-cap,
    ledger write errors, and failed `synthesis` checks, saying RESEARCH.md must not be relied on until they pass) and ask: back to `/spec:plan` or on to `/spec:create` (2.10, 3.8, 7.5).
 
@@ -254,6 +274,9 @@ ck plan <spec>                                   # unchanged, except exit 2 with
 ck gate --research <spec> [R<n> ...] [--task R<n>] [--synthesis [--reject]] [--json]
                                                  # stdout: ck-gate/1 (--json) or the text report; exit 0 all pass, 1 any fail
                                                  # exit 2 (usage): no research-tasks.md, or a task id not in it (5.11)
+                                                 # no task ids and no --synthesis: every task whose research/R<n>.md
+                                                 # exists (5.1); an unstarted task is not checked and does not fail
+                                                 # finding-present; with no finding at all, no task check runs
 ck gate <spec> ...                               # unchanged (5.13), plus a failed `track-known` check on an unknown Track
 
 ck principles check <spec> [--research] [--json] # --research adds status/section/informs readiness; exit 1 when not ok
@@ -314,6 +337,29 @@ Result returned to the skill:
 `gateOk` is true only when `gate synthesis` answered exit 0 with `ok: true`. A failed synthesis gate does not change
 `outcome` or any task's state; it is reported in the result and by the skill (NFR-1, 8.2, 8.4).
 
+**No answered task.** When the run ends with no answered task, no synthesis agent runs, but a `RESEARCH.md` left by an
+earlier run is not trusted: if one exists, the workflow still runs `gate synthesis` (`ck gate --research <f>
+--synthesis --reject --json`). A stale file that states a claim of a task that is no longer answered, or leaves a now
+failed or unstarted task out of `## Still unknown`, fails and is renamed to `RESEARCH.rejected.md` (8.5, 8.6, NFR-1);
+the result is `synthesis: {written: false, gateOk, failures, rejectedTo}` from that answer. With no `RESEARCH.md`, no
+gate runs and the result stays `{written: false, gateOk: false, failures: ['no task was answered: nothing to
+synthesise'], rejectedTo: null}`. Example: R1 was the only answered task and `/spec:research <f> R1` re-runs it and it
+fails; the old `RESEARCH.md` citing R1's claims is renamed, so `/spec:plan` (1.5) does not read it.
+
+**Verifier prompt contract (`verifyPrompt`, 4.5).** The verify prompt tells the verifier to write its verdicts into the
+Verification block **and** to set `"unverified": true` in the Claims block on every claim it judged `refuted` or
+`unreachable`, and to change nothing else (no other claim field, no source, no other file). It agrees with
+`plugin/agents/verifier.md` on the mark; `verifier.md` also offers removing the claim, the other form 4.5 allows, which
+the verify prompt does not use. Neither may tell the verifier to leave refuted or unreachable claims unmarked. Without the
+mark one refuted claim fails `verdicts-support` (5.6) and fails the whole task (3.3), dropping its supported claims
+from synthesis; with it the claim is counted `unverified` (5.7) and is never confirmed downstream (4.5, 8.2).
+
+**Synthesis prompt contract (8.1, 8.2, 8.4).** The synthesis prompt asks for the four sections in the `RESEARCH.md`
+format below, the `## Decision map` as a table of decision id to claim citations only (no prose; `-` for a decision
+no answered finding informs), and the
+`(unverified)` mark directly next to each unverified claim's citation, in `## Findings by theme` and in the Decision
+map alike.
+
 The workflow's synthesis gate passes `--reject`: when a synthesis check fails, `ck gate` renames `RESEARCH.md` to
 `RESEARCH.rejected.md` (replacing an earlier one), puts `rejectedTo` in the JSON `summary` and still exits 1 (8.6).
 Without `--reject` the gate changes no file. When the gate call itself returned no answer (`gateOk` false, `rejectedTo`
@@ -354,15 +400,15 @@ never re-implement the rule.
 | `plan_research` | `research_tasks.py` | `plan_research(doc: ResearchTasksDoc, answered: Set[str], exclude: Set[str]) -> ResearchPlan` | Ready set and order (longest chain, then number), cycles, unknown deps (3.1, 3.4, 3.5) |
 | `attribute_agent` | `research_ledger.py` | `attribute_agent(events: Sequence[LedgerEvent], agent_id: Optional[str]) -> Attribution` | Exactly one bound task -> attributed; none or more than one -> unattributed (6.3, 6.4, 6.5) |
 | `decide_bind` | `research_ledger.py` | `decide_bind(marker: ActiveRun, ticket_path: str) -> Optional[Binding]` | Whether a Read path is one of this run's tickets, and which (task, role) it binds |
-| `decide_call` | `research_ledger.py` | `decide_call(call: CallAttempt, attribution: Attribution, counts: CallCounts, caps: RunCaps, cited_urls: FrozenSet[str]) -> CallDecision` | Allow/deny before the call: task cap (7.1, 7.3), run cap counting unattributed calls (7.2, 6.4), verifier may not search and may fetch only a URL cited in its task's agent ledger (4.3; the hook cannot know which claim is being checked, so the per-claim half of 4.3 is the gate's, 5.15) |
+| `decide_call` | `research_ledger.py` | `decide_call(call: CallAttempt, attribution: Attribution, counts: CallCounts, caps: RunCaps, cited_urls: FrozenSet[str]) -> CallDecision` | Allow/deny before the call: task cap (7.1, 7.3), run cap counting unattributed calls (7.2, 6.4), verifier may not search and may fetch only a URL cited in its task's agent ledger (4.3; the hook cannot know which claim is being checked, so the per-claim half of 4.3 is the gate's, 5.15). For a verifier, `cited_urls` is the snapshot in the `cited` field of that agent's **first** verifier `bind` to the task (taken when its ticket Read was bound), never the live finding file, so a source the verifier adds to `R<n>.md` afterwards, or a second ticket Read after such an edit, does not widen its fetch scope |
 | `is_success` | `research_ledger.py` | `is_success(code: object) -> bool` | A fetch proves anything only with an int HTTP code 200-299 (6.2) |
 | `proven_urls` | `research_ledger.py` | `proven_urls(events: Sequence[LedgerEvent], task: str, role: Optional[str] = None) -> FrozenSet[str]` | Normalized URLs of successful fetches attributed to `task`: `result` events backed by a hook-recorded `bind` and `call` (rule "fetched" below; 5.4, 5.16, 6.4). With `role="verifier"`, only fetches by agents bound to the task as verifier and never as researcher (5.17) |
 | `normalize_url` | `research_ledger.py` | `normalize_url(url: str) -> str` | One comparable URL form (lowercase scheme/host, no fragment, no default port, no trailing `/` on an empty path) for ledger cross-checks |
-| `decide_write` | `research_ledger.py` | `decide_write(attribution: Attribution, target: str, run: ActiveRun) -> WriteDecision` | Any caller, bound or not: a target under `<spec_dir>/research/ledger/` or the checkout's `.ck/research/` is denied (6.9). A bound researcher may write only `research/R<n>.md` of its task, a bound verifier only edit that file; anything else denied (4.9). Unbound callers are otherwise allowed. `target` is resolved (symlinks, `..`) before the call |
+| `decide_write` | `research_ledger.py` | `decide_write(attribution: Attribution, target: str, run: ActiveRun, agent_type: Optional[str] = None) -> WriteDecision` | Any caller, bound or not: a target under `<spec_dir>/research/ledger/` or the checkout's `.ck/research/` is denied (6.9). A bound researcher may write only `research/R<n>.md` of its task, a bound verifier only edit that file; anything else denied (4.9). A research agent not bound to exactly one task is denied every write (4.9): attribution reason "bound to more than one task", or no bind and `agent_type` in `RESEARCH_AGENT_TYPES` (`spec:researcher`, `ck-researcher`, `spec:verifier`, `ck-verifier`). Other unbound callers are otherwise allowed. `target` is resolved (symlinks, `..`) before the call |
 | `marker_is_live` | `research_ledger.py` | `marker_is_live(marker: ActiveRun, now_epoch_s: float) -> bool` | A marker older than `MARKER_TTL_S` (24 h) is ignored, so a crashed run cannot cap later sessions (6.6) |
 | `parse_finding` | `research_gate.py` | `parse_finding(text: str) -> Finding` (raises `FindingError`) | Structure of `R<n>.md`; any malformed block fails closed (5.10) |
 | `evaluate_task` | `research_gate.py` | `evaluate_task(task: ResearchTask, finding_text: Optional[str], hook_events: Optional[Sequence[LedgerEvent]], hook_error: Optional[str], decision_ids: FrozenSet[str]) -> TaskEvaluation` | Every rule of 5.2-5.10 as one named check each; counts of supported/unverified claims (5.7) |
-| `check_synthesis` | `research_gate.py` | `check_synthesis(research_md: str, findings: Mapping[str, Finding], answered: FrozenSet[str], all_tasks: Sequence[str]) -> List[Check]` | No claim upgraded or uncited; every unverified claim and every failed/unstarted task in the still-unknown list; no failed-task claim stated as confirmed (8.2, 8.3, 8.4, NFR-1) |
+| `check_synthesis` | `research_gate.py` | `check_synthesis(research_md: str, findings: Mapping[str, Finding], answered: FrozenSet[str], all_tasks: Sequence[str]) -> List[Check]` | No claim upgraded or uncited, in `## Findings by theme` and in `## Decision map` (each unverified claim's citation carries its own adjacent `(unverified)` mark); all four sections present; every unverified claim and every failed/unstarted task in the still-unknown list; no failed-task claim stated as confirmed (8.1, 8.2, 8.3, 8.4, NFR-1) |
 | `research_history` | `eta/history.py` | `research_history(records: Sequence[Mapping]) -> List[Mapping]` | Only `spec-research` records feed a research estimate (9.3) |
 | `_research` label grammar | `analytics/roles.py` | `match_label(label, "spec-research") -> LabelMatch` | Role of each research agent label (9.4) |
 | `_kind_of` | `analytics/collect.py` | `_kind_of(name: str) -> str` | `spec-research` kept with its own kind (9.4) |
@@ -429,8 +475,10 @@ turns into `research-tasks.md` (question `Q<n>` becomes task `R<n>`):
 ```
 
 - `**Spend cap:**` - run spend cap in USD; default `DEFAULT_SPEND_CAP_USD = 25.0`.
-- `**Run call cap:**` - total WebSearch+WebFetch calls in the run, attributed plus unattributed; default the sum of
-  the task caps.
+- `**Run call cap:**` - total WebSearch+WebFetch calls in the run, attributed plus unattributed (7.2); default the sum
+  of the task caps. The default is a value delegated to the design under PLAN.md's "default cap values"; it is not a
+  requirement criterion. The research skill writes it into this file and shows it in the approval list marked as
+  defaulted (2.2; 1.8 has defaulted caps filled in and shown to me).
 - `### R<n>: title` - task id `R<n>` (n a positive integer, unique).
 - `**Status:**` - informational only (`Not Started` when written). "Answered" is never read from this field; it is
   derived from the gate (see `plan_research` inputs).
@@ -565,16 +613,30 @@ every id in `decision_ids` (the `### D<n>` headings of PLAN.md Decisions plus th
 
 ## Decision map
 | Decision | Findings |
-| D3 | R1.C1, R2.C4 |
+|----------|----------|
+| D3 | [R1.C1], [R1.C2] (unverified), [R2.C4] |
 ```
 
-`check_synthesis` rules are line-based, so they are deterministic (NFR-2). Under `## Findings by theme` every non-empty
+`check_synthesis` rules are line-based, so they are deterministic (NFR-2). The four `## ` sections (`Findings by
+theme`, `Sources`, `Still unknown`, `Decision map`) must each be present; a missing one fails `synthesis-cites` naming
+it (8.1). Under `## Findings by theme` every non-empty
 line is either a `### ` theme heading or a one-line `- ` bullet with at least one `[R<n>.C<m>]` citation; free prose,
 wrapped bullet lines and uncited bullets fail, and every citation must resolve to a claim of an answered task
-(`synthesis-cites`, 8.4). The synthesis prompt states this line format. Further: a cited claim that is `unverified` in its finding is written
-with the literal mark `(unverified)` on the same line (the word elsewhere on the line, such as in a URL or about another claim, does not count), and no claim of a failed or unstarted task is cited outside
-`## Still unknown` (`synthesis-no-upgrade`, 8.2, 8.3); `## Still unknown` lists every unverified claim and every
-failed or unstarted task id (`synthesis-unknowns-listed`, 8.2, 8.3).
+(`synthesis-cites`, 8.4). Under `## Decision map` every non-empty line is the table header, its `|---|` separator, or a
+row `| D<n> | <citations> |` whose second cell holds only `[R<n>.C<m>]` citations (each optionally with
+`(unverified)` directly before or after it, only spaces between) separated by commas, with at least one citation,
+every one resolving to a claim of an answered task; or a row `| D<n> | - |` for a plan decision that no answered
+finding informs (8.1 maps each plan decision; its questions are then under `## Still unknown`). Prose, an extra cell,
+or an empty or worded cell instead of citations or `-` fails `synthesis-cites` (8.4). The synthesis prompt states both
+line formats.
+Further: a cited claim that is `unverified` in its finding carries the literal mark `(unverified)` directly next to its
+own citation (immediately before or after `[R<n>.C<m>]`, with only spaces between), in `## Findings by theme` and in
+`## Decision map` alike. A mark anywhere else does not count: elsewhere on the line, next to another claim's citation,
+inside a URL (including a parenthesised or bare URL that contains `(unverified)`), or inside a backtick code span
+(`synthesis-no-upgrade`, 8.2, 8.4, NFR-1). The mark is matched case-sensitively, as written. No claim of a failed or
+unstarted task is cited outside `## Still unknown` (`synthesis-no-upgrade`, 8.2, 8.3); `## Still unknown` lists every
+unverified claim and every failed or unstarted task id (`synthesis-unknowns-listed`, 8.2, 8.3). `## Sources` is
+checked for presence and for no citation of a claim of a task that is not answered; it states no claim.
 
 ### `research_tasks.py` types
 
@@ -653,13 +715,18 @@ LedgerEvent = TypedDict("LedgerEvent", {
     "toolUseId": Optional[str],
     "reason": Optional[str],    # blocked: why; error: what failed
     "ticket": Optional[str],    # bind: ticket path read
+    "cited": Optional[List[str]],  # verifier bind: normalized URLs of the finding's Sources at bind time (4.3)
     "at": Optional[str],    # UTC ISO time of the hook call (informational; never in gate/plan output)
 }, total=False)
 ```
 
 - `bind`: written on a PreToolUse `Read` of a ticket. A Read with no agent id (missing, null or empty) writes no
   `bind`: it names no agent, and `attribute_agent` leaves such a caller unattributed (6.4). A second `bind` of the same agent to a different task makes
-  `attribute_agent` return unattributed for that agent from then on.
+  `attribute_agent` return unattributed for that agent from then on. A verifier `bind` carries `cited`: the hook parses
+  the Sources block of `research/R<n>.md` when it binds the verifier's ticket Read and stores the normalized URLs (an
+  absent or unparseable finding gives `[]`, so the verifier can fetch nothing and its verdicts are `unreachable`). The
+  hook's verifier fetch scope is the `cited` of that agent's first verifier `bind` to the task; it never re-reads the
+  live finding for it (4.3). The snapshot is in the hook ledger, which only the hook writes (6.9).
 - `call`: written on an allowed PreToolUse WebFetch/WebSearch; it is what caps count.
 - `blocked`: written on a denied call; not counted.
 - `result`: written on PostToolUse WebFetch. A blocked or failed fetch has no `result` with `ok: true` (6.2).
@@ -679,7 +746,8 @@ class ActiveRun:
     run_call_cap: int
     root: str                       # checkout_root the run lives in (marker, tickets, ledger)
     tickets: Dict[str, Dict[str, str]]   # task -> role -> absolute ticket path
-    cited_urls: Dict[str, Tuple[str, ...]]  # filled lazily by the hook from R<n>.md (verifier fetch scope)
+    # No cited-URL field: the verifier fetch scope is the `cited` snapshot in the verifier's first `bind` event of the
+    # hook ledger (Hook ledger above), not marker state and not the live R<n>.md.
 ```
 
 Other hook-side types:
@@ -800,9 +868,11 @@ sequenceDiagram
 - **4.4** Verifier re-fetch fails: the verifier prompt and agent file require verdict `unreachable`; independently,
   a claim whose only fetches have no `ok: true` result fails `sources-fetched` in the gate unless marked
   `unverified`.
-- **4.5** Refuted/unreachable: the verifier sets `"unverified": true` on the claim (or removes it from Claims and the
-  prose); if it does not, the gate fails `verdicts-support` (5.6) and the task is failed, so the claim never reaches
-  synthesis as confirmed.
+- **4.5** Refuted/unreachable: the verifier sets `"unverified": true` on the claim, as both the workflow's verify prompt
+  and `plugin/agents/verifier.md` tell it to (Workflow, "Verifier prompt contract"). 4.5 also allows removing the claim
+  from Claims and the prose; `verifier.md` offers that, while the verify prompt asks for the mark and nothing else. The marked claim then passes the gate counted as `unverified` (5.7) and reaches `RESEARCH.md` only with
+  its `(unverified)` mark and in `## Still unknown` (8.2). If the verifier does not mark it, the gate fails
+  `verdicts-support` (5.6) and the task is failed, so the claim never reaches synthesis as confirmed.
 - **5.2** Unsourced claim: `claims-sourced` fails, detail lists the claim ids.
 - **5.3** Source absent from agent ledger or not `fetched`: `sources-in-agent-ledger` fails, detail lists
   claim -> source pairs.
@@ -856,10 +926,22 @@ sequenceDiagram
   marked `unverified`; a finding missing or failing the gate makes the task failed (never answered).
 - **8.6** Missing or unreadable `RESEARCH.md` with `--synthesis`: the three `synthesis-*` checks fail naming the file,
   exit 1; with `--reject` a missing file is not renamed and no `rejectedTo` is reported.
+- **8.5, 8.6** Run ends with no answered task while an earlier `RESEARCH.md` exists: the workflow runs the synthesis gate
+  with `--reject` over it anyway; a stale file fails and is renamed, so `/spec:plan` never reads claims of tasks that
+  are no longer answered.
+- **4.9** Research agent not bound to exactly one task writes a file during a live run: `decide_write` denies with
+  "research agent not bound to one task may not write" (bound to two tasks, or no bind and a research `agent_type`).
+- **6.9, 4.9** Plugin mode, session or agent cwd in a subdirectory: the `--plugin-hook` project check passes
+  `pre-tool-guard` on a live research marker, so the write guard still runs.
 - **10.2** Unknown Track: `TrackError` message "Task <n> has unknown Track '<value>' (known: test, impl)".
 - **10.3** `ck plan` exits 2 with that message and prints no plan; `ck gate` prints `run_gate`'s result, one failed
   `track-known` check, exits 1 and runs no command (the CLI does no check of its own, so it and the done-verify hook
-  agree); in the implement workflow, `runPlan` treats a plan answer whose error holds "has unknown Track" as final: no
+  agree). With `--json`, `ck plan` prints the error as JSON on stdout, `{"error": "<the TrackError message>",
+  "trackError": [["<task>", "<track>"], ...]}`, still exit 2 and no plan, so the workflow's direct `ck` path (which
+  reads stdout JSON) and the thin-runner path (which returns the printed JSON) both carry it machine-readably; without
+  `--json` the plain message is unchanged. In the implement workflow, `runPlan` treats a plan answer with a
+  `trackError` key, or whose error holds "has unknown Track" (the phrase pinned in one shared place, the `TrackError`
+  message, and asserted by the test that captures the real output), as final: no
   retry and no fallback schedule (today two failed attempts fall back to the args-seeded ready list). At the start plan
   it stops before any worktree; at a refill it sets a stop flag that every start, gate, landing and status step checks, so none begins after it. Agents
   already running cannot be recalled; what they return is recorded as "not landed: unknown track" and stays on its
@@ -870,8 +952,12 @@ sequenceDiagram
 
 **Security.** Research does not change `ck run`: it keeps denying WebFetch and sandboxing the network (PLAN Out).
 The researcher has no Bash and no Edit; its Write is restricted to its own finding by `decide_write` in the
-pre-tool guard. The verifier has no WebSearch, and `decide_call` denies its WebFetch of any URL not cited in its
-task's Sources, so it cannot swap sources (4.3); the gate ignores a verdict on a source its claim does not cite (5.15). The hook ledger,
+pre-tool guard. The verifier has no WebSearch, and `decide_call` denies its WebFetch of any URL not in the `cited`
+snapshot its first verifier `bind` recorded, so adding a new source to the finding after binding does not let it fetch
+that source, and a `supported` verdict on it fails `claims-have-verdict` for want of a verifier fetch (4.3, 5.17); the
+gate ignores a verdict on a source its claim does not cite (5.15). Re-pointing a claim to another source that was
+already cited at bind time is not caught by the hook; whether the gate should compare Claims and Sources with the bind
+snapshot, or the guard should keep the verifier out of those blocks, is open (review.md R2). The hook ledger,
 marker and tickets are closed to every agent's edit tools during a run (6.9). Ledger and marker files carry URLs and queries only; analytics
 records keep the existing allowlisted fields (9.8), so URLs never enter shared stats. The docs add the allow rule
 `"WebFetch"` and `"WebSearch"` in `permissions.allow` for long runs, documented, not written by `ck init` (PLAN
@@ -908,13 +994,13 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 1.8 | `DEFAULT_CAPS`, `DEFAULT_SPEND_CAP_USD`, `cap_defaulted`/`capsDefaulted` shown by plan and research skills |
 | 1.9 | `plugin/skills/explore/SKILL.md` "when to use" text |
 | 2.1 | research SKILL step 3; `research-tasks.md` format; `parse_research_tasks_text` |
-| 2.2 | research SKILL step 3 approval before step 4; without-workflow guide research section opens with the same condition |
+| 2.2 | research SKILL step 3 approval before step 4, the shown list including the run call cap marked when defaulted; without-workflow guide research section opens with the same condition |
 | 2.3 | research SKILL step 3 revise-and-show loop |
 | 2.4 | `research_readiness` Status rule; `ck principles check --research` exit 1; skill stops |
 | 2.5 | `research_readiness` section rule |
 | 2.6 | research SKILL step 2 keep/regenerate question |
 | 2.7 | "Answered" derived from the gate in `plan_research`; workflow skips answered tasks not in `rerun` |
-| 2.8 | `/spec:research <f> R<n>`; workflow `rerun` arg (only the named tasks run); re-gate that task; synthesis re-run |
+| 2.8 | `/spec:research <f> R<n>`; workflow `rerun` arg (only the named tasks run); `progress begin` tickets for every task, answered ones too; re-gate that task; synthesis re-run |
 | 2.9 | without-workflow guide research section (`spec:researcher`/`spec:verifier` Agent subagents reading tickets); `find_research_run` Agent-transcript lookup; `ck stats begin --kind research` |
 | 2.10 | `runSummary`; research SKILL step 7 question |
 | 3.1 | `plan_research` ready order; JS `readyTasks`/`chainLengths`/`readyResearch`; slot-limited launch loop |
@@ -927,14 +1013,14 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 3.8 | `runSummary` answered/failed/notStarted with reasons |
 | 4.1 | `research/R<n>.md` format (Finding, Informs, Claims, Sources); researcher prompt and agent file |
 | 4.2 | verifier step over every claim; `Verdict` type with supported/refuted/unreachable and note |
-| 4.3 | `plugin/agents/verifier.md` tools without WebSearch; `decide_call` verifier rules (no search, cited URLs only) |
+| 4.3 | `plugin/agents/verifier.md` tools without WebSearch; `decide_call` verifier rules (no search, cited URLs only, from the `cited` snapshot of the verifier's first `bind`) |
 | 4.4 | verifier instructions; gate `sources-fetched` independent of the verdict |
-| 4.5 | verifier marks unverified; gate `verdicts-support`; `check_synthesis` no-upgrade |
+| 4.5 | verifier marks unverified, told so by both `verifyPrompt` and `verifier.md` (verifier prompt contract); gate `verdicts-support`; `check_synthesis` no-upgrade |
 | 4.6 | researcher prompt and agent file: unconfirmed claims marked `unverified` |
 | 4.7 | `agents.py` `DEFAULTS`/`ROLE_KEYS` researcher and verifier; `plugin.AGENT_ROLES` |
 | 4.8 | skill passes `ck agents --json` roles as `args.agents`; workflow `roleOpts` for researcher/verifier |
-| 4.9 | researcher tools (Read, Grep, Glob, Write, WebSearch, WebFetch); `decide_write` in `pre_tool_guard.py` |
-| 5.1 | `ck gate --research`; `run_research_gate`; `ck-gate/1` envelope; one named check per rule; exit 0/1 |
+| 4.9 | researcher tools (Read, Grep, Glob, Write, WebSearch, WebFetch); `decide_write` in `pre_tool_guard.py`, also denying research agents not bound to exactly one task; the `--plugin-hook` project check passes the guard on a live marker |
+| 5.1 | `ck gate --research`; `run_research_gate`; `ck-gate/1` envelope; one named check per rule; exit 0/1; with no task named, only tasks whose finding exists |
 | 5.2 | `evaluate_task` `claims-sourced` |
 | 5.3 | `evaluate_task` `sources-in-agent-ledger` |
 | 5.4 | `evaluate_task` `sources-fetched` against `proven_urls` (hook `bind` + `call` + `result` for this task) |
@@ -959,20 +1045,20 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 6.6 | shell guard fast exit (`ck-research-hook`, `RESEARCH_HOOK_COMMAND`); `checkout_root`; `marker_is_live`; hook returns None with no live marker |
 | 6.7 | PreToolUse deny on write failure; PostToolUse `additionalContext`; `ledgerErrors` in the summary |
 | 6.8 | per-spec marker `.ck/research/active/<spec>.json` and per-run ledger file; an attributed call is recorded and counted only in the run its agent is bound in |
-| 6.9 | `decide_write` protected paths in `pre_tool_guard.py` |
+| 6.9 | `decide_write` protected paths in `pre_tool_guard.py`; the guard runs from a subdirectory in plugin mode while a marker is live |
 | 7.1 | `decide_call` task cap deny |
-| 7.2 | `decide_call` run call cap deny (attributed + unattributed) |
+| 7.2 | `decide_call` run call cap deny (attributed + unattributed); run call cap default (sum of task caps) shown at approval |
 | 7.3 | `decide_call` allows at or under cap (`count < cap` before the call) |
 | 7.4 | `thinCk cost --run <key>`; `readSpend`; `mayLaunch`; `ck cost` research run resolution |
 | 7.5 | workflow stops launching, awaits running tasks, runs synthesis, `outcome: 'stopped-spend-cap'`, notStarted list |
 | 7.6 | `readSpend` accepts only a numeric `priced_usd`; `mayLaunch` refuses on unknown spend with reason |
 | 7.7 | researcher prompt; `taskOutcome` failed when finding missing or gate fails |
 | 7.8 | `DEFAULT_CAPS` applied by `parse_research_tasks_text` |
-| 8.1 | synthesis agent writes `RESEARCH.md` with the four sections |
-| 8.2 | `check_synthesis` `synthesis-no-upgrade`, `synthesis-unknowns-listed` |
+| 8.1 | synthesis agent writes `RESEARCH.md` with the four sections; `check_synthesis` requires all four |
+| 8.2 | `check_synthesis` `synthesis-no-upgrade` (mark adjacent to the claim's own citation, in Findings by theme and Decision map), `synthesis-unknowns-listed` |
 | 8.3 | `synthesisInputs`; `check_synthesis` failed-task rule |
-| 8.4 | `check_synthesis` `synthesis-cites` (`[R<n>.C<m>]` citations) |
-| 8.5 | single-task re-run ends with synthesis over current findings |
+| 8.4 | `check_synthesis` `synthesis-cites` (`[R<n>.C<m>]` citations, in Findings by theme and in the Decision map table, which holds no prose) |
+| 8.5 | single-task re-run ends with synthesis over current findings; with no answered task, an existing `RESEARCH.md` still goes through the synthesis gate with `--reject` |
 | 8.6 | `ck gate --research --synthesis --reject` renames a failed file; skill step 7 re-runs it when the call was lost |
 | 9.1 | `progress event` task-start/task-end and phase events for research; `progress.fold` research ids |
 | 9.2 | `progress begin`/`eta` `--kind research` |
@@ -985,7 +1071,7 @@ upgrade` through `HOOK_SETTINGS`; plugin projects get them from `hooks.json`. `u
 | 9.9 | `ck graph` untouched |
 | 10.1 | `classify_track` known tracks unchanged |
 | 10.2 | `classify_track` unknown; `validate_tracks`/`TrackError` naming task and track |
-| 10.3 | `_plan` and `run_gate` call `validate_tracks`; implement workflow `runPlan` stops on the track error, at start and mid-run |
+| 10.3 | `_plan` and `run_gate` call `validate_tracks`; `ck plan --json` prints `trackError`; implement workflow `runPlan` stops on the track error (from the real `ck plan` output), at start and mid-run |
 | 10.4 | `classify_track(None)` -> impl |
 | 10.5 | all existing specs use test/impl; migration note |
 | 11.1 | README, `spec-driven.md`, without-workflow guide, `plugin.json`, `docs/commands.html` |
