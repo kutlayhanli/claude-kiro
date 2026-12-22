@@ -2141,7 +2141,7 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 ---
 
 ### Task 65: Show the run call cap at approval and end the run only after the Workflow returns
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.1, 2.2, 1.8, 7.2, 6.1, 7.1
 **Description:** In `plugin/skills/research/SKILL.md` (findings R7, D5), as design.md's slash-command steps 3 and 6 state: step 3's approval list shows the run call cap beside the task caps and the run spend cap, marked as defaulted when PLAN.md set none; step 6 starts "Only after the Workflow returns its result (or the launch failed or was refused, or the no-Workflow path has ended)", and step 5 says the skill waits for the Workflow's result after telling me it is running. Then run `uv run ck vendor` so the vendored command matches.
@@ -2152,9 +2152,9 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 **Verified by:** Task 64
 
 **Acceptance:**
-- [ ] The approval list names the run call cap and marks it when defaulted
-- [ ] `ck progress end` is reached only after the Workflow returns or the launch did not happen
-- [ ] Existing research skill contract and red-team tests still pass
+- [x] The approval list names the run call cap and marks it when defaulted
+- [x] `ck progress end` is reached only after the Workflow returns or the launch did not happen
+- [x] Existing research skill contract and red-team tests still pass
 
 **Dependencies:** Task 64 (its tests are the oracle), Task 51 (edits the skill it wrote)
 **Complexity:** Low

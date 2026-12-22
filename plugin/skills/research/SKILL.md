@@ -32,7 +32,7 @@ Write `specs/[spec]/research-tasks.md` from PLAN.md's `## Research` section, in 
 
 Run `ck plan --research <spec>`. On `cycles` or `unknownDeps`, fix the file with me first: show me the problem, edit research-tasks.md with my agreement, and run the plan again until it is clean.
 
-Show me the task list: each task with its question, what it informs, its dependencies, depth and cap, and the run spend cap, marking every value that was defaulted (for example "cap 80 (default for standard)"), so a default is never silent.
+Show me the task list: each task with its question, what it informs, its dependencies, depth and cap, the run spend cap and the run call cap, marking every value that was defaulted (for example "cap 80 (default for standard)"; the run call cap is defaulted whenever PLAN.md set none, as the sum of the task caps), so a default is never silent.
 
 If the Workflow tool is not among your tools (step 5), say so in that message too, and say whether this harness leaves readable transcripts. Without them spend is unknown once the first agent has run, and no later task will start. Tell me now, while I can still decide.
 
@@ -71,13 +71,13 @@ Call the **Workflow** tool, with `args` as a JSON object (not a string):
 
 `tickets` comes from the `ck progress begin` JSON, `rerun` from the task names I gave (empty for a full run), `agents` and `agentSlots` from `ck agents --json`. In vendor mode use `ck-runner` for `runnerAgent` (null if `.claude/agents/ck-runner.md` is missing) and the project's `ck-researcher` and `ck-verifier` agent types.
 
-Tell me it is running, with the `etaLine`; I can watch it with `/workflows`.
+Tell me it is running, with the `etaLine`; I can watch it with `/workflows`. Then wait for the Workflow's result: telling me it is running does not end this step.
 
 **Without the Workflow tool** (it is not among your tools, or calling it is refused or blocked): follow the research section of `${CLAUDE_PLUGIN_ROOT}/resources/without-workflow-tool.md` by hand, with researcher and verifier subagents from the Agent tool, and run `ck stats begin --kind research --spec <spec> --json` first. Tell me once that you are doing so. The run key and tickets are the ones from step 4.
 
 ## Step 6: End the run
 
-Always run `ck progress end <spec> --outcome <outcome> --json`, with `completed`, `stopped-spend-cap` or `failed`, also after a failure or when the launch did not happen. It deactivates the hook ledger.
+Only after the Workflow returns its result (or the launch failed or was refused, or the no-Workflow path has ended), run `ck progress end <spec> --outcome <outcome> --json`, with `completed`, `stopped-spend-cap` or `failed`, also after a failure or when the launch did not happen. It deactivates the hook ledger, so running it while the Workflow still runs would stop binding, recording and capping mid-run. Launching the Workflow does not end step 5.
 
 ## Step 7: Summary and next step
 
