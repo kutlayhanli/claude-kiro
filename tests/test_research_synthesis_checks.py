@@ -135,7 +135,10 @@ def test_tc108_decision_map_break_fails_cites(world, slug):
 
 @pytest.mark.parametrize("cite", ["[R2.C1]", "[R3.C1]", "[R9.C1]"])
 def test_tc108_row_citing_a_claim_of_an_unanswered_task_fails(world, cite):
-    assert_fails(world, doc(dmap=[DMAP_ROW, f"| D2 | {cite} |"]), CITES)
+    text = doc(dmap=[DMAP_ROW, f"| D2 | {cite} |"])
+    assert_fails(world, text, CITES)
+    if cite != "[R9.C1]":  # R9 is no task at all; R2 (failed) and R3 (unstarted) also fail no-upgrade (design)
+        assert_fails(world, text, NO_UPGRADE)
 
 
 def test_tc108_row_citing_unverified_claim_without_its_mark_fails_no_upgrade(world):
@@ -218,7 +221,7 @@ PROPERTIES = {"P-26": "test_tc121_p26_the_mark_counts_only_next_to_its_own_citat
 UNVERIFIED = {"C1": False, "C2": True, "C3": True}  # claim -> is it unverified in the finding
 
 # Placement of an unverified claim's mark; the first two are the only ones that count.
-PLACEMENTS = ["after", "before", "missing", "decoy", "elsewhere", "in_url", "in_backticks", "other_case", "no_parens"]
+PLACEMENTS = ["after", "before", "missing", "decoy", "elsewhere", "in_url", "bare_url", "in_backticks", "other_case", "upper_case", "no_parens"]
 COUNTS = {"after", "before"}
 
 
@@ -234,7 +237,9 @@ def segment(claim: str, placement: str) -> List[str]:
         "elsewhere": [cite],
         "in_url": [f"{cite} (https://h/(unverified))"],
         "in_backticks": [f"{cite} `(unverified)`"],
+        "bare_url": [f"{cite} https://h/(unverified)/p"],
         "other_case": [f"{cite} (Unverified)"],
+        "upper_case": [f"{cite} (UNVERIFIED)"],
         "no_parens": [f"{cite} unverified"],
     }[placement]
 
@@ -282,5 +287,4 @@ def test_tc121_p26_the_mark_counts_only_next_to_its_own_citation(case):
         assert (code, names) == (0, []), f"line {line!r} should pass"
     else:
         assert code == 1, f"line {line!r} passed the gate but an unverified claim lacks its own adjacent mark"
-        if not as_row or all(places[c] in {"missing", "decoy"} for c in claims if UNVERIFIED[c] and places[c] not in COUNTS):
-            assert NO_UPGRADE in names, f"line {line!r}: expected {NO_UPGRADE}, got {names}"
+        assert NO_UPGRADE in names, f"line {line!r}: expected {NO_UPGRADE}, got {names}"
