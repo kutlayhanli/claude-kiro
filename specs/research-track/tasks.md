@@ -2074,7 +2074,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 62: Test the workflow's verify and synthesis prompts and the no-answered synthesis gate
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.2, 4.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 2.8, NFR-1
 **Description:** Implement TC-107, TC-109 and the workflow half of TC-110 from the review (findings R1, D2, R4, R5) in `tests/js/spec_research_review.test.mjs`, with `runWorkflow` and the research stub. TC-107 (`tc107_ ...`): `prompts['verify R1']` and `plugin/agents/verifier.md` both tell the verifier to set `"unverified": true` on every claim it judged refuted or unreachable; any "edit nothing else" in the prompt comes after that instruction and excepts it. TC-109 (`tc109_ ...`): `prompts['synthesis']` asks for `## Decision map` as a table of decision id to `[R<n>.C<m>]` citations only, no prose, and for `(unverified)` directly next to each unverified claim's citation in the Decision map and the bullets. TC-110 (`tc110_ ...`, revised by review decision C1.1): a re-run of R1 whose gate fails, R2 never started, no task answered: one `synthesis` agent call whose prompt names `RESEARCH.md`, lists no finding file, lists R1 and R2 with their reasons for `## Still unknown`, and asks for a `| D<n> | - |` Decision map row per plan decision; then one `gate synthesis` call whose argv holds `--synthesis --reject`, with `result.synthesis` built from its answer (`written: true`); the same calls whether or not an earlier RESEARCH.md exists. When the `synthesis` agent throws, `gate synthesis` still runs with `--reject`, and a failing answer gives `{written: false, gateOk: false, rejectedTo: 'RESEARCH.rejected.md'}`.
@@ -2084,8 +2084,8 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verifies:** Task 63 (verify prompt, synthesis prompt, no-answered synthesis gate)
 
 **Acceptance:**
-- [ ] Reads the real script and agent file; no copies of the prompt text
-- [ ] Fails before Task 63: today the verify prompt says "edit nothing else" without the mark, the synthesis prompt asks for prose in the Decision map, and with nothing answered no synthesis agent and no gate run
+- [x] Reads the real script and agent file; no copies of the prompt text
+- [x] Fails before Task 63: today the verify prompt says "edit nothing else" without the mark, the synthesis prompt asks for prose in the Decision map, and with nothing answered no synthesis agent and no gate run
 
 **Dependencies:** Task 2 (researchStub, runWorkflow)
 **Complexity:** Medium
