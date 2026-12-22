@@ -210,3 +210,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 18: create-drift
+
+- **At:** 2026-12-22T18:26:18Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D1 - D1
+- **Tier:** normal
+- **Ruling:** requirements - requirements.md:27 says 'Decisions D1-D11 are binding'. PLAN.md also decides D12-D17, which the user confirmed on 2026-12-19, and requirements already apply them (5.15-5.17, 7.6, 8.6, 10.2, 10.3). The pointer leaves six binding user decisions out, and only the user may edit requirements.md.
+- **Principle cited:** plan:3 - **Stays mine:** the decisions below, scope In/Out, and anything that changes what counts as verified.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
