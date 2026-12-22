@@ -174,3 +174,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 15: create-refuted
+
+- **At:** 2026-12-22T18:12:23Z
+- **Trigger:** create-refuted
+- **Claim:** research-track|refuted:T4 - `ck lint` infers that `ck gate` and `ck plan` are provided by tasks 31-36 and 41, and that `ck principles check` is provided by 14/15. These commands already existed before this feature; the tasks only add the `--research` flag. Lint therefore reports bogus missing edges and suggests `ck relink research-track --commands --apply`. Applying that would add edges such as 'Task 28 depends on Task 41' while Task 41 already depends on Task 28, which creates a cycle. It would also make impl tasks 27/28 depend on test tasks 32/34/36 for no reason. The 49-51 warnings come from regex text in tests/test_research_docs.py, not from command calls. The 41-to-20 warning comes from Task 40 owning a JS test that only Task 46 runs.
+- **Tier:** normal
+- **Ruling:** spec_edit - The warnings come from ck lint's pattern-based guess at which tasks provide commands, and it misreads existing commands as new. The finding itself says not to apply the relink. The task wiring as written is correct, so rewording design.md and tasks.md just to quiet the heuristic would change no behaviour. Triaging these warnings belongs in the review notes.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
