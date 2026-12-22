@@ -105,7 +105,7 @@ Then run `ck upgrade` in each other project set up by ck 0.8 or earlier, and res
 
 **Coming from 0.8 or older:** projects carry copies of the commands in `.claude/`. `ck upgrade` moves them to the plugin: it removes every copy ck wrote that nobody edited (checked against the hashes in `.claude/ck-manifest.json`), lists the edited ones it keeps, removes the generated `.claude/agents/ck-*.md` and ck's hooks in `.claude/settings.local.json`, and enables the plugin. Commit the removals. See [UPGRADING.md](UPGRADING.md#08--09).
 
-- Don't update `ck` while a `/spec:implement` workflow is running in some project: its agents call `ck`.
+- Don't update `ck` while a `/spec:implement` workflow is running in some project: its agents call `ck`. `ck update` checks: while a spec run is still recording progress (within the last two hours, with no end) or a ck command such as `ck gate` is running, it lists them and asks in a terminal, and stops otherwise; `--force` updates anyway.
 - `ck upgrade` never touches `.claude/CLAUDE.md` or your spec content, and it refuses to let an older `ck` downgrade files written by a newer one.
 - Avoid `ck setup --force` if you've customized `~/.claude/CLAUDE.md`: it overwrites the file.
 - Preferences set with `ck agents set` (without `--project`) live in `~/.config/claude-kiro/config.json` on each machine; set them again on a new machine. So do the analytics machine label (`ck stats label`) and the local run records (`ck stats collect --all` backfills a machine's past runs).

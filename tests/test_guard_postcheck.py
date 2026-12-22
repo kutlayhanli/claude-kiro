@@ -49,6 +49,23 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "hook_inputs"
 # --------------------------------------------------------------------------- shared helpers (also used by the red-team and property files)
 
 
+@pytest.fixture(autouse=True)
+def roomy_budget(monkeypatch):
+    """Give the snapshot and the check 60 s instead of 3: on a loaded machine (the full suite under xdist) the
+    3-second budget silently drops findings these tests assert on. The budget tests (TC-15) remove this again."""
+    from claude_kiro.hooks import post_bash_check
+
+    monkeypatch.setenv(post_bash_check.BUDGET_ENV, "60")
+
+
+def real_budget_env(env: dict) -> dict:
+    """`env` without the test override, so the shipped 3-second budget applies."""
+    from claude_kiro.hooks import post_bash_check
+
+    env.pop(post_bash_check.BUDGET_ENV, None)
+    return env
+
+
 def py_heredoc(body: str) -> str:
     """A `python` heredoc command running `body` (the interpreter running this suite)."""
     return f"{sys.executable} - <<'EOF'\n{body}\nEOF"
@@ -256,7 +273,7 @@ def _git_env(tmp_path: Path, mode: str) -> dict:
     fake_git(bin_dir, mode)
     env = os.environ.copy()
     env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
-    return env
+    return real_budget_env(env)
 
 
 @pytest.mark.parametrize("via", VIAS)
@@ -271,7 +288,10 @@ def test_tc15_a_failing_or_sleeping_git_gives_no_output_within_five_seconds(proj
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="chmod 000 does not stop root from reading the file")
 @pytest.mark.parametrize("via", VIAS)
-def test_tc15_an_unreadable_test_file_gives_no_output(project, session, via):
+def test_tc15_an_unreadable_test_file_gives_no_output(project, session, via, monkeypatch):
+    from claude_kiro.hooks import post_bash_check
+
+    monkeypatch.delenv(post_bash_check.BUDGET_ENV, raising=False)
     path = project / CALC_PATH
     try:
         out = cli_cycle(project, session, SED_WEAKEN, via=via, between=lambda: path.chmod(0))
@@ -332,6 +352,18 @@ def large(tmp_path):
     git(root, "commit", "-qm", "ck.json")
     git(root, "checkout", "-qb", "feature")
     return root
+
+
+def test_budget_override_is_read_per_call_and_ignores_bad_values(monkeypatch):
+    from claude_kiro.hooks import post_bash_check
+
+    monkeypatch.setenv(post_bash_check.BUDGET_ENV, "12.5")
+    assert post_bash_check.budget_s() == 12.5
+    for bad in ("", "soon", "0", "-4"):
+        monkeypatch.setenv(post_bash_check.BUDGET_ENV, bad)
+        assert post_bash_check.budget_s() == post_bash_check.BUDGET_S == 3.0
+    monkeypatch.delenv(post_bash_check.BUDGET_ENV)
+    assert post_bash_check.budget_s() == 3.0
 
 
 @pytest.mark.parametrize("via", ["check", "done-verify"])

@@ -3,7 +3,8 @@
 The pre-tool guard takes a cheap snapshot before a command that may write (`take_snapshot`). After the command,
 `check` compares the test files the command named against that snapshot and reports a weakening or deletion, the
 way the edit path does. Everything here is best effort: any failure, or running past the 3-second budget, is
-silent (the gate re-checks at Done).
+silent (the gate re-checks at Done). `CK_GUARD_BUDGET_S` overrides the budget; the functional tests raise it so a
+loaded test machine does not turn a slow check into a silent one.
 """
 
 import glob
@@ -20,6 +21,7 @@ from claude_kiro.hooks._shared import git_utils, guard_policy
 from claude_kiro.hooks._shared.test_heuristics import is_test_file
 
 BUDGET_S = 3.0
+BUDGET_ENV = "CK_GUARD_BUDGET_S"
 CONTENT_CAP = 512 * 1024
 SNAPSHOT_MAX_AGE_S = 3600
 MAX_TOKENS = 2000
@@ -196,12 +198,21 @@ def _owned(checkout: Path) -> set:
     return in_progress_test_files(checkout)
 
 
+def budget_s() -> float:
+    """The time budget for one snapshot or check: `CK_GUARD_BUDGET_S` when it is a positive number, else 3 s."""
+    try:
+        value = float(os.environ.get(BUDGET_ENV, ""))
+    except ValueError:
+        return BUDGET_S
+    return value if value > 0 else BUDGET_S
+
+
 # ---------------------------------------------------------------------------------------- pre-command snapshot
 
 
 def take_snapshot(input_data: Mapping[str, Any], command: str, caller: str) -> Optional[Path]:
     """Write the snapshot for one Bash call; None when nothing is covered or it could not be written."""
-    git_utils.set_deadline(BUDGET_S)
+    git_utils.set_deadline(budget_s())
     try:
         from claude_kiro.config import load_config
         from claude_kiro.hooks.pre_tool_guard import session_mode
@@ -413,8 +424,9 @@ def check(input_data: Dict[str, Any]) -> Optional[str]:
         snapshot = _load_snapshot(path)
         if snapshot is None:
             return None
-        git_utils.set_deadline(BUDGET_S)
-        deadline = time.monotonic() + BUDGET_S
+        budget = budget_s()
+        git_utils.set_deadline(budget)
+        deadline = time.monotonic() + budget
         caller = _caller(input_data)
         found: List[Tuple[str, str, Tuple[str, ...]]] = []
         afters: Dict[str, Dict[str, Tuple[Optional[str], bool]]] = {}

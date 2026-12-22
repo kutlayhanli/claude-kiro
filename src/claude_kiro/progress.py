@@ -539,6 +539,20 @@ def runs_for_project(root: Path, env: Optional[Mapping[str, str]] = None, *, now
     return out
 
 
+def running_runs(env: Optional[Mapping[str, str]] = None, *, now: datetime) -> List[Dict[str, Any]]:
+    """Every run on this machine with no `end` event that is not stale: key, spec, root and last event time."""
+    out: List[Dict[str, Any]] = []
+    for path, evs in _newest_first(_runs(env)):
+        if not evs or any(e.get("kind") == "end" for e in evs):
+            continue
+        last = _parse(evs[-1].get("at"))
+        if last is None or is_stale(last, now):
+            continue
+        st = _start(evs) or {}
+        out.append({"key": path.stem, "spec": st.get("spec"), "root": st.get("root"), "last": last})
+    return out
+
+
 # --------------------------------------------------------------------------- spool mirror
 
 def mergeable(line: str, seen_hashes: Set[str]) -> bool:
