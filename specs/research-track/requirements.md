@@ -24,7 +24,7 @@ It worked if a research run delivers findings where every claim cites a source t
 claim was independently re-checked, anything unconfirmed says `unverified`, and each finding names the plan
 decision it feeds.
 
-Decision record: [PLAN.md](PLAN.md) (Status Decided; Decisions D1-D11 are binding). Evidence for the hook
+Decision record: [PLAN.md](PLAN.md) (Status Decided; Decisions D1-D17 are binding). Evidence for the hook
 mechanism: [EXPLORE.md](EXPLORE.md) Q1.
 
 Terms used below:
@@ -105,6 +105,10 @@ faking the code gate.
 - 2.10 WHEN the run finishes, THE SYSTEM SHALL summarize answered, unverified-heavy, failed and unstarted tasks and
   ask me whether to go back to `/spec:plan` or on to `/spec:create`. An answered task is unverified-heavy when at
   least half of its claims are marked `unverified`.
+- 2.11 WHEN I answer "regenerate" to the question of 2.6, THE SYSTEM SHALL first move the earlier research files of the
+  spec (the finding files `research/R<n>.md`, the hook ledgers under `research/ledger/`, `RESEARCH.md`,
+  `RESEARCH.rejected.md` and the replaced `research-tasks.md`) into `research/archive/<run>/` in the spec directory,
+  overwriting nothing there, so the new run starts with no answered task (2.7) and no earlier file is lost.
 
 ### Story 3: Run research tasks in dependency order, in parallel
 
@@ -121,8 +125,10 @@ D2).
   task number.
 - 3.2 WHEN a research task becomes answered, THE SYSTEM SHALL start every task that this makes ready without waiting
   for other running tasks to finish.
-- 3.3 WHEN a research task fails (gate fails, agent errors, or cap exhausted before an answer), THE SYSTEM SHALL mark
-  it failed, SHALL NOT start any task that depends on it, and SHALL continue with tasks that do not depend on it.
+- 3.3 WHEN a research task fails (its evidence gate fails, or its researcher or verifier errors), THE SYSTEM SHALL
+  mark it failed, SHALL NOT start any task that depends on it, and SHALL continue with tasks that do not depend on it.
+  A researcher stopped by its cap is not by itself a failure: its finding still goes to the verifier and the evidence
+  gate, which decide (5.14, 7.7).
 - 3.4 WHEN `research-tasks.md` contains a dependency cycle or a dependency on an unknown task id, THE SYSTEM SHALL
   refuse to start the run and name the offending tasks.
 - 3.5 WHEN `ck plan --research <spec>` is run, THE SYSTEM SHALL print JSON with the research tasks' dependencies,
@@ -211,6 +217,10 @@ decision, not just that an agent said so.
 - 5.17 WHEN a claim not marked `unverified` has a supported verdict but the hook ledger holds no successful fetch of the
   verdict's URL by an agent bound to that task as its verifier only, THE SYSTEM SHALL NOT count the verdict, so the
   claim fails under 5.5; a fetch by the researcher is not enough.
+- 5.18 WHEN a claim not marked `unverified` cites a URL whose successful attributed fetches in the hook ledger were all
+  made by agents not bound to that task as its researcher only (for example by its verifier), THE SYSTEM SHALL fail
+  the task's gate (5.4), so a source the verifier added, or a claim it re-pointed to a source no researcher fetched,
+  proves nothing.
 
 ### Story 6: Fetch ledger and attribution
 
@@ -264,7 +274,9 @@ size (PLAN.md D5 cost note, D7).
 - 7.6 WHEN the spend so far cannot be determined before a task starts, THE SYSTEM SHALL NOT start that task and SHALL
   report why (fail closed). Tasks that do not depend on it SHALL still get their own check when they become ready.
 - 7.7 WHEN a cap stops a researcher before its finding is complete, THE SYSTEM SHALL keep any claims it could not
-  verify as `unverified` or fail the task, and SHALL NOT report them as confirmed to save budget.
+  verify marked `unverified`, SHALL still run the verifier and the evidence gate on its finding, and SHALL count the
+  task answered only when that gate passes (failed when the gate fails, no finding was written, or an agent errors);
+  it SHALL NOT report unverified claims as confirmed to save budget.
 - 7.8 WHEN `research-tasks.md` gives a task no explicit cap, THE SYSTEM SHALL apply the documented default caps.
 
 ### Story 8: Synthesis into RESEARCH.md
@@ -416,7 +428,8 @@ that** I can find and use it.
   "searches plus fetches" cap is enforced.
 - PreToolUse also fires for Read and WebSearch inside Workflow agents (`workflow-subagent`) and Agent-tool subagents,
   with the same `agent_id` as that agent's WebFetch calls. EXPLORE.md Q1 recorded WebFetch only, so this is probed
-  before the hook is built; every per-task guarantee (4.3, 4.9, 5.4, 6.3, 7.1) depends on it.
+  before the hook is built; every per-task guarantee (4.3, 4.9, 5.4, 6.3, 7.1) depends on it. Confirmed by Task 53
+  (EXPLORE.md Q2) for Workflow agents and Agent-tool subagents.
 - A "successful fetch" is an HTTP 2xx status recorded by the hook; redirects followed by the tool count by their
   final status.
 - `ck cost --run` can price a research run's agents mid-run from transcripts, as it does for other workflow runs.

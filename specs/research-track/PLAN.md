@@ -205,6 +205,30 @@ evidence beats cost, and no trust in an agent's own word that it fetched somethi
 **Rejected:** accept it as impl.
 **Decided by:** user (2026-12-19)
 
+**Decisions (2026-12-22 review).** The post-implementation review (review.md, 2026-12-22) left eight questions; I
+decided them on 2026-12-22. They are recorded here by their review ids and stay under the same principles.
+- **D1 (drift):** requirements.md names D1-D17 as binding, not D1-D11.
+- **R2:** a cited source proves a claim only if an agent bound as that task's researcher fetched its URL; a fetch by the
+  verifier alone proves nothing (requirement 5.18; `sources-fetched` checks the researcher role). Rejected: barring
+  verifier edits outside the Verification block; leaving it as is.
+- **R3:** regenerating `research-tasks.md` first moves earlier findings, ledgers, `RESEARCH.md`,
+  `RESEARCH.rejected.md` and the old task list to `research/archive/<run>/`, so the new run starts clean and nothing is
+  lost (requirement 2.11). Rejected: discard; reuse findings when the question text is unchanged.
+- **D4:** soft budget, no requirement change: the ticket and the researcher prompt tell the researcher to leave a
+  verifier reserve (at least one fetch per source it intends to cite, and at least a third of the cap). Rejected: a hard
+  researcher sub-cap (would change 7.3).
+- **V5:** a run older than the 24 h marker TTL keeps today's behaviour: the hook ignores its calls and the gate fails its
+  unrecorded fetches. Rejected: deny the spec's web calls until the run ends; refresh the marker while the run lives.
+- **D6:** the gate is the only judge: on a researcher's `capReached` the workflow still runs the verifier and the gate,
+  and fails the task only on a gate failure or an agent error (requirements 3.3 and 7.7 changed; TC-17 changed).
+  Rejected: persisting a failed status for `ck plan --research`; leaving the mismatch.
+- **V3:** P-18 is narrowed to researcher WebSearch/WebFetch and verifier WebFetch of URLs in its cited snapshot.
+- **V4:** the test plan's Harness Contract and rows use the built names (`ck progress begin|end --kind research`,
+  `research_tasks`, `research_gate.evaluate_task`, `decide_call(call, attribution, counts, caps, cited_urls)`, result
+  keys `outcome`/`notStarted`/`ledgerErrors`).
+- Claude applied C1.1 under the priority-order principle (requirements outrank design): with nothing answered, the
+  workflow still writes `RESEARCH.md` with the still-unknown list and gates it with `--reject` (8.1, 8.3, 8.5, 2.8).
+
 ## Delegated to Spec
 - **Attributing a hook event to a research task.** The hook payload carries `agent_id` but no workflow label
   (EXPLORE.md Q1). The spec picks the mechanism (e.g. a task tag the researcher puts in every WebFetch prompt,
