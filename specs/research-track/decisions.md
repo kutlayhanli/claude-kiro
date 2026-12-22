@@ -246,3 +246,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 21: create-drift
+
+- **At:** 2026-12-22T18:26:19Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D4 - D4
+- **Tier:** normal
+- **Ruling:** spec_edit - design.md:60-65 ('Binding assumes ... Task 53 probes this ... Fallback if the probe fails') and the 'Real Claude Code hook delivery' bullet in test-plan.md Not Tested still describe ticket binding as unprobed, with a fallback pending. Task 53 is Done, and EXPLORE.md Q2 / q2-ticket-binding.json record that it was confirmed for both Workflow agents and Agent subagents. The text should say it was confirmed, which keeps D3/D7 per-task caps as decided. The requirements Assumption at requirements.md:417-419 reads the same way, and only the user can update it. Implementation has started, so no edit was made.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
