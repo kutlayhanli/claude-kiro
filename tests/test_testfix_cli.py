@@ -188,6 +188,18 @@ def test_prove_says_when_pytest_did_not_run_at_all(tmp_path):
     assert "pytest did not run" in obj["proof"]["reason"] and "No module named pytest" in obj["proof"]["reason"]
 
 
+def test_prove_finds_the_file_that_defines_a_test_named_under_a_helper(tmp_path):
+    # An agent may name the helper a test uses instead of the test's own file; the test still exists and must run.
+    root = make_scenario(tmp_path, base={TEST_FILE: feat4_test(41), "tests/helper_util.py": "X = 1\n"},
+                         fix={TEST_FILE: passing_test()})
+    helper_node = f"tests/helper_util.py::{TEST_NAME}"
+    code, obj, err = ck_json(root, "testfix", "prove", "demo", "testfix1", "--blocked", "4", "--test", helper_node, "--json")
+    assert obj is not None, f"no JSON (exit {code}): {err}"
+    assert obj["proof"]["proved"] is True, obj["proof"]
+    assert [o["node"] for o in obj["proof"]["outcomes"]] == [NODE]
+    assert runs(root) >= 1
+
+
 def test_tc41_prove_fixture_assertion_is_not_proved(tmp_path):
     root = make_scenario(
         tmp_path,

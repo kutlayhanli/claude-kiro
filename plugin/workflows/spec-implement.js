@@ -297,7 +297,7 @@ const RESULT = {
     },
     testConflicts: {
       type: 'array',
-      description: 'one entry per test that can never pass with code that meets requirements.md (file, test, criterion, reason, fix). Use this for more than one test; testConflict alone is also accepted.',
+      description: 'one entry per test that can never pass with code that meets requirements.md (file, test, criterion, reason, fix). file is the test file that defines the test; test is its name or full pytest id, nothing else. Use this for more than one test; testConflict alone is also accepted.',
       items: TEST_CONFLICT,
     },
     failures: {
@@ -705,6 +705,21 @@ const hasKey = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k)
 
 // Task 80 (3.7): every test conflict a result carries. `testConflicts` is a list; the older single `testConflict`
 // is read as a list of one. An entry without a file is not a conflict; each (file, test) is kept once, first wins.
+// The tests one conflict names, as { file, test } pairs. An agent may write `test` as a full id
+// (`tests/test_a.py::test_x`), several names (`test_x, test_y`), or a name followed by prose (`test_x, cases (...) for
+// ...`); `file` may be a helper with a line number (`tests/helpers.py:81`). A name with its own path keeps that path; a
+// bare name belongs to `file` (or to the last path named before it). An empty list: `test` names no test.
+function conflictTests(file, test) {
+  const at0 = String(file == null ? '' : file).trim().replace(/:\d+(?:[-,:]\d+)*$/, '')
+  const found = []
+  let at = at0
+  for (const m of String(test == null ? '' : test).matchAll(/([\w./-]+\.\w+)::([\w:]+(?:\[[^\]]*\])?)|(?<![\w./:-])(test_\w+(?:\[[^\]]*\])?)(?![\w./])/g)) {
+    if (m[1]) at = m[1]
+    if (at) found.push({ file: at, test: m[2] || m[3] })
+  }
+  return { file: at0, tests: found.filter((x, i) => found.findIndex(y => y.file === x.file && y.test === x.test) === i) }
+}
+
 function testConflictsOf(result) {
   const r = result && typeof result === 'object' ? result : {}
   const single = r.testConflict && typeof r.testConflict === 'object' ? [r.testConflict] : []
@@ -713,10 +728,16 @@ function testConflictsOf(result) {
   const out = []
   for (const e of [...single, ...many]) {
     if (!e || typeof e !== 'object' || !e.file) continue
-    const k = JSON.stringify([e.file, e.test || null])
-    if (seen.has(k)) continue
-    seen.add(k)
-    out.push(e)
+    // one entry per named test, so each becomes a node pytest can run; the helper file, if any, stays in the reason
+    const { file, tests } = conflictTests(e.file, e.test)
+    const reason = e.reason == null ? e.reason : String(e.reason)
+    const split = tests.length ? tests.map(x => ({ ...e, file: x.file, test: x.test, ...(x.file !== file && file ? { reason: `In ${file}: ${reason || ''}` } : {}) })) : [e]
+    for (const c of split) {
+      const k = JSON.stringify([c.file, c.test || null])
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push(c)
+    }
   }
   return out
 }
@@ -2494,14 +2515,8 @@ async function parkTestFix(n, rec, reasons, records, extra = {}) {
 // real node, and the helper is kept in the reason. A bare test name belongs to the finding's file, as before.
 function crossConflicts(f) {
   const test = String(f.test || '')
-  const file = String(f.file || '').trim().replace(/:\d+(?:[-,:]\d+)*$/, '')
   const base = { criterion: String(f.criterion || ''), reason: String(f.issue || f.reason || ''), fix: String(f.fix || '') }
-  const found = []
-  let at = ''
-  for (const m of test.matchAll(/([\w./-]+\.\w+)::([\w:]+(?:\[[^\]]*\])?)|(?<![\w./:-])(test_\w+(?:\[[^\]]*\])?)(?![\w./])/g)) {
-    if (m[1]) at = m[1]
-    if (at) found.push({ file: at, test: m[2] || m[3] })
-  }
+  const { file, tests: found } = conflictTests(f.file, test)
   if (!found.length) return file ? [{ file, test, ...base }] : []
   return found.map(x => ({ ...x, ...base, reason: file && file !== x.file ? `In ${file}: ${base.reason}` : base.reason }))
 }

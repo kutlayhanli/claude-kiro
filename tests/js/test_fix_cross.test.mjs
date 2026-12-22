@@ -145,3 +145,16 @@ await test('tc186b_ a cross-test finding on a file no open task verifies: the pr
   assert.equal(rec.outcome, 'landed')
   assert.ok(result.merged.includes('2'), 'Task 2 proceeds once the fix landed')
 })
+
+// A task agent's own test conflict, as agents really write it: the helper file and a test name followed by prose.
+const { loadDecisions, UNATTENDED_NAMES } = await import('./load_decisions.mjs')
+const { testConflictsOf } = loadDecisions({ extra: UNATTENDED_NAMES })
+await test('tc174_ a task conflict naming a helper file and a test followed by prose gives one entry with just the test name', async () => {
+  const out = testConflictsOf({ testConflict: { file: 'tests/agy_evidence.py', test: "test_tc93_p32_dropped_keys_name_criterion, cases (<check>, 'top', 'reason') for long-run, sandbox", reason: 'r', ruling: 10 } })
+  assert.deepEqual(out.map(c => [c.file, c.test]), [['tests/agy_evidence.py', 'test_tc93_p32_dropped_keys_name_criterion']])
+  assert.equal(out[0].ruling, 10, 'the other fields are kept')
+  const two = testConflictsOf({ testConflicts: [{ file: 'tests/helpers.py:81', test: 'tests/test_a.py::test_x, test_y', reason: 'r' }] })
+  assert.deepEqual(two.map(c => [c.file, c.test, c.reason]), [['tests/test_a.py', 'test_x', 'In tests/helpers.py: r'], ['tests/test_a.py', 'test_y', 'In tests/helpers.py: r']])
+  const plain = { file: 'tests/test_b.py', test: 'TestK::test_z[1]', reason: 'r' }
+  assert.deepEqual(testConflictsOf({ testConflict: plain }), [plain], 'a name the parser does not split stays as written')
+})

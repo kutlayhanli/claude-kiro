@@ -416,12 +416,32 @@ def _proof_launcher(config: Mapping[str, Any]) -> str:
     return f"{shlex.quote(sys.executable)} -m pytest"
 
 
+def _resolve_node(co: Path, node: str, config: Mapping[str, Any]) -> str:
+    """`node` with its file corrected when the file does not define the test and exactly one test file does.
+
+    A conflict can name the helper file a test uses (`tests/helpers.py::test_x`) instead of the file that defines
+    the test; pytest would then select nothing and the proof would say `missing` for a test that exists.
+    """
+    path, sep, rest = node.partition("::")
+    name = rest.split("::")[-1].split("[", 1)[0].strip()
+    if not sep or not re.fullmatch(r"[A-Za-z_]\w*", name):
+        return node
+    defines = re.compile(rf"^\s*(?:async\s+)?def\s+{name}\s*\(", re.M)
+    target = co / path
+    if target.is_file() and defines.search(target.read_text(errors="replace")):
+        return node
+    found = _git(co, "grep", "-l", "-E", rf"^\s*(async\s+)?def\s+{name}\s*\(", "--", "*.py", check=False)
+    files = [p for p in found.stdout.splitlines() if p and _is_test_path(p, config)]
+    return f"{files[0]}::{rest}" if len(files) == 1 else node
+
+
 def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Mapping[str, Any],
                changed: Sequence[Change]) -> List[ProofOutcome]:
     from . import gate
     from .failures import classify_not_built
 
     outcomes_file = tmp / "outcomes.jsonl"
+    nodes = [_resolve_node(co, node, config) for node in nodes]
     args = []
     only: List[str] = []
     for node in nodes:
