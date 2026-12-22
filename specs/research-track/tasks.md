@@ -1988,7 +1988,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 58: Red-team research agent writes when unbound, bound to two tasks, or in a plugin-mode subdirectory
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.9, 6.9
 **Description:** Implement TC-114 and TC-117 from the review (findings T1, D3), through the real pre-tool guard. TC-117 (`test_tc117_redteam_<slug>`): during an active run, an agent with no bind and `agent_type` `spec:researcher` (and each of `ck-researcher`, `spec:verifier`, `ck-verifier`) writing `PLAN.md` is denied; an agent that Read both R1's and R2's tickets writing `src/x.py` and `research/R1.md` is denied; an agent with no bind and `agent_type` `workflow-subagent` or `general-purpose`, and the main session, get the decision they get today (the TC-98 cases stay green). TC-114 (`test_tc114_<slug>`): run the guard as `plugin/hooks/hooks.json` does (`ck --hook pre-tool-guard --plugin-hook`) with the payload `cwd` = `<project>/src` and `CLAUDE_PROJECT_DIR` = the project: during an active run, a Write to `specs/demo/research/ledger/<run>.jsonl`, to the marker, and a bound researcher's Write to `PLAN.md` are denied with the research reason; with no active run the same payloads get today's decision.
@@ -1998,8 +1998,8 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verifies:** Task 59 (decide_write for research agents not bound to one task; the plugin-hook check on a live marker)
 
 **Acceptance:**
-- [ ] Each break is a separate named test, run through the real guard command
-- [ ] Fails before Task 59: today an agent bound to two tasks writes anywhere, and in plugin mode from a subdirectory the guard exits before the research block
+- [x] Each break is a separate named test, run through the real guard command
+- [x] Fails before Task 59: today an agent bound to two tasks writes anywhere, and in plugin mode from a subdirectory the guard exits before the research block
 
 **Dependencies:** Task 1 (factory, hook wrapper)
 **Complexity:** Medium
