@@ -647,6 +647,10 @@ def setup(force: bool, show_diff: bool, dry_run: bool, source: str):
         click.echo(f"\n{plugin.PLUGIN_ID}: {'installed, ' + detail if status else 'not installed'}. Would run:")
         for cmd in commands:
             click.echo(f"  {shlex.join(cmd)}")
+        if status:
+            click.echo("  then, if the installed plugin's commit differs from the marketplace's (same version, new commit):")
+            for cmd in plugin.reinstall_commands():
+                click.echo(f"  {shlex.join(cmd)}")
         return
 
     claude = shutil.which("claude")
@@ -667,11 +671,49 @@ def setup(force: bool, show_diff: bool, dry_run: bool, source: str):
                 click.echo("  (continuing: the next step tells whether the plugin is available)")
                 continue
             failed = True
+    if not failed and status is True:
+        failed = not _reinstall_if_stale(claude)
     if failed:
         click.echo(f"\n❌ Installing {plugin.PLUGIN_ID} failed; see above. Inside Claude Code, /plugin shows the details.")
         sys.exit(1)
     click.echo(f"\n✨ {plugin.PLUGIN_ID} is installed for your user. Restart open Claude Code sessions to load it.")
     click.echo("🚀 Next: 'ck init' in each new project ('ck upgrade' in projects set up by ck 0.8 or earlier).")
+
+
+def _reinstall_if_stale(claude: str) -> bool:
+    """Reinstall the plugin when it was built from an older commit than the marketplace holds. False on failure.
+
+    `claude plugin update` only compares version numbers. Uninstalling keeps the cached copy while open sessions
+    use it, and installing the same version could reuse it, so the old copy is moved aside first; the install
+    puts a fresh one at the same path, which open sessions then pick up.
+    """
+    import shlex
+    import subprocess
+    import time
+
+    stale = plugin.stale_install()
+    if not stale:
+        return True
+    have, want, path = stale
+    click.echo(f"\n{plugin.PLUGIN_ID} was built from {have[:7]}, but the marketplace is at {want[:7]} "
+               "under the same version number; reinstalling it.")
+    uninstall, install = plugin.reinstall_commands()
+    click.echo(f"$ {shlex.join(uninstall)}")
+    if subprocess.run([claude, *uninstall[1:]]).returncode != 0:
+        return False
+    if path and Path(path).is_dir():
+        aside = Path(path).with_name(f"{Path(path).name}.replaced-{have[:7]}-{int(time.time())}")
+        Path(path).rename(aside)
+        click.echo(f"  moved the old copy aside: {aside}")
+    click.echo(f"$ {shlex.join(install)}")
+    if subprocess.run([claude, *install[1:]]).returncode != 0:
+        return False
+    now, _ = plugin.installed_commit()
+    if now != want:
+        click.echo(f"⚠️  {plugin.PLUGIN_ID} is still at {(now or '?')[:7]}, not {want[:7]}.")
+        return False
+    click.echo(f"✓ {plugin.PLUGIN_ID} now built from {want[:7]}.")
+    return True
 
 
 GLOBAL_FILES = [

@@ -174,10 +174,13 @@ def installed(home: Optional[Path] = None) -> Tuple[Optional[bool], str]:
         try:
             proc = subprocess.run([claude, "plugin", "list", "--json"], capture_output=True, text=True, timeout=30)
             if proc.returncode == 0:
-                for item in json.loads(proc.stdout or "[]"):
-                    if isinstance(item, dict) and item.get("id") == PLUGIN_ID:
-                        state = "" if item.get("enabled", True) else ", disabled"
-                        return True, f"{item.get('version', '?')} ({item.get('scope', '?')} scope{state})"
+                items = [i for i in json.loads(proc.stdout or "[]") if isinstance(i, dict) and i.get("id") == PLUGIN_ID]
+                # Project-scope installs (benchmark copies, other repos) come first in the list; the user-scope
+                # one is what ck setup manages and what a project without its own install loads.
+                items.sort(key=lambda i: i.get("scope") != "user")
+                for item in items:
+                    state = "" if item.get("enabled", True) else ", disabled"
+                    return True, f"{item.get('version', '?')} ({item.get('scope', '?')} scope{state})"
                 return False, "not in `claude plugin list`"
         except (OSError, subprocess.SubprocessError, json.JSONDecodeError, TypeError):
             pass
@@ -188,9 +191,66 @@ def installed(home: Optional[Path] = None) -> Tuple[Optional[bool], str]:
         return (False, f"no {listing}") if listing.parent.is_dir() else (None, "claude CLI not found and no ~/.claude/plugins/")
     entries = (data.get("plugins") or {}).get(PLUGIN_ID) if isinstance(data, dict) else None
     if entries:
+        if isinstance(entries, list):
+            entries = sorted(entries, key=lambda e: not (isinstance(e, dict) and e.get("scope") == "user"))
         first = entries[0] if isinstance(entries, list) else entries
         return True, f"{first.get('version', '?')} ({first.get('scope', '?')} scope)"
     return False, f"not in {listing}"
+
+
+def _read_json(path: Path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def installed_commit(home: Optional[Path] = None) -> Tuple[Optional[str], Optional[str]]:
+    """(commit, install path) of the user-scope plugin, from installed_plugins.json; (None, None) if unknown."""
+    data = _read_json((home or Path.home()) / ".claude" / "plugins" / "installed_plugins.json")
+    entries = (data.get("plugins") or {}).get(PLUGIN_ID) if isinstance(data, dict) else None
+    for entry in entries if isinstance(entries, list) else []:
+        if isinstance(entry, dict) and entry.get("scope") == "user":
+            return entry.get("gitCommitSha") or None, entry.get("installPath") or None
+    return None, None
+
+
+def marketplace_commit(home: Optional[Path] = None) -> Optional[str]:
+    """The commit the local clone of the claude-kiro marketplace is at, or None if unknown."""
+    data = _read_json((home or Path.home()) / ".claude" / "plugins" / "known_marketplaces.json")
+    entry = data.get(MARKETPLACE_NAME) if isinstance(data, dict) else None
+    location = entry.get("installLocation") if isinstance(entry, dict) else None
+    if not location or not Path(location).is_dir():
+        return None
+    try:
+        proc = subprocess.run(["git", "-C", location, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip() or None
+
+
+def stale_install(home: Optional[Path] = None) -> Optional[Tuple[str, str, Optional[str]]]:
+    """(installed commit, available commit, install path) when the user-scope plugin was built from a different
+    commit than the marketplace clone holds, else None.
+
+    `claude plugin update` compares version numbers only, so a change released under the same version is
+    never picked up; this is how `ck setup` notices it.
+    """
+    have, path = installed_commit(home)
+    want = marketplace_commit(home)
+    if have and want and have != want:
+        return have, want, path
+    return None
+
+
+def reinstall_commands() -> List[List[str]]:
+    """Reinstall the user-scope plugin (used when its commit is stale under an unchanged version)."""
+    return [
+        ["claude", "plugin", "uninstall", PLUGIN_ID, "--scope", "user"],
+        ["claude", "plugin", "install", PLUGIN_ID, "--scope", "user"],
+    ]
 
 
 def setup_commands(source: str, already_installed: bool) -> List[List[str]]:

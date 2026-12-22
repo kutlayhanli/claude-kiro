@@ -281,6 +281,101 @@ def test_setup_without_claude_on_path_says_what_to_run(tmp_path, monkeypatch):
     assert (tmp_path / ".claude/CLAUDE.md").exists()  # the global CLAUDE.md is still installed
 
 
+def _plugin_home(tmp_path: Path, installed_sha: str) -> tuple:
+    """A HOME with a git marketplace clone and a user-scope plugin built from `installed_sha`, plus a fake
+    claude that records its calls and, on install, records the clone's commit like Claude Code does."""
+    home = tmp_path / "home"
+    clone = home / ".claude/plugins/marketplaces/claude-kiro"
+    clone.mkdir(parents=True)
+    git(clone, "init", "-q")
+    (clone / "README.md").write_text("plugin\n")
+    git(clone, "add", "-A")
+    git(clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c1")
+    head = git(clone, "rev-parse", "HEAD").strip()
+    plugins = home / ".claude/plugins"
+    (plugins / "known_marketplaces.json").write_text(json.dumps({"claude-kiro": {"installLocation": str(clone)}}))
+    cache = plugins / "cache/claude-kiro/spec/1.0.0"
+    cache.mkdir(parents=True)
+    (cache / "old.txt").write_text("old")
+    listing = plugins / "installed_plugins.json"
+    sha = head if installed_sha == "HEAD" else installed_sha
+    listing.write_text(json.dumps({"plugins": {"spec@claude-kiro": [
+        {"scope": "project", "projectPath": "/elsewhere", "gitCommitSha": "0" * 40, "installPath": "/x"},
+        {"scope": "user", "version": "1.0.0", "gitCommitSha": sha, "installPath": str(cache)}]}}))
+    log = tmp_path / "claude-calls.log"
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    script = bin_dir / "claude"
+    script.write_text(f"""#!/usr/bin/env python3
+import json, os, subprocess, sys
+args = sys.argv[1:]
+open({str(log)!r}, "a").write(" ".join(args) + "\\n")
+listing = {str(listing)!r}
+data = json.load(open(listing))
+entries = data["plugins"]["spec@claude-kiro"]
+if args[:2] == ["plugin", "list"]:
+    print(json.dumps([{{"id": "spec@claude-kiro", "version": "1.0.0", "enabled": True, "scope": "user"}}] if any(e["scope"] == "user" for e in entries) else []))
+elif args[:2] == ["plugin", "uninstall"]:
+    data["plugins"]["spec@claude-kiro"] = [e for e in entries if e["scope"] != "user"]
+elif args[:2] == ["plugin", "install"]:
+    sha = subprocess.run(["git", "-C", {str(clone)!r}, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    os.makedirs({str(cache)!r}, exist_ok=True)
+    open(os.path.join({str(cache)!r}, "new.txt"), "w").write("new")
+    entries = [e for e in entries if e["scope"] != "user"] + [{{"scope": "user", "version": "1.0.0", "gitCommitSha": sha, "installPath": {str(cache)!r}}}]
+    data["plugins"]["spec@claude-kiro"] = entries
+json.dump(data, open(listing, "w"))
+""")
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    (home / ".claude/CLAUDE.md").write_text("mine")
+    return home, bin_dir, log, cache, head
+
+
+def test_setup_reinstalls_a_plugin_built_from_an_older_commit_under_the_same_version(tmp_path, monkeypatch):
+    home, bin_dir, log, cache, head = _plugin_home(tmp_path, "a" * 40)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    out = run(tmp_path, "setup")
+    assert out.exit_code == 0, out.output
+    calls = log.read_text().splitlines()
+    assert "plugin uninstall spec@claude-kiro --scope user" in calls
+    assert calls.index("plugin uninstall spec@claude-kiro --scope user") < calls.index("plugin install spec@claude-kiro --scope user")
+    assert pl.installed_commit(home)[0] == head
+    assert (cache / "new.txt").exists() and not (cache / "old.txt").exists(), "a fresh copy, not the cached one"
+    assert [p.name for p in cache.parent.iterdir() if ".replaced-aaaaaaa-" in p.name], "the old copy is moved aside"
+    assert f"now built from {head[:7]}" in out.output
+
+
+def test_setup_leaves_a_current_plugin_alone(tmp_path, monkeypatch):
+    home, bin_dir, log, cache, head = _plugin_home(tmp_path, "HEAD")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    out = run(tmp_path, "setup")
+    assert out.exit_code == 0, out.output
+    assert "uninstall" not in log.read_text()
+    assert (cache / "old.txt").exists()
+
+
+def test_installed_reports_the_user_scope_plugin_before_project_copies(tmp_path, monkeypatch):
+    _fake_claude(tmp_path / "bin", [{"id": "spec@claude-kiro", "version": "0.10.4", "enabled": False, "scope": "project"},
+                                    {"id": "spec@claude-kiro", "version": "0.11.3", "enabled": True, "scope": "user"}])
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/usr/bin{os.pathsep}/bin")
+    assert pl.installed() == (True, "0.11.3 (user scope)")
+    home = tmp_path / "home"
+    (home / ".claude/plugins").mkdir(parents=True)
+    (home / ".claude/plugins/installed_plugins.json").write_text(json.dumps({"plugins": {"spec@claude-kiro": [
+        {"scope": "project", "version": "0.10.4"}, {"scope": "user", "version": "0.11.3"}]}}))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert pl.installed(home) == (True, "0.11.3 (user scope)")
+
+
+def test_stale_install_is_unknown_without_a_recorded_commit_or_clone(tmp_path):
+    assert pl.stale_install(tmp_path) is None
+    home, *_ = _plugin_home(tmp_path, "a" * 40)
+    assert pl.stale_install(home)[0] == "a" * 40
+    (home / ".claude/plugins/known_marketplaces.json").write_text("{}")
+    assert pl.stale_install(home) is None
+
+
 # --- ck doctor -----------------------------------------------------------------------
 
 def test_doctor_reports_plugin_mode_and_the_installed_plugin(project, tmp_path, monkeypatch):

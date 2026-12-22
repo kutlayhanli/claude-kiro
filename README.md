@@ -99,7 +99,7 @@ git status && git add -A .claude specs
 git commit -m "Upgrade claude-kiro"
 ```
 
-`ck setup` installs and enables the `spec` plugin at user scope, which edits `~/.claude/settings.json`; `ck update` says so before it runs it. Without `--project`, `ck update` asks before upgrading the project in the current directory, and skips it when there is no terminal to ask in (it prints the command instead); `--no-project` never touches it.
+`ck setup` installs and enables the `spec` plugin at user scope, which edits `~/.claude/settings.json`; `ck update` says so before it runs it. `claude plugin update` only notices a new version number, so when the installed plugin was built from an older commit than the marketplace holds (a change released under the same version), `ck setup` reinstalls it: uninstall, move the old cached copy aside (`<version>.replaced-<commit>-<time>` next to it), install. Open sessions pick up the new copy at the same path; restart them to load the new commands. Without `--project`, `ck update` asks before upgrading the project in the current directory, and skips it when there is no terminal to ask in (it prints the command instead); `--no-project` never touches it.
 
 Then run `ck upgrade` in each other project set up by ck 0.8 or earlier, and restart Claude Code sessions. `ck update --ref <branch|tag|commit>` installs something other than `master`; `ck update --dry-run` prints the steps; `ck setup --diff` shows how `~/.claude/CLAUDE.md` differs from this version.
 
