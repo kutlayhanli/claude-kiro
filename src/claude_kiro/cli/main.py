@@ -1277,7 +1277,7 @@ def _gate_research(cwd: Path, spec: str, raw_ids: list, synthesis: bool, reject:
         if tid not in ids:
             ids.append(tid)
     if not ids and not synthesis:  # --synthesis alone checks RESEARCH.md; the workflow gates each task separately
-        ids = known
+        ids = [t for t in known if (spec_dir / "research" / f"{t}.md").is_file()]
     result = run_research_gate(root, spec_dir, doc, ids, synthesis)
     rejected_to = None
     if reject and not result.ok:

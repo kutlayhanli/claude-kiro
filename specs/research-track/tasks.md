@@ -2054,7 +2054,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 61: Check only tasks with a finding when `ck gate --research` names none
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 5.1
 **Description:** Finding D7. In `src/claude_kiro/cli/main.py` `_gate_research`, when no task id is given and `--synthesis` is not set, check every task of `research-tasks.md` whose `research/R<n>.md` exists, not every task (5.1, design.md CLI block). Named ids keep today's behaviour (a named task with no finding fails `finding-present`).
@@ -2064,8 +2064,8 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verified by:** Task 60
 
 **Acceptance:**
-- [ ] With no task named, a task without a finding file is not checked and does not fail the gate
-- [ ] A named task without a finding still fails `finding-present`
+- [x] With no task named, a task without a finding file is not checked and does not fail the gate
+- [x] A named task without a finding still fails `finding-present`
 
 **Dependencies:** Task 60 (its tests are the oracle), Task 59 (both edit src/claude_kiro/cli/main.py)
 **Complexity:** Low
