@@ -2008,7 +2008,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 59: Deny writes by research agents not bound to one task, and keep the write guard on in plugin-mode subdirectories
-**Status:** In Progress
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.9, 6.9
 **Description:** Findings T1 and D3, as design.md states them.
@@ -2023,9 +2023,9 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verified by:** Task 58
 
 **Acceptance:**
-- [ ] A research agent bound to two tasks, or unbound with a research `agent_type`, is denied every write during a live run
-- [ ] In plugin mode with the cwd in a subdirectory, writes to the ledger, marker or tickets are denied during a live run
-- [ ] With no live run, every existing pre-tool-guard decision is unchanged, and the TC-98 cases still pass
+- [x] A research agent bound to two tasks, or unbound with a research `agent_type`, is denied every write during a live run
+- [x] In plugin mode with the cwd in a subdirectory, writes to the ledger, marker or tickets are denied during a live run
+- [x] With no live run, every existing pre-tool-guard decision is unchanged, and the TC-98 cases still pass
 
 **Dependencies:** Task 58 (its tests are the oracle), Task 57 (both edit src/claude_kiro/research_ledger.py), Task 30 (edits the guard block it wrote)
 **Complexity:** Medium
