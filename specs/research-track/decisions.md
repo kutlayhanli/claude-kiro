@@ -282,3 +282,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 24: create-drift
+
+- **At:** 2026-12-22T18:26:19Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D7 - D7
+- **Tier:** normal
+- **Ruling:** spec_edit - The header at tasks.md:3 still reads '**Status:** Not Started', but all 53 tasks are Done and the work landed on master (ce2ac28). This is bookkeeping only and changes no decision. Implementation has started, so no edit was made.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
