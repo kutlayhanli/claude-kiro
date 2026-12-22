@@ -83,7 +83,11 @@ def cli(ctx: click.Context, hook_name: Optional[str], plugin_hook: bool, directo
             cwd_hint = input_json.get("cwd") if isinstance(input_json, dict) else None
             # research-ledger is decided by the live-run marker, not by the cwd, so it skips this check.
             if plugin_hook and hook_name != "research-ledger" and not _is_ck_project(Path(cwd_hint if isinstance(cwd_hint, str) and cwd_hint else os.getcwd())):
-                sys.exit(0)
+                # pre-tool-guard also runs, research write block only, while a research run is live under the checkout.
+                if hook_name != "pre-tool-guard" or not _has_live_research_marker(cwd_hint):
+                    sys.exit(0)
+                if isinstance(input_json, dict):
+                    input_json["_research_block_only"] = True
 
             # Execute the hook
             result = execute_hook(hook_name, input_json)
@@ -99,6 +103,15 @@ def cli(ctx: click.Context, hook_name: Optional[str], plugin_hook: bool, directo
     elif ctx.invoked_subcommand is None:
         # No subcommand, show help
         click.echo(ctx.get_help())
+
+
+def _has_live_research_marker(cwd_hint: object) -> bool:
+    from claude_kiro import research_ledger as rl
+
+    for raw in (cwd_hint if isinstance(cwd_hint, str) and cwd_hint else os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR")):
+        if isinstance(raw, str) and raw and rl.live_markers(rl.checkout_root(raw)):
+            return True
+    return False
 
 
 def _is_ck_project(path: Path) -> bool:

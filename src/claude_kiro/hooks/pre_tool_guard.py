@@ -323,10 +323,18 @@ def _research_write_block(tool_name: str, tool_input: Mapping[str, Any], input_d
     agent = input_data.get("agent_id")
     agent = agent if isinstance(agent, str) and agent else None
     reason: Optional[str] = None
-    for run in runs:
-        events, error = _read_shared(run.ledger)
-        attribution = rl.attribute_agent(events, agent)
-        decision = rl.decide_write(attribution, target, run)
+    agent_type = input_data.get("agent_type")
+    agent_type = agent_type if isinstance(agent_type, str) else None
+    reads = [(run, *_read_shared(run.ledger)) for run in runs]
+    attributions = [rl.attribute_agent(events, agent) for _run, events, _error in reads]
+    bound = [a for a in attributions if a.reason not in ("no agent id", "no ticket read")]
+    multi = len(bound) > 1 or any(a.reason == "bound to more than one task" for a in bound)
+    for (run, _events, error), attribution in zip(reads, attributions):
+        if multi:
+            attribution = rl.Attribution(None, None, "bound to more than one task")
+        # An agent bound in another live run is not "unbound" here.
+        run_agent_type = agent_type if (multi or not bound) else None
+        decision = rl.decide_write(attribution, target, run, run_agent_type)
         if not decision.allow:
             reason = decision.reason
         elif error and agent and attribution.task is None:
@@ -364,6 +372,16 @@ def _hook(input_data: dict) -> Optional[dict]:
 
     if guard_policy.is_arbiter_caller(input_data):
         return _arbiter_hook(input_data, tool_name, tool_input, cwd)
+
+    if input_data.get("_research_block_only"):
+        if tool_name not in FILE_TOOLS:
+            return None
+        block = _research_write_block(tool_name, tool_input, input_data, cwd)
+        if block is None:
+            return None
+        caller = guard_policy.classify_caller(input_data, os.environ, False)
+        _log(input_data, tool_name, caller, block, None)
+        return _decision(block.decision.mode or "deny", block.reason)
 
     caller = guard_policy.classify_caller(input_data, os.environ, False)
     command: Optional[str] = None

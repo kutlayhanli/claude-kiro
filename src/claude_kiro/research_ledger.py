@@ -219,8 +219,15 @@ def _under(path: str, base: str) -> bool:
     return path == base or path.startswith(base + os.sep)
 
 
-def decide_write(attribution: Attribution, target: str, run: ActiveRun) -> WriteDecision:
+RESEARCH_AGENT_TYPES = ("spec:researcher", "ck-researcher", "spec:verifier", "ck-verifier")
+
+
+def decide_write(attribution: Attribution, target: str, run: ActiveRun, agent_type: Optional[str] = None) -> WriteDecision:
     path = _real(target)
+    if attribution.reason == "bound to more than one task" or (
+        attribution.task is None and agent_type in RESEARCH_AGENT_TYPES
+    ):
+        return WriteDecision(False, "research agent not bound to one task may not write")
     protected = [_real(os.path.dirname(run.ledger)), _real(os.path.join(run.root, ".ck", "research"))]
     if any(_under(path, p) for p in protected):
         return WriteDecision(False, "the research hook ledger is written by the hook only")

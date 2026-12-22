@@ -2008,7 +2008,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 59: Deny writes by research agents not bound to one task, and keep the write guard on in plugin-mode subdirectories
-**Status:** Not Started
+**Status:** In Progress
 **Track:** impl
 **Requirements:** 4.9, 6.9
 **Description:** Findings T1 and D3, as design.md states them.
