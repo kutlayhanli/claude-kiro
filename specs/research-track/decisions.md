@@ -162,3 +162,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 14: create-refuted
+
+- **At:** 2026-12-22T18:12:23Z
+- **Trigger:** create-refuted
+- **Claim:** research-track|refuted:R8 - Criterion 4.9 says a researcher may edit no project file other than its own finding. The write guard enforces that only for an agent already bound to a task. A researcher that has not bound its ticket (it wrote before reading, or its ticket Read failed) is unattributed and may write anywhere in the project while the run is active.
+- **Tier:** normal
+- **Ruling:** spec_edit - Design.md:361 chooses on purpose to let unbound callers write ('Unbound callers are otherwise allowed'), and both prompts make the ticket Read, which binds the agent, their first step. The proposed fix keys on agent_type values like spec:researcher, but EXPLORE.md and explore/q2-ticket-binding.json show Workflow agents report agent_type 'workflow-subagent'. That fix would therefore never match these agents and would not close the gap.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
