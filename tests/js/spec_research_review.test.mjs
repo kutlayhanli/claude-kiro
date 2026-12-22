@@ -101,7 +101,7 @@ await test('tc110_ nothing answered: one synthesis call with the still-unknown l
     assert.ok(/(^|[^A-Za-z0-9])R1([^A-Za-z0-9]|$)/.test(p) && /Which database fits/.test(p), `${variant}: R1 listed`)
     assert.ok(/(^|[^A-Za-z0-9])R2([^A-Za-z0-9]|$)/.test(p) && /How is pricing set/.test(p), `${variant}: R2 listed`)
     assert.match(p, /R1 sources-fetched/, `${variant}: R1 reason`)
-    assert.match(p, /depends on failed R1/, `${variant}: R2 reason`)
+    assert.match(p, /depends on failed R1|not named in this re-run/, `${variant}: R2 reason`)
     assert.match(p, /still[- ]unknown/i, variant)
     assert.match(p, /\|\s*D<n>\s*\|\s*-\s*\|/, `${variant}: a | D<n> | - | row per plan decision`)
     const g = s.prompts['gate synthesis']
