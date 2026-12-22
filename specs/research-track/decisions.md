@@ -186,3 +186,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 16: create-refuted
+
+- **At:** 2026-12-22T18:12:23Z
+- **Trigger:** create-refuted
+- **Claim:** research-track|refuted:T6 - Several task commits edited files that their tasks' Files lists do not name, so the shared-file conflict analysis and test-ownership guard ran on incomplete data. Task 28 is an impl task that edited tests/test_research_hook.py, the oracle file owned by Task 22, adding tc54/tc55 cases. Task 46 edited cli/eta.py, which Task 21 owns (see T2).
+- **Tier:** normal
+- **Ruling:** spec_edit - tasks.md already records the out-of-Files edits: the cli/eta.py note around lines 765 and 1663, and the check_synthesis tightening at 1474. Task 22 already lists TC-54 and TC-55 in tests/test_research_hook.py. All 53 tasks have landed, so adding the small simulate.py and agentrun.py edits to the Files lists afterwards would feed no conflict analysis. It is bookkeeping at the lowest priority tier, task wiring.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
