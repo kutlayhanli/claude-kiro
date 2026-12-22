@@ -222,3 +222,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 19: create-drift
+
+- **At:** 2026-12-22T18:26:18Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D2 - D2
+- **Tier:** normal
+- **Ruling:** spec_edit - test-plan.md:3 says it was written from 'PLAN.md (D1-D11)', but its rows already apply D12-D17 (for example TC-96/P-11 for D13 and P-22 for D17). This is a stale reference that changes no decision. Implementation has started, so no edit was made.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
