@@ -145,7 +145,7 @@ def test_harness_research_doc_has_the_design_sections(tmp_path):
     text = path.read_text()
     for heading in ("## Findings by theme", "## Sources", "## Still unknown", "## Decision map"):
         assert heading in text
-    assert "[R1.C1]" in text and "R1.C2: b (unverified)" in text and "| D1 | R1.C1, R1.C2 |" in text
+    assert "[R1.C1]" in text and "R1.C2: b (unverified)" in text and "| D1 | [R1.C1], [R1.C2] (unverified) |" in text
 
 
 def test_harness_transcripts_land_at_both_depths(tmp_path):
