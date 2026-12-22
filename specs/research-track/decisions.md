@@ -320,3 +320,16 @@
 - **Commit:** fa3b1abe1f150def2627efe6a359ae21e137a8c4
 - **Landed:** yes
 
+## Ruling 27: Task 68 (test-conflict)
+
+- **At:** 2026-12-22T21:17:31Z
+- **Trigger:** test-conflict
+- **Claim:** 68|test:tests/test_research_gate_properties.py::test_tc29_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped - Literals 2 and 8 in the test bodies differ from the row's 1.
+- **Tier:** normal
+- **Ruling:** spec_edit - This is the second of the two P-14 tests. Ruling 26 already decided this case and fixed the spec for both tests. The implementer's run used the earlier task text, which sent both P-14 tests to TC-29. The test is right. The task's choice of host row was wrong. The fidelity check reads keyword arguments whose names contain "max" as threshold values it feeds in. So the decorator `scenarios(max_claims=8)` shows up as the threshold 8. The TC-29 Scenario contains exactly one threshold, the 1 in "exit 1", and a row with a single threshold must be matched exactly. The 8 only limits how many claims a generated scenario can have. It is not an exit code. Changing it to 1 would shrink the property to scenarios with one claim, and the drop_passing and drop_failing mutations would then mean almost nothing. That breaks project:test-intent. Task 68 also forbids changing test bodies. Only the test's name and wiring may move, and plan:2 allows that without asking the user. TC-96 is the gate row for what this property checks: a failing finding becomes passing only by adding proof, marking the claim unverified, or dropping it (4.3, 5.15, 5.6). Its Scenario states several numbers, so a generator limit goes to reviewer-only and does not fail the test. How I checked: I used the worktree's own src/claude_kiro/fidelity.py (extract_test_values, parse_row, parse_models, check_values) against this test-plan.md and design.md. - Named test_tc29_p14_fail_to_pass..., the test gives exactly the reported mismatch (value 8, expected 1, line 425). - Named test_tc96_p14_fail_to_pass..., it gives 0 mismatches. I did not take the agent's other proposal (relax the numeric check). That would change the gate, which is outside Task 68. No requirement changes, and what counts as verified is unchanged. I did not run the full ck gate.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** No new edit was needed. Ruling 26's commit f4bd701 on this branch (feat/research-track-task-arbiter23) already changed specs/research-track/tasks.md, Task 68. It now says "both test_p14_* to test_tc96_p14_*", with the reason it does not use TC-29. That covers this test as well as the one ruling 26 was about. The worktree is clean: git status --short prints nothing.
+- **Commit:** none
+- **Landed:** no: SKIP: "no commits ahead of integrate/research-track"; the arbiter committed nothing on feat/research-track-task-arbiter23, so its edit ("No new edit was needed. Ruling 26's commit f4bd701 on this branch (feat/research-track-task-arbiter23) already changed specs/research-track/tasks.md, Task 68. It now says \"both test_p14_* to test_tc) may still be uncommitted in /home/kutlay/Workspace/claude-kiro/.ck/worktrees/research-track-task-arbiter23
+
