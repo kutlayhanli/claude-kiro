@@ -226,3 +226,4 @@ def session() -> str:
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "serial: timing-sensitive; specs/ck.json runs these in a separate, non-parallel verify step")
+    config.addinivalue_line("markers", "evidence: reads the recorded results of the paid equity reruns (Task 104); the merge checks in specs/ck.json leave these out")

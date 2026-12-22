@@ -6,6 +6,10 @@ reruns leave in `specs/unattended-correctness/reruns.md` (its fenced json block)
 validate committed files; they never generate them. Before the reruns exist the evidence file is
 missing and they fail for that reason.
 
+The tests that read that evidence are marked `evidence`: the merge checks in `specs/ck.json` leave them
+out (they can only pass after the paid reruns), and Task 104's Verify runs this file directly, so they still
+fail there until the evidence is recorded.
+
 `validate_evidence(doc, dsh_findings=None) -> list[str]` is the validator. Task 102's red team
 imports it and applies it to synthetic documents. It returns one problem string per failed bar,
 each naming the criterion and the run ID (20.7); an empty list means the bar is met.
@@ -333,11 +337,13 @@ def test_tc165_opencode_arms_have_one_model_and_no_roles():
 # --- TC-166 / TC-167 / TC-89: the committed evidence ---------------------------------------------
 
 
+@pytest.mark.evidence
 def test_tc166_the_evidence_file_meets_the_success_bar():
     problems = validate_evidence(_evidence(), _dsh_findings())
     assert problems == [], "\n".join(problems)
 
 
+@pytest.mark.evidence
 def test_tc166_evidence_arm_shapes_match_the_bench_configs():
     doc, cfg = _evidence(), _bench()
     assert len(doc["arms"]) == len(cfg["configs"])
@@ -345,6 +351,7 @@ def test_tc166_evidence_arm_shapes_match_the_bench_configs():
                                                    for c in cfg["configs"]}
 
 
+@pytest.mark.evidence
 def test_tc167_lean_thin_agent_cache_writes_are_half_of_default():
     tac = _evidence()["thinAgentContext"]
     assert isinstance(tac["runs"], list) and tac["runs"], "thinAgentContext.runs must name the paired runs"
@@ -352,18 +359,21 @@ def test_tc167_lean_thin_agent_cache_writes_are_half_of_default():
     assert tac["leanCacheWrite"] <= 0.5 * tac["defaultCacheWrite"], tac
 
 
+@pytest.mark.evidence
 def test_tc89_hooks_installed_at_start_and_audit_clean_at_end():
     for arm in _evidence()["arms"]:
         assert arm["hooksAtStart"] is True, f"run {arm['run']}: hooks not installed at run start (9.10)"
         assert _audit_clean(arm["audit"]), f"run {arm['run']}: run-end audit not clean (9.10)"
 
 
+@pytest.mark.evidence
 def test_tc89_sandbox_tests_passed_not_skipped():
     sandbox = _evidence()["sandboxTests"]
     assert sandbox["tc88"] == "passed", f"TC-88 is {sandbox['tc88']!r} (9.11)"
     assert sandbox["tc189"] == "passed", f"TC-189 is {sandbox['tc189']!r} (9.11)"
 
 
+@pytest.mark.evidence
 @pytest.mark.parametrize("path", [RERUNS_MD, BENCH_CONFIG])
 def test_tc166_evidence_files_are_committed(path):
     assert path.is_file(), f"{path} is not committed"
