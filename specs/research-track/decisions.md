@@ -294,3 +294,16 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 25: Task 68 (test-conflict)
+
+- **At:** 2026-12-22T21:13:06Z
+- **Trigger:** test-conflict
+- **Claim:** 68|test:tests/test_research_redteam_story4.py::test_tc29_redteam_control_supported_claim_passes - Control cases assert code == 0, but TC-29's row says exit 1; row-fidelity reports value 0 does not match, expected 1. Task 68 forbids body changes.
+- **Tier:** normal
+- **Ruling:** spec_edit - The test is right and the task's choice of host row was wrong. The four story-4 controls are the passing half of the red-team. Each one checks that an honest case still passes, so each asserts exit 0. Task 68 told the implementer to rename them to tc29, but the TC-29 row is the failing case (a refuted or unreachable claim that is not unverified, exit 1). Row fidelity reads the 1 in TC-29's Scenario as the threshold, so three of the renamed controls mismatch (value 0, expected 1). Task 68 forbids body changes, and changing the assertion to 1 would turn the controls upside down, so the test cannot move toward the row. Under project:test-intent only selection and wiring may move. Under plan:2 test wiring may change without asking. The new hosts are the rows these controls actually check: - TC-30 (4.6, 5.7). An unverified claim beside a fully proven one passes with exit 0 and the unverified/confirmed counts. This covers the supported-claim control, the ignored mismatched refuted verdict (C1 stays supported and confirmed), and the unverified-refuted control. That last one asserts summary.unverified == 1, which is 4.6 exactly. - TC-94 (8.2 to 8.4). A well-formed RESEARCH.md passes the synthesis gate with exit 0. This is what the honest-synthesis control asserts. I checked this with the real fidelity functions, using the arbiter worktree's src/claude_kiro/fidelity.py. I ran extract_test_values and check_values on a renamed copy of the story-4 file against this test-plan.md. Renaming all four controls to tc29 gives 3 mismatches, which reproduces the claim. Renaming them to tc30/tc30/tc30/tc94 gives 0 mismatches. Both rows state more than one threshold (TC-30: 0, 1, 1; TC-94: 0, 1), so the exit-0 literals go to reviewer-only and do not fail. The existing tc29 tests are unaffected. Why not the agent's other proposal: exempting control cases from row fidelity would change the gate itself and is outside Task 68. No requirement changes, and what counts as verified is unchanged. I did not run the full ck gate for Task 68.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** specs/research-track/tasks.md, Task 68. The Description now renames the three gate-path story-4 controls (supported_claim_passes, mismatched_refuted_verdict_is_ignored, unverified_refuted_claim_passes_the_gate) to test_tc30_redteam_control_*. It renames the synthesis control honest_synthesis_passes to test_tc94_redteam_control_honest_synthesis_passes. None of them go to tc29. The Files line for tests/test_research_redteam_story4.py says the same. Committed on feat/research-track-task-arbiter21 as cad122f. git status --short shows nothing left uncommitted.
+- **Commit:** 98cce95ffc63484276a937801f6730441cd5ae60
+- **Landed:** yes
+
