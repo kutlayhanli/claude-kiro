@@ -270,3 +270,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 23: create-drift
+
+- **At:** 2026-12-22T18:26:19Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D6 - D6
+- **Tier:** normal
+- **Ruling:** spec_edit - When no task is answered, spec-research.js:483-486 writes no RESEARCH.md and runs no synthesis gate. Requirement 8.1 says that once all startable tasks have ended, RESEARCH.md is written with a still-unknown list, and 8.3 puts failed and unstarted questions there. design.md's Data Flow and Workflow result describe synthesis as unconditional and never cover this case. Requirements outrank design and code, so design should state that with nothing answered, synthesis still writes a RESEARCH.md holding the still-unknown list (checked by the synthesis gate, D15). The code at spec-research.js:483-486 then needs to follow. The skill's step 7 re-run of `--synthesis --reject` already keeps a stale file from being cited. Implementation has started, so no edit was made.
+- **Principle cited:** project:priority-order - **priority-order:** requirements > design > test plan > task wiring.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
