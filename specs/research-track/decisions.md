@@ -198,3 +198,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 17: create-refuted
+
+- **At:** 2026-12-22T18:12:23Z
+- **Trigger:** create-refuted
+- **Claim:** research-track|refuted:T8 - Task 53 runs a probe workflow and subagent in real Claude Code with WebSearch and WebFetch, which costs real model and web-tool money and makes external calls. It is tagged normal, so under the task's own rules it would start on the cheap model with the cheap reviewer, even though it spends money.
+- **Tier:** normal
+- **Ruling:** spec_edit - In this tasks.md the safety tag marks tasks that build or verify the spend and call-cap guards (e.g. lines 322, 369, 485, 550, 839), where failing closed matters. Task 53 is a finished one-time probe that contains no guard logic, so tagging it safety would blur what the tag means and change nothing.
+- **Principle cited:** project:fail-closed - **fail-closed:** fail closed on security.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
