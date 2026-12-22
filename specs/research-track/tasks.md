@@ -2034,7 +2034,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 60: Test the gate's default task set, re-run tickets, and a refuted claim marked by the verifier
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.1, 2.8, 6.3, 4.5, 5.6, 5.7, 8.2, 8.5, 8.6, NFR-1
 **Description:** Implement TC-116, TC-118, TC-106 and the CLI half of TC-110 from the review (findings D7, T2, R1, R5) in `tests/test_research_review_cli.py`. TC-116 (`test_tc116_<slug>`): R1 with a passing finding, R2 with no finding file; `ck gate demo --research --json` with no task named exits 0 with `tasks` `["R1"]` and no `R2 finding-present` check; with `R2` named it exits 1. TC-118 (`test_tc118_<slug>`): with R1 answered and R2 not, `ck progress begin demo --kind research --json` gives tickets for R1 and R2, only R2 is open in the progress start, and a researcher that Reads R1's ticket has its next WebFetch recorded with `task: "R1"` (pins the as-built Task 21/46 activation). TC-106 (`test_tc106_<slug>`): C1 supported with full researcher and verifier proof (a researcher fetch is needed for `sources-fetched` once Task 72 lands, 5.18), C2 refuted and marked `"unverified": true` as the verify prompt now says: the gate exits 0 with `supported` 1 and `unverified` 1; unmarked, it exits 1 on `verdicts-support` naming C2; a RESEARCH.md stating C2 without its mark fails `synthesis-no-upgrade` and is renamed with `--reject`, and one that marks and lists it passes. TC-110 CLI half (`test_tc110_<slug>`): a RESEARCH.md citing R1's claims, gated when R1 is no longer answered, exits 1 and is renamed to `RESEARCH.rejected.md` with `--reject`.
@@ -2044,8 +2044,8 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verifies:** Task 61 (TC-116); TC-106, TC-110 and TC-118 pin behaviour already built by Tasks 21, 41 and 46
 
 **Acceptance:**
-- [ ] Real `ck gate`, `ck progress begin` and hook processes on real files
-- [ ] TC-116 fails before Task 61: today an unstarted task fails `finding-present` when no task is named
+- [x] Real `ck gate`, `ck progress begin` and hook processes on real files
+- [x] TC-116 fails before Task 61: today an unstarted task fails `finding-present` when no task is named
 
 **Dependencies:** Task 1 (factory, hook and gate wrappers)
 **Complexity:** Medium
