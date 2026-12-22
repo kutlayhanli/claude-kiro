@@ -258,3 +258,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 22: create-drift
+
+- **At:** 2026-12-22T18:26:19Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D5 - D5
+- **Tier:** normal
+- **Ruling:** spec_edit - The RESEARCH.md format in design.md (Data Models: `**Updated:**`/`**Run:**` header, then Findings by theme, Sources, Still unknown, Decision map) does not match what spec-research.js:467-482 asks the synthesis agent to write. The prompt puts Decision map first and asks for no header lines. check_synthesis is section-based, so no check depends on the order. PLAN.md lets the RESEARCH.md format change without asking, so design should record the format as built (or the prompt should follow design). Implementation has started, so no edit was made.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
