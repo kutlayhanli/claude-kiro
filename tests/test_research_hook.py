@@ -320,13 +320,18 @@ def test_tc57_hook_allow_and_deny_equal_the_decide_call_seam(tmp_path):
                 ("v1", "WebFetch", "https://example.test/uncited", None), ("r2", "WebFetch", url_of("R2"), None),
                 ("loose", "WebFetch", url_of("R2", 2), None), ("r2", "WebSearch", None, "q two"), ("r2", "WebFetch", url_of("R2", 3), None),
                 ("loose", "WebSearch", None, "q three"), ("r2", "WebFetch", url_of("R2", 4), None), ("loose", "WebFetch", url_of("R2", 5), None)]
+    # a verifier's scope is the `cited` snapshot on its first verifier bind, never the live finding file
+    v1_binds = [e for e in of(proj, "bind") if e.get("agentId") == "v1" and e.get("role") == "verifier"]
+    assert v1_binds and v1_binds[0].get("cited") is not None, v1_binds
+    verifier_scope = frozenset(rl.normalize_url(u) for u in v1_binds[0]["cited"])
+    assert verifier_scope == frozenset({rl.normalize_url(url_of("R1"))}), verifier_scope
     seen = {"allow": 0, "deny": 0}
     for agent, tool, url, query in sequence:
         before = events(proj)
         meta = marker_json(proj)
         expected = rl.decide_call(rl.CallAttempt(tool=tool, url=url, query=query), rl.attribute_agent(before, agent),
                                   rl.counts_from_events(before), rl.RunCaps(by_task=meta["caps"], run_call_cap=meta["run_call_cap"]),
-                                  frozenset(rl.normalize_url(u) for u in rl.cited_urls_for(proj.spec_dir, "R1")))
+                                  verifier_scope)
         res = pre(proj, agent, tool, url, query)
         assert rh.is_blocked(res) == (not expected.allow), (agent, tool, url, query, expected, res.output)
         seen["allow" if expected.allow else "deny"] += 1
