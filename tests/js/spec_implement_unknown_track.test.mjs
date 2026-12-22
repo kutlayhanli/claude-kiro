@@ -3,6 +3,7 @@
 // fallback schedule is available (that is what a failed plan must NOT fall back to).
 // Run: node tests/js/spec_implement_unknown_track.test.mjs
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { runWorkflow } from './load_workflow.mjs'
@@ -11,7 +12,9 @@ import { project } from './fake_project.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const SCRIPT = path.join(here, '../../plugin/workflows/spec-implement.js')
 const baseArgs = { spec: 'demo', root: '/repo', into: 'integrate/demo', targetDir: '/repo/.ck/worktrees/demo-integration' }
-const TRACK_ERROR = "Task 2 has unknown Track 'research' (known: test, impl)"
+// The phrase is pinned in tests/js/track_error_phrase.json (design.md 10.3), shared with TC-120 and Python TC-77.
+const PHRASE = JSON.parse(fs.readFileSync(path.join(here, 'track_error_phrase.json'), 'utf8')).phrase
+const TRACK_ERROR = `Task 2 ${PHRASE} 'research' (known: test, impl)`
 
 async function test(name, fn) {
   try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name); console.log(e); process.exitCode = 1 }
@@ -46,7 +49,7 @@ await test('start plan answers the unknown-track error: no task agent, no status
   assert.deepEqual(result.merged ?? [], [])
   assert.ok(!result.degraded, 'no fallback schedule')
   assert.deepEqual(result.planFallbacks ?? [], [])
-  assert.match(text(result), /has unknown Track/, 'the result reports the track error')
+  assert.match(text(result), new RegExp(PHRASE), 'the result reports the track error')
   assert.match(text(result), /Task 2/)
 })
 
@@ -64,7 +67,7 @@ await test('a refill plan answers the error: nothing further starts, running tas
   assert.ok(!p.state.landings.some(l => l.includes('1')), 'the running task is not landed')
   assert.ok(!(result.merged ?? []).includes('1'))
   const r = text(result)
-  assert.match(r, /has unknown Track/, 'the result reports the track error')
+  assert.match(r, new RegExp(PHRASE), 'the result reports the track error')
   assert.match(r, /not landed/i)
   assert.match(r, /feat\/demo-task-1\b/, 'the running task is reported with its branch')
   assert.ok(!result.degraded, 'no fallback schedule')
@@ -77,5 +80,5 @@ await test('a refill that fails for another reason still uses the fallback', asy
   const { result } = await runWorkflow(SCRIPT, { agent, args: { ...baseArgs, deps: { 1: [], 2: ['1'] }, remaining: ['1', '2'] } })
   assert.ok(result.degraded, 'the workflow went on with the fallback schedule')
   assert.ok((result.planFallbacks ?? []).length >= 1)
-  assert.doesNotMatch(text(result), /has unknown Track/)
+  assert.doesNotMatch(text(result), new RegExp(PHRASE))
 })
