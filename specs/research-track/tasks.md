@@ -1945,7 +1945,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 56: Test the verifier's fetch scope at the hook (no search, cited URLs from the bind snapshot)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.3, 5.17, 6.9
 **Description:** Implement TC-112, TC-113 and property P-27 (host TC-113) from the review (findings D1, V3), through the real `ck --hook research-ledger` and `ck gate --research`. TC-113 (`test_tc113_<slug>`): with R1 cap 50 and run cap 500, so no cap binds, a verifier bound to R1 whose finding cites URL A: its WebSearch, its WebFetch of URL B cited only by R2, and its WebFetch of A with an added query are denied with the deny shape and a reason naming the verifier rule (not a cap), each recorded `blocked`; its WebFetch of A is allowed and recorded `call`. TC-112 (`test_tc112_<slug>`): after the verifier's ticket Read, the first `bind` event carries `cited` = [normalized A]; the finding is then edited to add S2 with URL B and C1 re-pointed to S2, the verifier Reads its ticket again and fetches B: denied and recorded `blocked`, A still allowed; `ck gate --research R1` with a `supported` verdict on S2 fails `claims-have-verdict` with "no verifier fetch of" B. P-27 (`test_tc113_p27_<slug>`, Hypothesis on `research_ledger.decide_call`, 200 examples): every verifier WebSearch is denied, and a verifier WebFetch is allowed only when its URL equals a snapshot URL by TC-101's fixed table (copied into the test, not `normalize_url`); generator over another task's cited URL, added query, trailing slash on a non-empty path, http vs https, another path, path case, and the TC-101-equal forms. Put P-27 in a `PROPERTIES` map.
@@ -1955,9 +1955,9 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verifies:** Task 57 (bind-time cited snapshot and verifier fetch scope)
 
 **Acceptance:**
-- [ ] Caps are set far above the call count, so a deny can only come from the verifier rule
-- [ ] Real hook processes and real gate on real files; P-27's URL equality comes from TC-101's table
-- [ ] TC-112 fails before Task 57 because the hook reads the live finding for the verifier's scope today
+- [x] Caps are set far above the call count, so a deny can only come from the verifier rule
+- [x] Real hook processes and real gate on real files; P-27's URL equality comes from TC-101's table
+- [x] TC-112 fails before Task 57 because the hook reads the live finding for the verifier's scope today
 
 **Dependencies:** Task 1 (factory, hook wrapper)
 **Complexity:** Medium
