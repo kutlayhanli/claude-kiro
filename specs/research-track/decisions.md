@@ -150,3 +150,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 13: create-refuted
+
+- **At:** 2026-12-22T18:12:22Z
+- **Trigger:** create-refuted
+- **Claim:** research-track|refuted:R6 - The per-task cap covers researcher and verifier calls together (D7, 6.5), and D5 verifies every claim. Nothing tells the researcher to leave calls for the verifier: the ticket states only `Cap: <n>`, and the researcher prompt says to stop only when the hook denies a call. A researcher that uses the cap, or nearly all of it, leaves the verifier unable to fetch, so every verdict is `unreachable` and the task fails. The code also fails any task whose researcher reports `capReached` before verification or the gate run. That contradicts design 7.7, which says a task fails only when its finding is missing or fails the gate, and it means the 'mark what is left unverified' path the researcher is told to follow never counts.
+- **Tier:** normal
+- **Ruling:** spec_edit - Requirement 7.7 allows a capped researcher's task to 'fail the task', and the design's taskOutcome row (design.md:372) already lists 'cap exhaustion -> failed (3.3, 5.14, 7.7)', which is what spec-research.js:142/378 do. Failing the task rather than reporting unchecked claims as confirmed is the evidence-over-cost rule. Splitting the budget between researcher and verifier would tune spend; it does not fix a spec defect.
+- **Principle cited:** plan:1 - **Tie-breaker, evidence over cost:** a claim that cannot be verified is marked `unverified` or its task fails, even if that costs more calls or a rerun; never report it as confirmed to save budget. Within that, stay inside the spend cap.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
