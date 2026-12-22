@@ -234,3 +234,15 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 20: create-drift
+
+- **At:** 2026-12-22T18:26:19Z
+- **Trigger:** create-drift
+- **Claim:** research-track|drift:D3 - D3
+- **Tier:** normal
+- **Ruling:** spec_edit - The test-plan Harness Contract (lines 79, 95, 297-350) and rows TC-48, 53, 54, 57, 64 and 90 still name interfaces that were never built. These include a `ck research begin|status|end` CLI, which goes beyond the ck surface PLAN D9 decided, plus `decide_call(state, call)['action']`, `DEFAULT_CAPS['taskCalls']`, a `research_plan` module, a `// --- research decisions ---` marker and a `status: 'done'`/`ledgerWriteFailures` result. The design and the built code use `ck progress begin|end --kind research`, the `research_tasks` module, depth-keyed `DEFAULT_CAPS`, the `// --- decisions ---` marker and `outcome`/`ledgerErrors`. tasks.md's Test Track Conventions already map these names, so this is only wording and contract text. Implementation has started, so no edit was made.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
