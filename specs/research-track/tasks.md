@@ -2121,7 +2121,7 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 ---
 
 ### Task 64: Test the research skill's run call cap, its run-end order, and the plan skill's rejected-file rule
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.1, 2.2, 1.8, 7.2, 6.1, 7.1, 8.6, 1.5
 **Description:** Implement TC-111, TC-115 and TC-119 from the review (findings R7, D5, T5) in `tests/test_research_docs_review.py`, in the `tests/test_skill_contracts.py` style (anchors and order by position, no copies of the text). TC-111 (`test_tc111_<slug>`): the research skill's step 3 approval list names the run call cap beside the task caps and the run spend cap, and says a defaulted run call cap is marked as defaulted. TC-115 (`test_tc115_<slug>`): `ck progress end` in step 6 is run only after the Workflow returns its result (or the launch failed or was refused), stated before the command by position. TC-119 (`test_tc119_<slug>`): the plan skill's resume step reads `RESEARCH.md` and says never to cite `RESEARCH.rejected.md` (8.6).
@@ -2131,8 +2131,8 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 **Verifies:** Task 65 (TC-111, TC-115); TC-119 pins the rejected-file rule Task 49 already shipped
 
 **Acceptance:**
-- [ ] Reads the real shipped skill files; order assertions use positions
-- [ ] TC-111 and TC-115 fail before Task 65
+- [x] Reads the real shipped skill files; order assertions use positions
+- [x] TC-111 and TC-115 fail before Task 65
 
 **Dependencies:** None
 **Complexity:** Low
