@@ -618,7 +618,7 @@ async function testReviewExtra(n) {
 const waveReviewPrompt = (wave, tasks, extras = {}) => `Review Wave ${wave} of spec ${SPEC} before it merges: non-risky Tasks ${tasks.join(', ')} are about to land together into ${INTO}. You review; you do not edit, commit, or run the test suite.
 ${GIT_NOTE}
 1. Read the combined change: ${tasks.map(n => `command git -C ${WT(n)} diff ${INTO}...${BR(n)}`).join('; ')} (and each file list with --stat), or the combined range \`git diff <merge-base>...${INTO}\` over their files.
-2. Read each task's block in specs/${SPEC}/tasks.md, the requirements it covers in requirements.md, and design.md (interfaces, file paths, error handling).
+2. Read each task's block in ${TARGET}/specs/${SPEC}/tasks.md, the requirements it covers in requirements.md, and design.md (interfaces, file paths, error handling).
 3. The tasks' gates already passed, so do not re-check what the tests check. Look for what tests miss: behaviour that contradicts design.md or a requirement, a public interface that differs from design.md, missing error handling the design specifies, edits outside the tasks' files, weakened or skipped tests, and security problems.
 ${tasks.map(n => TRACKS[n] === 'test' ? `${CONTRACT_REVIEW(n)}\n${extras[n] || ''}` : '').join('')}Return verdict ("approve" or "changes") with per-task findings [{ task, severity, file, issue, fix }] and name every covered task in "tasks". Mark a finding "blocking" only if it should stop the wave; style and taste are "minor". verdict is "changes" only if there is at least one blocking finding.`
 
@@ -2859,7 +2859,7 @@ const AUDIT_MISSED = ['arbiter-call-failed', 'principles-missing', 'no-arbiter']
 const auditPrompt = (n, verifiedBy, selected) => `${MANDATE}You are the auditor for Task ${n} of spec ${SPEC}. You read the tests this task's gate selects and check them against the spec. You do not edit, commit or run anything. ${GIT_NOTE}
 The verifying test tasks: ${(verifiedBy || []).map(t => `Task ${t}`).join(', ') || 'none'}.
 The selected tests (the tests this task's gate selects${selected ? '' : '; the list could not be read, so read the test files of the verifying test tasks'}): ${JSON.stringify(selected || [])}
-Read specs/${SPEC}/requirements.md, specs/${SPEC}/design.md, specs/${SPEC}/test-plan.md and specs/${SPEC}/tasks.md, then each selected test file. Report a problem for each selected test that asserts something the spec does not require, needs behaviour a later task adds, or can never pass with code that meets the spec: "file", "test", "criterion" (the requirement number), "reason" and "needs". Report no problem for a test that fits the spec. Return "problems" (an empty list when none) and a short "summary".`
+Read ${TARGET}/specs/${SPEC}/requirements.md, ${TARGET}/specs/${SPEC}/design.md, ${TARGET}/specs/${SPEC}/test-plan.md and ${TARGET}/specs/${SPEC}/tasks.md (these paths: another checkout's copy of the spec can be out of date), then each selected test file under ${TARGET}. Report a problem for each selected test that asserts something the spec does not require, needs behaviour a later task adds, or can never pass with code that meets the spec: "file", "test", "criterion" (the requirement number), "reason" and "needs". Report no problem for a test that fits the spec. Return "problems" (an empty list when none) and a short "summary".`
 
 // The test tasks whose audit Task n's first attempt waits for, or null when no audit is due (13.1, 13.7). Synchronous,
 // so a task with no audit due sends its first attempt in the same turn it starts (3.9: nothing slips in between).
@@ -2883,7 +2883,7 @@ async function auditFirst(n, rec) {
     return { exit: null, note: '' }
   }
   if (!AUDITOR_AGENT) return missed('no auditor agent type was given (auditorAgent)')
-  const lint = await thinCk('audit-lint', ['-C', ROOT, 'lint', SPEC, '--simulate', '--task', String(n), '--json'], { label: `audit lint ${n}`, phase, cwd: ROOT, what: `Audit step for Task ${n} of spec ${SPEC}: list the tests its gate selects` })
+  const lint = await thinCk('audit-lint', ['-C', TARGET, 'lint', SPEC, '--simulate', '--task', String(n), '--json'], { label: `audit lint ${n}`, phase, cwd: ROOT, what: `Audit step for Task ${n} of spec ${SPEC}: list the tests its gate selects` })
   const selected = lint && lint.json && Array.isArray(lint.json.selected) ? lint.json.selected : null
   let aud = null
   try {

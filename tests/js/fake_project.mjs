@@ -613,6 +613,7 @@ export function project({ deps, done = [], durations = {}, failUntil = {}, noCom
     // `ck ... lint SPEC --simulate --task N --json` (the audit's selected tests): its label is the workflow's choice,
     // so it is matched on the thin opts schema and the argv. Answer: the verifying test file, or `lintSimulate`.
     if (isCkCall(opts) && /\blint\b/.test(prompt) && /--simulate/.test(prompt)) {
+      state.prompts[l] = prompt  // the audit lint argv, for tests of which checkout it reads
       const n = (String(prompt).match(/--task[ =](\d+)/) || [])[1] || '1'
       const sim = lintSimulate ?? { task: n, suites: [{ file: 'tests/test_greet.py', command: 'pytest' }], selected: [{ file: 'tests/test_greet.py', tests: null }] }
       return Promise.resolve({ exitCode: 0, json: sim })

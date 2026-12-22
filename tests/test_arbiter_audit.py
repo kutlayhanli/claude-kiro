@@ -168,6 +168,19 @@ def test_tc121_no_problem_starts_the_task_and_no_arbiter_label_runs(bridge, tmp_
     assert missed(out) == []
 
 
+def test_tc121_the_audit_reads_the_spec_and_tests_of_the_target_checkout(bridge, tmp_path):
+    """The audit's lint and its reading use the integration checkout, not the main one: there the spec and the
+    verifying tests can be out of date, which raised false claims (research-track run, 2026-12-20)."""
+    project = two(tmp_path)
+    assert str(project.target) != str(project.root)
+    out = run(bridge, project, deps=DEPS, tracks=TRACKS, verified_by=VB, real_cli=False)
+    lint = out["prompts"].get("audit lint 2")
+    assert lint, f"no `audit lint 2` call: {sorted(out['prompts'])}"
+    assert f"ck -C {project.target} lint demo --simulate --task 2" in lint, lint
+    reading = out["prompts"]["audit task 2"]
+    assert f"{project.target}/specs/" in reading, reading
+
+
 # --------------------------------------------------------------------------- TC-122
 
 
