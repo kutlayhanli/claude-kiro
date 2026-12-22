@@ -307,3 +307,16 @@
 - **Commit:** 98cce95ffc63484276a937801f6730441cd5ae60
 - **Landed:** yes
 
+## Ruling 26: Task 68 (test-conflict)
+
+- **At:** 2026-12-22T21:15:27Z
+- **Trigger:** test-conflict
+- **Claim:** 68|test:tests/test_research_gate_properties.py::test_tc29_p14_one_bad_verdict_turns_pass_into_fail - Literals 2 and 8 in the test bodies differ from the row's 1.
+- **Tier:** normal
+- **Ruling:** spec_edit - The two P-14 tests are right. Task 68 picked the wrong host row for them. What the gate sees: fidelity treats keyword arguments whose names contain "min" or "max" as fed thresholds, and the decorators are part of each test function. So `clean_scenarios(min_claims=2)` and `scenarios(max_claims=8)` show up as the threshold literals 2 and 8. The TC-29 Scenario contains only one number, the 1 in "exit 1". C1 and C2 are not read as numbers. A row with a single threshold must be matched exactly, so both renamed tests fail: 2 against 1 and 8 against 1. Why not change the test: Task 68 forbids body changes. Those numbers bound the size of the generated scenarios and are not exit codes, so changing them toward the row would not make the property any closer to the requirement. Under project:test-intent the test keeps its intent and only its selection or wiring may move. Under plan:2, test wiring may change without asking the user. This is the same situation as ruling 25 on this task. Why TC-96: it is a Task 9 row, like the other hosts in this file. It covers 4.3 and 5.15 and also states 5.6. It is the gate row for exactly what P-14 checks: - a verdict that names another claim's source fails; - a matching `refuted` verdict fails; - only adding the matching supported verdict moves the finding from fail to pass. Its Scenario contains several numbers (1, 5.15, 5.6), so the generator bounds go to reviewer-only instead of failing. How I checked: I ran `extract_test_values`, `parse_row` and `check_values` from the worktree's src/claude_kiro/fidelity.py on a renamed copy of tests/test_research_gate_properties.py against this test-plan.md. With all of Task 68's renames for this file: - P-14 hosted at tc29 gives exactly the two reported mismatches (values 2 and 8, expected 1); - P-14 hosted at tc96 gives 0 mismatches. The other renames in the file (tc30, tc39, tc41, tc49) gave no mismatches. I did not run the full ck gate. Why not the agent's second proposal (relax the numeric check): that changes the gate, which is outside Task 68. No requirement changes, and what counts as verified is unchanged.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** In /home/kutlay/Workspace/claude-kiro/.ck/worktrees/research-track-task-arbiter22/specs/research-track/tasks.md, Task 68: - The Description now renames both `test_p14_*` tests to `test_tc96_p14_*` instead of `test_tc29_p14_*`. It states why: TC-96 covers 5.15 and 5.6, and TC-29's single threshold 1 would mismatch the generator bounds `min_claims=2` and `max_claims=8`. - 5.15 is added to Task 68's Requirements line, since TC-96 covers it. No test body changes. The implementer must also point the `PROPERTIES` entries "P-14" and "P-14b" at the new names, as the task already says.
+- **Commit:** fa3b1abe1f150def2627efe6a359ae21e137a8c4
+- **Landed:** yes
+
