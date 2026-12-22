@@ -11,9 +11,9 @@ from hypothesis import strategies as st
 import research_helpers as rh
 
 PROPERTIES = {
-    "P-1": "test_p1_ready_is_exactly_the_unblocked_tasks_in_chain_order",
-    "P-4": "test_p4_cycles_and_unknown_deps_are_reported_and_block_readiness",
-    "P-6": "test_p6_answering_a_ready_task_only_removes_it_and_unblocks_dependents",
+    "P-1": "test_tc20_p1_ready_is_exactly_the_unblocked_tasks_in_chain_order",
+    "P-4": "test_tc19_p4_cycles_and_unknown_deps_are_reported_and_block_readiness",
+    "P-6": "test_tc20_p6_answering_a_ready_task_only_removes_it_and_unblocks_dependents",
 }
 
 SETTINGS = dict(derandomize=True, max_examples=200, database=None, deadline=None,
@@ -90,7 +90,7 @@ def scenarios(draw):
 
 @settings(**SETTINGS)
 @given(scenarios())
-def test_p1_ready_is_exactly_the_unblocked_tasks_in_chain_order(s):
+def test_tc20_p1_ready_is_exactly_the_unblocked_tasks_in_chain_order(s):
     ids, deps, answered, exclude = s
     plan = plan_of(render(ids, deps), answered, exclude)
     assert list(plan.ready) == expected_ready(ids, deps, answered, exclude)
@@ -99,7 +99,7 @@ def test_p1_ready_is_exactly_the_unblocked_tasks_in_chain_order(s):
 
 @settings(**SETTINGS)
 @given(scenarios(), st.data())
-def test_p6_answering_a_ready_task_only_removes_it_and_unblocks_dependents(s, data):
+def test_tc20_p6_answering_a_ready_task_only_removes_it_and_unblocks_dependents(s, data):
     ids, deps, answered, exclude = s
     text = render(ids, deps)
     before = list(plan_of(text, answered, exclude).ready)
@@ -144,7 +144,7 @@ def broken_graphs(draw):
 
 @settings(**SETTINGS)
 @given(broken_graphs(), st.data())
-def test_p4_cycles_and_unknown_deps_are_reported_and_block_readiness(g, data):
+def test_tc19_p4_cycles_and_unknown_deps_are_reported_and_block_readiness(g, data):
     from claude_kiro import research_tasks as rt
     ids, deps, extra, members, bad = g
     answered = data.draw(st.sets(st.sampled_from(ids)))

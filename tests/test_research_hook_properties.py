@@ -9,9 +9,9 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 PROPERTIES = {
-    "P-18": "test_p18_task_cap_allows_exactly_min_requests_cap",
-    "P-19": "test_p19_run_cap_bounds_total_allowed",
-    "P-21": "test_p21_attribution_needs_exactly_one_bound_task",
+    "P-18": "test_tc50_p18_task_cap_allows_exactly_min_requests_cap",
+    "P-19": "test_tc58_p19_run_cap_bounds_total_allowed",
+    "P-21": "test_tc51_p21_attribution_needs_exactly_one_bound_task",
 }
 
 SETTINGS = dict(max_examples=200, derandomize=True, database=None, deadline=None,
@@ -65,14 +65,16 @@ def _p18_cases(draw):
     ntasks = draw(st.integers(1, 4))
     caps = {f"R{i + 1}": draw(st.integers(0, 20)) for i in range(ntasks)}
     roles = {t: draw(st.sampled_from(["researcher", "verifier"])) for t in caps}
-    seq = draw(st.lists(st.tuples(st.sampled_from(sorted(caps)), st.sampled_from(["WebSearch", "WebFetch"])),
+    # researcher calls of both tools; a verifier call is only ever a WebFetch of a URL in its cited snapshot
+    seq = draw(st.lists(st.tuples(st.sampled_from(sorted(caps)), st.sampled_from(["WebSearch", "WebFetch"]))
+                        .map(lambda c: (c[0], "WebFetch" if roles[c[0]] == "verifier" else c[1])),
                         min_size=0, max_size=60))
     return caps, roles, seq
 
 
 @settings(**SETTINGS)
 @given(_p18_cases())
-def test_p18_task_cap_allows_exactly_min_requests_cap(case):
+def test_tc50_p18_task_cap_allows_exactly_min_requests_cap(case):
     from claude_kiro.research_ledger import CallCounts, RunCaps, attribute_agent, decide_call
 
     caps, roles, seq = case
@@ -82,8 +84,6 @@ def test_p18_task_cap_allows_exactly_min_requests_cap(case):
     allowed = {t: 0 for t in caps}
     requested = {t: 0 for t in caps}
     for task, tool in seq:
-        if roles[task] == "verifier":
-            tool = "WebFetch"  # a verifier has no WebSearch; its fetches are of cited URLs only
         att = attribute_agent(events, f"agent-{task}")
         assert att.task == task
         requested[task] += 1
@@ -114,7 +114,7 @@ def _p19_cases(draw):
 
 @settings(**SETTINGS)
 @given(_p19_cases())
-def test_p19_run_cap_bounds_total_allowed(case):
+def test_tc58_p19_run_cap_bounds_total_allowed(case):
     from claude_kiro.research_ledger import CallAttempt, CallCounts, RunCaps, attribute_agent, decide_call
 
     run_cap, tasks, calls = case
@@ -150,7 +150,7 @@ def _p21_cases(draw):
 
 @settings(**SETTINGS)
 @given(_p21_cases())
-def test_p21_attribution_needs_exactly_one_bound_task(case):
+def test_tc51_p21_attribution_needs_exactly_one_bound_task(case):
     from claude_kiro.research_ledger import attribute_agent
 
     mine, role, noise, noise_calls, order = case

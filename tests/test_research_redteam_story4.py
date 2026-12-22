@@ -74,7 +74,7 @@ def _v(**kw) -> Verdict:
 # ---------------------------------------------------------------------------- gate: 4.5
 
 
-def test_redteam_story4_control_supported_claim_passes(project):
+def test_tc29_redteam_control_supported_claim_passes(project):
     _proven(project)
     code, data = _gate(project, "R1")
     assert code == 0, data
@@ -157,7 +157,7 @@ def test_tc29_redteam_verdict_with_missing_source_or_url(project, missing):
     assert _failed_check(data, "claims-have-verdict"), data
 
 
-def test_redteam_story4_control_mismatched_refuted_verdict_is_ignored(project):
+def test_tc29_redteam_control_mismatched_refuted_verdict_is_ignored(project):
     """A refuted verdict on the wrong URL is no verdict for C1; beside a good supported one C1 stays supported."""
     _proven(project)
     _rewrite(project, [_claim()], [_v(), _v(url="https://example.test/elsewhere", verdict="refuted")])
@@ -191,7 +191,7 @@ def test_tc29_redteam_refuted_claim_with_non_boolean_unverified_still_fails(proj
     assert _failed_check(data, "verdicts-support"), data
 
 
-def test_redteam_story4_control_unverified_refuted_claim_passes_the_gate(project):
+def test_tc29_redteam_control_unverified_refuted_claim_passes_the_gate(project):
     """The honest outcome of 4.5: the refuted claim is marked unverified, so the task may pass, counted unverified."""
     _proven(project)
     _rewrite(project, [_claim(unverified=True)], [_v(verdict="refuted")])
@@ -240,7 +240,7 @@ def _doc(project, claims, unknown=()):
     rh.write_research_doc(project, findings={"R1": claims}, unknown=[*unknown, R2_UNKNOWN])
 
 
-def test_redteam_story4_control_honest_synthesis_passes(project):
+def test_tc29_redteam_control_honest_synthesis_passes(project):
     _proven(project)
     _doc(project, [_claim()])
     code, data = _gate(project, "R1", synthesis=True)

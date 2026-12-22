@@ -23,13 +23,13 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 import research_helpers as rh
 
 PROPERTIES = {
-    "P-11": "test_p11_gate_ok_iff_the_evidence_conjunction_holds",
-    "P-12": "test_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_proves",
-    "P-13": "test_p13_marking_claims_unverified_keeps_a_passing_finding_passing",
-    "P-14": "test_p14_one_bad_verdict_turns_pass_into_fail",
-    "P-14b": "test_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped",
-    "P-15": "test_p15_informs_passes_only_for_ids_in_plan_decisions_or_research",
-    "P-17": "test_p17_parse_finding_of_write_finding_is_the_model",
+    "P-11": "test_tc39_p11_gate_ok_iff_the_evidence_conjunction_holds",
+    "P-12": "test_tc49_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_proves",
+    "P-13": "test_tc30_p13_marking_claims_unverified_keeps_a_passing_finding_passing",
+    "P-14": "test_tc29_p14_one_bad_verdict_turns_pass_into_fail",
+    "P-14b": "test_tc29_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped",
+    "P-15": "test_tc41_p15_informs_passes_only_for_ids_in_plan_decisions_or_research",
+    "P-17": "test_tc24_p17_parse_finding_of_write_finding_is_the_model",
 }
 
 PURE = dict(
@@ -329,7 +329,7 @@ def copy_scn(scn: Scn) -> Scn:
 
 @settings(**PURE)
 @given(scenarios())
-def test_p11_gate_ok_iff_the_evidence_conjunction_holds(scn):
+def test_tc39_p11_gate_ok_iff_the_evidence_conjunction_holds(scn):
     res = evaluate_scn(scn)
     assert res.ok is expected_ok(scn)
 
@@ -347,7 +347,7 @@ def good_code(code: Any) -> bool:
 @settings(**PURE)
 @given(st.lists(st.tuples(st.sampled_from(CODES), st.sampled_from(ATTRIBUTIONS)), min_size=1, max_size=4),
        st.sampled_from(GOOD_FORMS))
-def test_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_proves(fetches, form):
+def test_tc49_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_proves(fetches, form):
     # Baseline: the source is proven by a researcher fetch and the verdict is `supported`, but the verifier fetched nothing.
     c = Cl(1, roles="researcher_only", verdict=Verdict("own", form, "supported"))
     scn = finalize([c], ["D1"])
@@ -385,7 +385,7 @@ def test_p12_a_fetch_that_is_not_int_2xx_and_attributed_to_this_task_never_prove
 
 @settings(**PURE)
 @given(clean_scenarios(), st.data(), st.booleans())
-def test_p13_marking_claims_unverified_keeps_a_passing_finding_passing(scn, data, drop_sources):
+def test_tc30_p13_marking_claims_unverified_keeps_a_passing_finding_passing(scn, data, drop_sources):
     base = evaluate_scn(scn)
     assert base.ok is True
     subset = data.draw(st.sets(st.sampled_from([c.idx for c in scn.claims])))
@@ -407,7 +407,7 @@ STRUCTURAL = ["unverify_failing", "drop_failing", "drop_passing", "edit_text", "
 
 @settings(**PURE)
 @given(clean_scenarios(min_claims=2), st.data())
-def test_p14_one_bad_verdict_turns_pass_into_fail(scn, data):
+def test_tc29_p14_one_bad_verdict_turns_pass_into_fail(scn, data):
     # Part 1: a passing finding with one verdict changed turns failing.
     assert evaluate_scn(scn).ok is True
     target = data.draw(st.sampled_from([c.idx for c in scn.claims]))
@@ -423,7 +423,7 @@ def test_p14_one_bad_verdict_turns_pass_into_fail(scn, data):
 
 @settings(**PURE)
 @given(scenarios(max_claims=8), st.data())
-def test_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped(scn, data):
+def test_tc29_p14_fail_to_pass_only_by_proof_or_unverified_or_dropped(scn, data):
     before = evaluate_scn(scn)
     assert before.ok is expected_ok(scn)
     how = data.draw(st.sampled_from(STRUCTURAL))
@@ -480,7 +480,7 @@ def informs_values(draw):
 
 @settings(**PURE)
 @given(informs_values())
-def test_p15_informs_passes_only_for_ids_in_plan_decisions_or_research(value):
+def test_tc41_p15_informs_passes_only_for_ids_in_plan_decisions_or_research(value):
     kind, items = value
     scn = finalize([dataclasses.replace(clean_claim_fixed())], items if kind == "list" else [])
     text, events = build(scn, strip_informs=(kind == "missing"))
@@ -525,7 +525,7 @@ def plain(obj: Any) -> Any:
 
 @settings(**PURE)
 @given(finding_models())
-def test_p17_parse_finding_of_write_finding_is_the_model(model):
+def test_tc24_p17_parse_finding_of_write_finding_is_the_model(model):
     from claude_kiro.research_gate import parse_finding
 
     text = render_finding([rh.Claim(**c) for c in [dict(c, sources=tuple(c["sources"])) for c in model["claims"]]],
