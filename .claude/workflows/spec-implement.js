@@ -1667,10 +1667,12 @@ async function runPlan(trigger) {
     const exclude = [...excluded()]
     const out = await thinCk('plan', planArgv(exclude), { label, phase: 'Plan', cwd: ROOT, what: `Mechanical planning step for spec ${SPEC}` })
     const p = out.json ? { ...out.json } : { error: ckError(out) }
-    if (out.json && out.stderr) p.error = out.stderr  // a note next to a usable plan is a remark, not a failure
+    // `ck plan --json` prints an unknown Track as {"error", "trackError"}: that key is the final track error.
+    const trackKey = out.json && Array.isArray(out.json.trackError) && out.json.trackError.length > 0
+    if (out.json && out.stderr && !trackKey) p.error = out.stderr  // a note next to a usable plan is a remark, not a failure
     if (p.error === undefined || p.error === null) delete p.error
     // An unknown Track is final: no retry, no fallback schedule, nothing starts or lands afterwards.
-    if (p.error && TRACK_ERROR_RE.test(String(p.error)) && !usablePlan(p)) {
+    if (p.error && (trackKey || TRACK_ERROR_RE.test(String(p.error))) && !usablePlan(p)) {
       trackStop = trim(String(p.error), 600)
       runningAtTrackStop = [...running.keys()]
       stopLaunching = true

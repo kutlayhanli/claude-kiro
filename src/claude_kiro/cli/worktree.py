@@ -70,7 +70,7 @@ def waves(spec: str, as_json: bool):
         click.echo(f"  ⚠️  {warning}")
 
 
-def _plan(project_dir: Path, spec: str, exclude: set) -> dict:
+def _plan(project_dir: Path, spec: str, exclude: set, as_json: bool = False) -> dict:
     from ..graph import build_graph, write_set_overlaps
     from ..hooks._shared.spec_parser import TrackError, parse_tasks, validate_tracks
     from ..lint import lint_spec, task_risk
@@ -81,7 +81,10 @@ def _plan(project_dir: Path, spec: str, exclude: set) -> dict:
     try:
         validate_tracks(tasks)
     except TrackError as e:
-        click.echo(str(e))
+        if as_json:
+            click.echo(json.dumps({"error": str(e), "trackError": [list(p) for p in e.problems]}))
+        else:
+            click.echo(str(e))
         sys.exit(2)
     lint = lint_spec(spec_dir, project_dir)
     graph = build_graph(project_dir, spec_dir)
@@ -221,7 +224,7 @@ def plan(spec: str, exclude: str, as_json: bool, progress_run, failed: str, comp
     if research:
         _plan_research(spec, excluded)
         return
-    result = _plan(Path.cwd(), spec, excluded)
+    result = _plan(Path.cwd(), spec, excluded, as_json)
     if compact:
         result = {k: result[k] for k in COMPACT_KEYS}
     click.echo(json.dumps(result, indent=2))

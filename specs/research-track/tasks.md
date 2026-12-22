@@ -2185,7 +2185,7 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 ---
 
 ### Task 67: Print the track error as JSON from `ck plan --json` and match it in the implement workflow
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 10.3
 **Description:** Finding V1, as design.md 10.3 states. In `src/claude_kiro/cli/worktree.py` `_plan`, when `validate_tracks` raises and `--json` is set, print `{"error": "<TrackError message>", "trackError": [["<task>", "<track>"], ...]}` on stdout and exit 2; without `--json` keep the plain message. In `plugin/workflows/spec-implement.js`, have `runPlan` treat a plan answer with a `trackError` key as the final track error (keep the `has unknown Track` match as a fallback) and make sure the direct-ck path keeps stdout JSON for a non-zero exit. Then run `uv run ck vendor` so `.claude/workflows/spec-implement.js` matches.
@@ -2197,9 +2197,9 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 **Verified by:** Task 66
 
 **Acceptance:**
-- [ ] `ck plan calc --json` on an unknown Track exits 2 with the error JSON and no plan
-- [ ] The implement workflow stops on the real output through both the direct and the thin-runner paths
-- [ ] Other plan failures keep today's retry and fallback
+- [x] `ck plan calc --json` on an unknown Track exits 2 with the error JSON and no plan
+- [x] The implement workflow stops on the real output through both the direct and the thin-runner paths
+- [x] Other plan failures keep today's retry and fallback
 
 **Dependencies:** Task 66 (its tests are the oracle), Task 35 (edits the `_plan` track check it wrote)
 **Complexity:** Medium
