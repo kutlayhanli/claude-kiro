@@ -15,6 +15,7 @@ import research_helpers as rh
 from unattended_helpers import ck_run, commit_all, git, init_repo
 
 REPO = Path(__file__).resolve().parent.parent
+TRACK_ERROR_PHRASE = json.loads((REPO / "tests" / "js" / "track_error_phrase.json").read_text())["phrase"]
 SPECS = sorted(p.parent.name for p in (REPO / "specs").glob("*/tasks.md"))
 
 
@@ -75,6 +76,7 @@ def test_tc77_plan_fails_on_unknown_track_and_leaves_tasks_md_alone(tmp_path):
         assert out.returncode != 0, out.stdout
         text = out.stdout + out.stderr
         assert re.search(r"Task 2\b", text) and "research" in text, text
+        assert TRACK_ERROR_PHRASE in text, text
         assert path.read_bytes() == before
     assert git(root, "status", "--porcelain") == ""
 

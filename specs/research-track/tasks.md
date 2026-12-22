@@ -2163,7 +2163,7 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 ---
 
 ### Task 66: Test the implement workflow against the real `ck plan` unknown-track output
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.3
 **Description:** Implement TC-120 from the review (finding V1) in `tests/js/spec_implement_track_capture.test.mjs`. Build the TC-77 fixture (a `tasks.md` with Task 2 `**Track:** research`) in a temp repo, run the real `ck plan calc --json` (`python -m claude_kiro.cli` through `execFile`), and record its exit code, stdout and stderr. Feed that exact capture into `plugin/workflows/spec-implement.js`'s plan step twice: through the direct-ck path (the runner returns what `runCk` would build from that process) and through the thin-runner result shape (`{exitCode, json}` from the printed JSON). Assert the capture holds `has unknown Track` and a `trackError` key, and that in both paths no task agent starts and no fallback schedule is used. Export the phrase once (for example from a small shared JSON or module the Python TC-77 assertion also reads) so the two tests cannot drift. Test names `tc120_ ...`.
@@ -2175,8 +2175,8 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 **Verifies:** Task 67 (`ck plan --json` track error JSON; runPlan reads the real output)
 
 **Acceptance:**
-- [ ] The plan answer fed to the workflow is captured from the real CLI in the test run, not hand-written
-- [ ] Fails before Task 67: the direct path drops stdout, so the error text never reaches `runPlan`
+- [x] The plan answer fed to the workflow is captured from the real CLI in the test run, not hand-written
+- [x] Fails before Task 67: the direct path drops stdout, so the error text never reaches `runPlan`
 
 **Dependencies:** Task 2 (runWorkflow loader)
 **Complexity:** Medium
