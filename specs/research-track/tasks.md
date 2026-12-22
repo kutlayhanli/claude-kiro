@@ -1897,7 +1897,7 @@ When a probe is not confirmed, leave the task open and bring the result to me: t
 ---
 
 ### Task 54: Test the synthesis checks over the Decision map and the per-claim unverified mark
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 8.1, 8.2, 8.4, NFR-1
 **Description:** Implement TC-108, TC-121 and property P-26 (host TC-121) from the post-implementation review (findings R4, V2), through the real `ck gate demo --research --synthesis [--reject] --json`. First change the factory's RESEARCH.md builder in `tests/research_helpers.py` to design.md's format: the Decision map is a table `| Decision | Findings |`, `|---|---|`, then rows `| D<n> | [R<n>.C<m>], ... |` whose unverified claims carry ` (unverified)` right after their citation. Make the same format change to the hand-built Decision map row in `tests/test_research_redteam_story8.py` (`doc()`: `| D1 | R1.C1, R1.C2 |` becomes `| D1 | [R1.C1], [R1.C2] (unverified) |`, and the `.replace(...)` in `test_tc65_redteam_failed_task_id_only_in_the_wrong_section` follows it), changing no assertion, so the story-8 baseline stays a well-formed file under Task 55's rules. TC-108 (`test_tc108_<slug>`): from a passing file, one change at a time (prose line under `## Decision map`; a row with a third cell; a row whose cell holds words and no citation, or is empty; a row citing a claim of an unanswered task; a row citing unverified R1.C2 without its mark; `## Decision map` removed; `## Sources` removed) exits 1 and fails the check design.md names, and the untouched file passes, as does the same file with an added `| D<n> | - |` row for a decision no answered finding informs. TC-121 (`test_tc121_redteam_<slug>`): with R1.C1 unverified and R1.C2 verified, `- X [R1.C1]; Y (unverified) [R1.C2]`, `- X [R1.C1] (https://h/(unverified))`, `` - X [R1.C1] `(unverified)` `` and the Decision map row `| D1 | [R1.C1], [R1.C2] (unverified) |` each fail `synthesis-no-upgrade` naming R1.C1, while `- X [R1.C1] (unverified); Y [R1.C2]` and `- X (unverified) [R1.C1]` pass. P-26 (`test_tc121_p26_<slug>`, Hypothesis, through the CLI, 25 examples): lines citing 1-3 claims with mixed unverified flags, the mark placed next to the right citation, next to another claim's, elsewhere on the line, inside a URL, in backticks, in other cases, or without parentheses, in bullets and Decision map rows; the expected pass/fail comes from a hand-written rule in the test, never from `check_synthesis`. Put P-26 in a `PROPERTIES` map in the file, as the other property files do.
@@ -1909,9 +1909,9 @@ When a probe is not confirmed, leave the task open and bring the result to me: t
 **Verifies:** Task 55 (check_synthesis over the Decision map, sections and per-claim marks)
 
 **Acceptance:**
-- [ ] Written from requirements 8.1, 8.2, 8.4 and design.md's RESEARCH.md rules; real `ck gate --synthesis` on real files
-- [ ] The P-26 oracle is written by hand in the test
-- [ ] Fails before Task 55 for the right reason: today prose in the Decision map, a missing section, and a mark in a URL or on another claim all pass
+- [x] Written from requirements 8.1, 8.2, 8.4 and design.md's RESEARCH.md rules; real `ck gate --synthesis` on real files
+- [x] The P-26 oracle is written by hand in the test
+- [x] Fails before Task 55 for the right reason: today prose in the Decision map, a missing section, and a mark in a URL or on another claim all pass
 
 **Dependencies:** Task 1 (factory)
 **Complexity:** Medium

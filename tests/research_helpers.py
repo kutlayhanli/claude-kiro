@@ -333,7 +333,7 @@ def write_research_doc(project: ResearchProject, *, findings: Mapping[str, Seque
             else:
                 unk.append(f"{task}.{c.id}: {c.text} (unverified)")
             for d in (project.tasks[task].informs if task in project.tasks else ()):
-                dmap.setdefault(d, []).append(f"{task}.{c.id}")
+                dmap.setdefault(d, []).append(f"[{task}.{c.id}]" + (" (unverified)" if c.unverified else ""))
     out = [f"# Research: {project.spec}", "", f"**Updated:** {date}", f"**Run:** {run}", "", "## Findings by theme", f"### {theme}",
            *bullets, "", "## Sources", "| Id | URL | Cited by |", "|---|---|---|", *table, "", "## Still unknown",
            *([f"- {u}" for u in unk] or ["- nothing"]), "", "## Decision map", "| Decision | Findings |", "|---|---|",

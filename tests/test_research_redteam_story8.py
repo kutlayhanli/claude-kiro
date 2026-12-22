@@ -69,7 +69,7 @@ def doc(findings: Iterable[str], unknown: Iterable[str] = tuple(GOOD_UNKNOWN), *
         "## Findings by theme", *theme, *findings, "",
         "## Sources", "| Id | URL | Cited by |", "|---|---|---|", *sources_rows, "",
         unknown_heading, *unknown, "",
-        "## Decision map", "| Decision | Findings |", "|---|---|", "| D1 | R1.C1, R1.C2 |", "",
+        "## Decision map", "| Decision | Findings |", "|---|---|", "| D1 | [R1.C1], [R1.C2] (unverified) |", "",
     ]
     return "\n".join(lines)
 
@@ -246,7 +246,7 @@ def test_tc65_redteam_failed_task_listed_under_still_unknown_heading_with_other_
 def test_tc65_redteam_failed_task_id_only_in_the_wrong_section(world):
     # R2 and R3 named only in the decision map, not in the still-unknown list.
     unknown = [GOOD_UNKNOWN[0]]
-    text = doc([GOOD_BULLET_1, GOOD_BULLET_2], unknown).replace("| D1 | R1.C1, R1.C2 |", "| D1 | R1.C1, R1.C2, R2, R3 |")
+    text = doc([GOOD_BULLET_1, GOOD_BULLET_2], unknown).replace("| D1 | [R1.C1], [R1.C2] (unverified) |", "| D1 | [R1.C1], [R1.C2] (unverified), R2, R3 |")
     assert_rejected(world, text, UNKNOWNS)
 
 
