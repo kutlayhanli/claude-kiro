@@ -11,7 +11,7 @@
     ".claude/commands/spec/research.md": "6964ad8f6e879062",
     ".claude/output-styles/spec-driven.md": "be176a3595aa00f8",
     ".claude/workflows/spec-create.js": "9d50598d3d8fb22b",
-    ".claude/workflows/spec-implement.js": "307d0dbab63f9e21",
+    ".claude/workflows/spec-implement.js": "50b75d3efbdaef08",
     ".claude/workflows/spec-research.js": "bf000a746ec9fd2f",
     ".claude/workflows/spec-implement-brief.md": "4ff95111b3b3e5cf",
     ".claude/workflows/without-workflow-tool.md": "9266953b3270c436",
