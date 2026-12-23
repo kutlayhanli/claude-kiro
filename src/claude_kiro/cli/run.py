@@ -82,6 +82,23 @@ ENV = {
     # Keep the process open until the background workflow finishes.
     "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
 }
+
+
+def gate_timeout_env(project: Path, environ: Mapping[str, str]) -> Dict[str, str]:
+    """BASH_MAX_TIMEOUT_MS for the child session, long enough for one whole attributed gate.
+
+    The workflow's lean runner holds a gate in one foreground Bash command (it has at most 5 turns, and its
+    background commands die when it returns), so the session's Bash ceiling must cover the gate. Above 2 hours it
+    also becomes the background-command limit of an unattended session. A larger value already set is kept."""
+    from ..config import load_config
+
+    try:
+        need = ag.gate_wait_ms(load_config(project))
+    except Exception:  # noqa: BLE001 - an unreadable config is reported elsewhere; fall back to the default steps
+        need = ag.gate_wait_ms({})
+    return {"BASH_MAX_TIMEOUT_MS": str(max(need, ag.bash_timeout_ms(environ)))}
+
+
 # Removed from the child environment if the user's shell sets them (see the module docstring).
 ENV_UNSET = ("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",)
 
@@ -560,6 +577,7 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
     if session_id:
         argv += ["--session-id", session_id]
     env = {**ENV, "CK_RUN_HEADLESS": "1"}
+    gate_env = gate_timeout_env(cwd, os.environ)  # the Bash ceiling a whole gate needs, set in the child only
     isolation = "sandbox" if sandboxed else "none"
     log = Path(log_path).absolute() if log_path else cwd / ".claude" / "ck-runs" / f"{name}-{time.strftime('%Y%m%d-%H%M%S')}.log"
     # A machine-readable result must not be interleaved with stderr or with our own header.
@@ -568,13 +586,13 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
         if as_json:
             click.echo(json.dumps({"argv": argv, "env": env, "unset": list(ENV_UNSET), "cwd": str(cwd), "log": str(log),
                                    "stderr": err and str(err), "isolation": isolation, "settings": settings,
-                                   "warnings": warnings}, indent=2))
+                                   "gateEnv": gate_env, "warnings": warnings}, indent=2))
         else:
             for w in warnings:
                 click.echo(f"⚠ {w}")
             click.echo(f"isolation: {isolation}")
             click.echo("env " + " ".join(f"-u {k}" for k in ENV_UNSET) + " "
-                       + " ".join(f"{k}={v}" for k, v in env.items()) + " " + " ".join(argv[:2]) + f" {json.dumps(prompt)} "
+                       + " ".join(f"{k}={v}" for k, v in {**env, **gate_env}.items()) + " " + " ".join(argv[:2]) + f" {json.dumps(prompt)} "
                        + " ".join(json.dumps(a) if " " in a or "*" in a or "{" in a else a for a in argv[3:]))
             click.echo(f"log: {log}")
         return
@@ -590,6 +608,7 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
                f"{PERMISSION_MODE}, budget ${_number(budget)}, max {max_turns} turns); log: {log}")
     child_env = {k: v for k, v in os.environ.items() if k not in ENV_UNSET}
     child_env.update(env)
+    child_env.update(gate_env)
     child_env["CK_RUN_NOTIFY"] = "parent"  # `ck worktree park` defers; the watcher below sends the notification
     if settings is not None:
         child_env["CK_RUN_SANDBOXED"] = "1"

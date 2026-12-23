@@ -148,10 +148,38 @@ def runtime_agent_slots(cpus: Optional[int], env: Mapping[str, str]) -> int:
     return max(1, min(16, cpus - 2))
 
 
+# Claude Code's ceiling for one foreground Bash command when nothing raises it (10 minutes).
+BASH_DEFAULT_CEILING_MS = 600000
+
+
+def _env_ms(value: Optional[str]) -> int:
+    """A Claude Code millisecond variable as Claude Code reads it (digits, `2e3`, `64_000`); 0 when unset or bad."""
+    try:
+        n = float(str(value or "").strip().replace("_", ""))
+    except ValueError:
+        return 0
+    return int(n) if n > 0 and n != float("inf") else 0
+
+
+def bash_timeout_ms(env: Mapping[str, str]) -> int:
+    """The longest timeout this session's Bash tool accepts: the larger of BASH_MAX_TIMEOUT_MS and
+    BASH_DEFAULT_TIMEOUT_MS, never below the 10-minute default. The workflow's thin gates ask for it (gateWaitMs)."""
+    return max(BASH_DEFAULT_CEILING_MS, _env_ms(env.get("BASH_MAX_TIMEOUT_MS")), _env_ms(env.get("BASH_DEFAULT_TIMEOUT_MS")))
+
+
+def gate_wait_ms(config: Mapping[str, Any]) -> int:
+    """How long one attributed `ck gate` may take, as a Bash timeout: each of its steps (install, the collect
+    command, every verify command, the rerun of failures) is bounded by verify_timeout, plus 10 minutes of slack."""
+    timeout = int(config.get("verify_timeout", 540))
+    steps = len(config.get("verify") or []) + 3
+    return steps * timeout * 1000 + BASH_DEFAULT_CEILING_MS
+
+
 def runtime_info(env: Optional[Mapping[str, str]] = None) -> Dict[str, int]:
     """The machine facts `ck agents --json` reports under "runtime"."""
     cpus = core_count() or 1
-    return {"cpus": cpus, "agentSlots": runtime_agent_slots(cpus, os.environ if env is None else env)}
+    env = os.environ if env is None else env
+    return {"cpus": cpus, "agentSlots": runtime_agent_slots(cpus, env), "bashTimeoutMs": bash_timeout_ms(env)}
 
 
 def global_config_path() -> Path:

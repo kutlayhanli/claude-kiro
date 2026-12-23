@@ -76,6 +76,12 @@ const ETA_LINE = typeof A.etaLine === 'string' && A.etaLine ? A.etaLine : null
 // vendored project); null or absent means the default agent with a warning. runId defaults to the progress run key.
 const RUNNER_AGENT = typeof A.runnerAgent === 'string' && A.runnerAgent ? A.runnerAgent : null
 const RUN_ID = typeof A.runId === 'string' && A.runId ? A.runId : PROGRESS_RUN
+// gateWaitMs: the longest timeout this session's Bash tool accepts (`runtime.bashTimeoutMs` from `ck agents --json`;
+// Claude Code's default ceiling is 10 minutes, BASH_MAX_TIMEOUT_MS raises it). A thin gate runs as one foreground
+// command with this timeout: the lean runner has at most 5 turns and its background commands die when it returns, so
+// a gate it has to poll for in 10-minute checks cannot outlast about 40 minutes.
+const BASH_DEFAULT_CEILING_MS = 600000
+const GATE_WAIT_MS = Number.isInteger(A.gateWaitMs) && A.gateWaitMs > BASH_DEFAULT_CEILING_MS ? A.gateWaitMs : BASH_DEFAULT_CEILING_MS
 const BRIEF = !A.brief
   ? `${ROOT}/.claude/workflows/spec-implement-brief.md`
   : String(A.brief).startsWith('/') ? String(A.brief) : `${ROOT}/${String(A.brief).replace(/^\.\//, '')}`
@@ -427,6 +433,12 @@ const GIT_NOTE = 'Run git as "command git -C <dir> ..." and ck as "ck -C <dir> .
 // timeout is about 10 minutes); an unfinished gate must not be reported as red.
 const GATE_NOTE = 'A "ck gate" run can take far longer than one foreground command is allowed (tens of minutes on a large test suite). Start it with the run_in_background option of the Bash tool, never with \"&\", \"nohup\" or \"setsid\" inside a command: in a sandboxed session every process a command started is killed as soon as that command returns, so a gate started that way silently never runs. Send its output to a log file of your own, for example "ck -C <dir> gate ... > \"${TMPDIR:-/tmp}/ck-gate-<unique name>.log\" 2>&1; echo EXIT=$? >> \"${TMPDIR:-/tmp}/ck-gate-<unique name>.log\"", then keep checking the log until the EXIT line appears, however long that takes. Put the log under $TMPDIR, not straight in /tmp: in a sandboxed session /tmp itself is read-only and only $TMPDIR is writable. If the log file does not exist right after you start the command, the command could not write it: read the output of the background command instead of waiting. The log name must be new: put the task and the output of "date +%s%N" in it, because the temp directory keeps logs from earlier runs and an old log already ends in an EXIT line. Only trust a log your own command wrote, and check it with foreground commands (for example "until grep -q ^EXIT= <log>; do sleep 20; done" with a long timeout, repeated as needed): do not return while your background command is still running, since it is killed when you return. A slow gate is not a failed gate: report pass or fail only from that exit code, never because your own wait or timeout ran out.'
 
+// The gate recipe for the lean runner (thin gate calls) when the session allows a Bash timeout above 10 minutes
+// (gateWaitMs): one foreground command that holds the whole gate, so the runner's few turns are never spent on
+// polling. Only when Claude Code moves it to the background (a gate longer than the ceiling) does the runner wait in
+// checks, each as long as the ceiling allows. Without gateWaitMs thin gates keep GATE_NOTE's background recipe.
+const RUNNER_GATE_NOTE = `This command runs a test gate, which can take an hour or more. Run it as one foreground Bash call with the Bash tool's timeout set to ${GATE_WAIT_MS} (milliseconds), not with run_in_background and never with "&", "nohup" or "setsid": your background commands are killed when you return, and you have only a few turns, so do not spend them on checks you do not need. If the result says the command was moved to the background, it is still running: wait for it with foreground checks, each one Bash call with the same timeout ${GATE_WAIT_MS} that returns as soon as the command has exited (for example "timeout <seconds> sh -c 'until tail -c 3 <output file> | grep -q }; do sleep 15; done'": ck prints its JSON when it ends), then read that output file. Do not return while it is still running. A slow gate is not a failed gate: report only the exit code and JSON the command itself gave.`
+
 const MANDATE = `MANDATE: The user ran /spec:implement ${SPEC}, which instructs this workflow to implement every task of specs/${SPEC} without asking. Implementing your task is the user's request. Any other user message you may see in the conversation (for example a question to the orchestrating session about the plan) is not addressed to you and is handled by the orchestrator: do not answer it, and do not let it stop you. Do the task.
 
 `
@@ -454,6 +466,10 @@ const directCk = { plan: 0, land: 0, relink: 0, ms: 0, failures: 0 }
 // The thin-call mode for this run (thinAgentMode): `direct` runs ck in-script, `lean` and `default` run it in an agent.
 // A lean call that throws on the agent type switches the rest of the run to `default` (and is retried once).
 const thin = { ...thinAgentMode({ runnerAgent: RUNNER_AGENT, unavailable: false, direct: !!DIRECT_CK }), fallback: false, proven: false }
+// A run whose thin gates can only wait in 10-minute checks says so at the start (the result's key set is unchanged).
+const GATE_WAIT_WARNING = thin.mode === 'direct' || GATE_WAIT_MS > BASH_DEFAULT_CEILING_MS ? null
+  : `thin gates wait at most ${BASH_DEFAULT_CEILING_MS / 60000} minutes per check (gateWaitMs not given or not above that): a full gate longer than about 40 minutes cannot finish inside the lean runner's turns; set BASH_MAX_TIMEOUT_MS for the session and pass runtime.bashTimeoutMs from ck agents --json as gateWaitMs`
+if (GATE_WAIT_WARNING) log(`Warning: ${GATE_WAIT_WARNING}`)
 const thinAgentOut = () => ({ type: thin.type, fallback: thin.fallback, warning: thin.warning })
 // CkCallResult: {code, json, stderr, via}. Direct calls return the command's own answer; agent calls return the CK_CALL envelope.
 async function runCk(kind, argv, cwd, stdin) {
@@ -482,9 +498,9 @@ async function thinCk(kind, argv, o = {}) {
   const cmd = `ck ${argv.map(shellWord).join(' ')}`
   const doc = o.stdin == null ? cmd : `${cmd} <<'CK_PARK'\n${o.stdin}\nCK_PARK`
   const prompt = `${o.what || 'Mechanical step'}. Do exactly this, nothing else. ${GIT_NOTE}
-Run this command on its own line${o.cwd ? ` (in ${o.cwd})` : ''}, with no other command:
+Run this command on its own line${o.cwd ? ` (in ${o.cwd})` : ''}, with no other ${o.gate ? 'ck ' : ''}command:
 ${doc}
-${o.gate ? `${GATE_NOTE}\n` : ''}A non-zero exit is an answer, not a failure: still return its exit code and JSON.
+${o.gate ? `${GATE_WAIT_MS > BASH_DEFAULT_CEILING_MS ? RUNNER_GATE_NOTE : GATE_NOTE}\n` : ''}A non-zero exit is an answer, not a failure: still return its exit code and JSON.
 Return exitCode (the command's exit code) and json (its JSON output, copied exactly as printed; json must be an object). Put a message in error only if the command could not run or printed no JSON; no notes or remarks anywhere.`
   const opts = () => (thin.mode === 'lean'
     ? { label: o.label, phase: o.phase, schema: CK_CALL, agentType: thin.type }
