@@ -5,6 +5,7 @@ import os
 import re
 import socket
 import sys
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -185,6 +186,51 @@ def _plan_research(spec: str, exclude: set) -> None:
         sys.exit(1)
 
 
+def _archive_research(spec: str, as_json: bool) -> None:
+    """`ck plan --research <spec> --archive`: move the earlier research files into research/archive/<run>/ (2.11)."""
+    from .. import research_ledger, research_tasks as rt
+
+    root = Path(research_ledger.checkout_root(str(Path.cwd())))
+    spec_dir = None
+    for required in ("research-tasks.md", "PLAN.md", "tasks.md"):
+        for base in [Path(spec) if Path(spec).is_absolute() else root / spec] + [r / spec for r in spec_roots(root)]:
+            if (base / required).exists():
+                spec_dir = base
+                break
+        if spec_dir:
+            break
+    if spec_dir is None:
+        click.echo(f"❌ No spec directory found for '{spec}'")
+        sys.exit(2)
+    marker = research_ledger._read_marker(research_ledger._marker_path(str(root), spec_dir.name))
+    if marker is not None and research_ledger.marker_is_live(marker, time.time()):
+        click.echo(f"❌ research run {marker.run} is still active for {spec_dir.name}; end it before regenerating")
+        sys.exit(2)
+    entries = sorted(p.relative_to(spec_dir).as_posix() for p in spec_dir.rglob("*") if p.is_file())
+    run_keys = [Path(e).stem for e in entries if e.startswith("research/ledger/") and e.endswith(".jsonl") and e.count("/") == 2]
+    archive_root = spec_dir / "research" / "archive"
+    existing = {p.name for p in archive_root.iterdir()} if archive_root.is_dir() else set()
+    ap = rt.archive_plan(entries, run_keys, existing)
+    moved = []
+    if ap.dest is not None:
+        for src, dst in ap.moves:
+            target = spec_dir / dst
+            try:
+                if target.exists():
+                    raise OSError("target exists")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(spec_dir / src, target)
+            except OSError as e:
+                click.echo(f"❌ could not move {src}: {e}")
+                sys.exit(2)
+            moved.append(src)
+    out = {"archived": ap.dest, "moved": moved}
+    if as_json:
+        click.echo(json.dumps(out, indent=2))
+    else:
+        click.echo(f"archived {len(moved)} file(s)" + (f" to {ap.dest}" if ap.dest else ""))
+
+
 def _worktree_dir(project_dir: Path, spec: str):
     try:
         return str(wt.worktrees_dir(wt.main_root(project_dir), spec))
@@ -218,9 +264,16 @@ def _chain_lengths(deps: dict, done: set) -> dict:
 @click.option("--failed", default="", help="Comma-separated tasks that failed (recorded once each in the progress file)")
 @click.option("--compact", is_flag=True, help="Print only the scheduler keys (done, remaining, deps, ready, cycles, verifyCycles, overlaps, testVerifies, provides)")
 @click.option("--research", is_flag=True, help="Plan research-tasks.md (ck-research-plan/1) instead of tasks.md")
-def plan(spec: str, exclude: str, as_json: bool, progress_run, failed: str, compact: bool, research: bool):
+@click.option("--archive", is_flag=True, help="With --research: move the earlier research files into research/archive/<run>/ (regenerate)")
+def plan(spec: str, exclude: str, as_json: bool, progress_run, failed: str, compact: bool, research: bool, archive: bool):
     """Machine-readable plan for SPEC (JSON): deps, done, ready-to-start tasks (longest remaining chain first), lint results, and display waves."""
     excluded = {x.strip() for x in exclude.split(",") if x.strip()}
+    if archive and not research:
+        click.echo("❌ --archive needs --research")
+        sys.exit(2)
+    if research and archive:
+        _archive_research(spec, as_json)
+        return
     if research:
         _plan_research(spec, excluded)
         return

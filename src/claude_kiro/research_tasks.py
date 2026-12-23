@@ -5,7 +5,7 @@ Pure and deterministic: no clock, no randomness, no I/O. Stdlib only.
 
 import re
 from dataclasses import dataclass
-from typing import Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import AbstractSet, Dict, FrozenSet, List, Optional, Sequence, Set, Tuple
 
 DEFAULT_CAPS: Dict[str, int] = {"brief": 30, "standard": 80, "deep": 160}
 DEFAULT_SPEND_CAP_USD: float = 25.0
@@ -343,3 +343,36 @@ def decision_ids(plan_text: str) -> FrozenSet[str]:
     if research:
         ids.update(re.findall(r"\bD[1-9]\d*\b", research))
     return frozenset(ids)
+
+
+_ARCHIVED_TOP = ("RESEARCH.md", "RESEARCH.rejected.md", "research-tasks.md")
+_FINDING_RE = re.compile(r"research/R[0-9]+\.md")
+_LEDGER_RE = re.compile(r"research/ledger/[^/]+\.jsonl")
+
+
+@dataclass(frozen=True)
+class ArchivePlan:
+    dest: Optional[str]
+    moves: Tuple[Tuple[str, str], ...]
+
+
+def archive_plan(entries: Sequence[str], run_keys: Sequence[str], existing: AbstractSet[str]) -> ArchivePlan:
+    """Which spec-relative files move into research/archive/<run>/ on regenerate (2.11). Overwrites nothing."""
+    sources = [
+        e for e in dict.fromkeys(entries)
+        if e in _ARCHIVED_TOP or _FINDING_RE.fullmatch(e) or _LEDGER_RE.fullmatch(e)
+    ]
+    if not sources:
+        return ArchivePlan(None, ())
+    # A run key is `<spec>--<UTC stamp>-<id>` (or just the stamp): the latest run has the greatest stamp.
+    base = max(run_keys, key=lambda k: (k.rsplit("--", 1)[-1], k)) if run_keys else "no-run"
+    name, n = base, 2
+    while name in existing:
+        name = f"{base}-{n}"
+        n += 1
+    dest = f"research/archive/{name}"
+    moves = tuple(
+        (src, f"{dest}/ledger/{src.rsplit('/', 1)[-1]}" if src.startswith("research/ledger/") else f"{dest}/{src.rsplit('/', 1)[-1]}")
+        for src in sources
+    )
+    return ArchivePlan(dest, moves)

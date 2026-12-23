@@ -24,7 +24,7 @@ Run `ck principles check <spec> --research --json` (`<spec>` is the first word o
 
 ## Step 2: Keep or regenerate
 
-Look for `specs/[spec]/research-tasks.md`. If it already exists, ask me with AskUserQuestion whether to keep it (resume that research) or regenerate it. Do nothing to it until I answer, and never overwrite it without my answer. If it does not exist, go straight to step 3.
+Look for `specs/[spec]/research-tasks.md`. If it already exists, ask me with AskUserQuestion whether to keep it (resume that research) or regenerate it. Do nothing to it until I answer, and never overwrite it without my answer. On "regenerate", run `ck plan --research <spec> --archive --json` first: it moves the earlier research files (`research/R<n>.md`, `research/ledger/*.jsonl`, `RESEARCH.md`, `RESEARCH.rejected.md` and `research-tasks.md`) into a fresh `research/archive/<run>/` and overwrites nothing. On a nonzero exit, stop and report its message to me; write nothing in step 3. On "keep", move nothing: every file stays where it is. If it does not exist, go straight to step 3.
 
 ## Step 3: The task list
 

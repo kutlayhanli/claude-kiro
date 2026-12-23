@@ -2372,7 +2372,7 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 ---
 
 ### Task 75: Archive earlier research files on regenerate
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.11, 2.6, 2.7
 **Description:** Review decision R3, as design.md states (`archive_plan` seam, CLI block, slash-command step 2, Error Handling 2.11).
@@ -2389,9 +2389,9 @@ Then run `uv run ck vendor` so the vendored command matches.
 **Verified by:** Task 74
 
 **Acceptance:**
-- [ ] Regenerate moves every earlier research file into a fresh `research/archive/<run>/` and overwrites nothing
-- [ ] `ck plan --research` without `--archive` is unchanged
-- [ ] The vendored command is byte-identical to the plugin skill
+- [x] Regenerate moves every earlier research file into a fresh `research/archive/<run>/` and overwrites nothing
+- [x] `ck plan --research` without `--archive` is unchanged
+- [x] The vendored command is byte-identical to the plugin skill
 
 **Dependencies:** Task 74 (its tests are the oracle), Task 67 (both edit src/claude_kiro/cli/worktree.py), Task 65 (both edit plugin/skills/research/SKILL.md)
 **Complexity:** Medium
