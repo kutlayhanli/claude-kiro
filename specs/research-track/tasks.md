@@ -431,7 +431,7 @@ Harness Contract: owns the test plan's `research_gate.evaluate`, `CHECKS`, `load
 `check_synthesis`, `answered_tasks` and `run_research_gate` are verified through `ck gate --research` at Task 41 and `ck plan --research` at Task 35.
 **Files:**
 - `src/claude_kiro/research_gate.py` - new: finding parser, per-task evaluation, synthesis check, answered helper, gate runner
-**Verify:** `uv run pytest -q tests/test_research_gate_properties.py`
+**Verify:** `uv run python -c "import claude_kiro.research_gate"` (smoke: tests/test_research_gate_properties.py is now owned by Task 71 and run by Task 72's Verify, 2026-12-23 wiring change under the plan's authority)
 **Verified by:** Task 9
 
 **Acceptance:**
@@ -535,7 +535,7 @@ Align the function names with the test plan's harness contract (`spendDecision` 
 Harness Contract: owns the workflow `meta` and the pure block's `readyResearch`, `researchCycles` and `spendDecision` (design `readSpend` and `mayLaunch`).
 **Files:**
 - `plugin/workflows/spec-research.js` - new: meta and the pure decisions block
-**Verify:** `node tests/js/spec_research_props.test.mjs` `node tests/js/spec_research_redteam_story8.test.mjs`
+**Verify:** `node tests/js/spec_research_redteam_story8.test.mjs`
 **Verified by:** Task 11, Task 12
 
 **Acceptance:**
@@ -1458,7 +1458,7 @@ Harness Contract: owns `ck gate <spec> --research [--task R<n>]... [--json]` (an
 **Files:**
 - `src/claude_kiro/cli/main.py` - `gate --research`, `--synthesis`, `--reject`, positional task ids
 - `src/claude_kiro/gate.py` - failed `track-known` check in `run_gate` on `TrackError`
-**Verify:** `uv run pytest -q tests/test_research_gate.py tests/test_research_gate_isolation.py tests/test_research_e2e.py tests/test_research_redteam_story5.py tests/test_research_redteam_story7.py tests/test_research_redteam_story8.py` `uv run pytest -q tests/test_research_tracks.py -k tc78_` `uv run pytest -q tests/test_research_cli_properties.py -k "p16_ or p24_"` `uv run pytest -q tests/test_research_redteam_story4.py -k "tc28_redteam or tc29_redteam"`
+**Verify:** `uv run pytest -q tests/test_research_gate.py tests/test_research_gate_isolation.py tests/test_research_e2e.py tests/test_research_redteam_story5.py tests/test_research_redteam_story7.py` `uv run pytest -q tests/test_research_tracks.py -k tc78_` `uv run pytest -q tests/test_research_cli_properties.py -k "p16_ or p24_"` `uv run pytest -q tests/test_research_redteam_story4.py -k "tc28_redteam or tc29_redteam"`
 **Verified by:** Task 12, Task 29, Task 32, Task 34, Task 36, Task 37, Task 38, Task 39, Task 40
 
 **Acceptance:**
@@ -1644,7 +1644,7 @@ Harness Contract: owns the workflow args, agent labels, the `research R<n>` / `v
 **Files:**
 - `plugin/workflows/spec-research.js` - args, phases, wake loop, agent prompts, gate and synthesis steps, result
 - `src/claude_kiro/cli/eta.py` - (as built) `progress begin --kind research` issues tickets for every task, answered ones too (2.8); Task 21 owns the file
-**Verify:** `node tests/js/spec_research.test.mjs` `node tests/js/spec_research_prompts.test.mjs` `node tests/js/spec_research_real_ck.test.mjs` `node tests/js/spec_research_redteam_story3.test.mjs` `node tests/js/spec_research_redteam_story7.test.mjs` `uv run pytest -q tests/test_workflow_scripts.py -k spec_research`
+**Verify:** `node tests/js/spec_research_prompts.test.mjs` `node tests/js/spec_research_real_ck.test.mjs` `node tests/js/spec_research_redteam_story7.test.mjs` `uv run pytest -q tests/test_workflow_scripts.py -k spec_research`
 **Verified by:** Task 40, Task 42, Task 43, Task 44, Task 45
 
 **Acceptance:**

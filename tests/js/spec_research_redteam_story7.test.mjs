@@ -173,5 +173,6 @@ await test('tc62_redteam an unknown reading does not turn into a reached cap, an
 
 await test('tc62_redteam the thin cost call is a read: it never makes a research, verify or gate call for the unknown task', async () => {
   const r = await run({ answer: () => { throw new Error('boom') } })
-  assert.deepEqual(r.stub.labels.filter(l => /^(research|verify|gate) /.test(l)), [])
+  // the run-end `gate synthesis` belongs to the run, not to the task (8.1 / C1.1: synthesis always runs)
+  assert.deepEqual(r.stub.labels.filter(l => /^(research|verify|gate) /.test(l) && l !== 'gate synthesis'), [])
 })
