@@ -93,16 +93,26 @@ await test('tc16_ a failed gate fails the task even when the verifier supports e
   assert.ok(result.answered.includes('R3'))
 })
 
-await test('tc17_ a thrown researcher or a cap-exhausted one with no answer fails the task, others continue', async () => {
+await test('tc17_ a thrown researcher fails the task, a capped one is still verified and gated, others continue', async () => {
   const plan = { deps: { R1: [], R2: ['R1'], R3: [] } }
   const thrown = await go({ plan, 'research R1': () => { throw new Error('agent crashed') } })
-  const capped = await go({ plan, 'research R1': { task: 'R1', path: null, claims: [], capReached: true } })
-  for (const { result, s } of [thrown, capped]) {
-    assert.ok(result.failed.some(f => f.task === 'R1'))
-    assert.ok(!s.labels.includes('research R2'))
-    assert.ok(result.notStarted.some(x => x.task === 'R2' && /R1/.test(x.reason)))
-    assert.ok(result.answered.includes('R3'))
-  }
+  assert.ok(thrown.result.failed.some(f => f.task === 'R1'))
+  assert.ok(!thrown.s.labels.includes('research R2'))
+  assert.ok(thrown.result.notStarted.some(x => x.task === 'R2' && /R1/.test(x.reason)))
+  assert.ok(thrown.result.answered.includes('R3'))
+  const cappedAnswer = { task: 'R1', path: 'specs/demo/research/R1.md', claims: [{ id: 'C1' }], capReached: true }
+  // The gate is the only judge: a failing gate fails the capped task with a gate reason, after verify and gate ran.
+  const capFail = await go({ plan, 'research R1': cappedAnswer, ...gateFail(1) })
+  assert.ok(capFail.s.labels.includes('verify R1') && capFail.s.labels.includes('gate R1'))
+  assert.ok(capFail.result.failed.some(f => f.task === 'R1' && /^gate/.test(f.reason)))
+  assert.ok(!capFail.s.labels.includes('research R2'))
+  assert.ok(capFail.result.notStarted.some(x => x.task === 'R2' && /R1/.test(x.reason)))
+  assert.ok(capFail.result.answered.includes('R3'))
+  // A passing gate answers it and its dependent starts.
+  const capPass = await go({ plan, 'research R1': cappedAnswer })
+  assert.ok(capPass.s.labels.includes('verify R1') && capPass.s.labels.includes('gate R1'))
+  assert.ok(capPass.result.answered.includes('R1'))
+  assert.ok(capPass.s.labels.includes('research R2'))
 })
 
 await test('tc18_ a cycle or an unknown dependency is refused before any researcher starts', async () => {

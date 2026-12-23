@@ -68,10 +68,16 @@ await test('tc16_p3 a failed task blocks its descendants and nothing else', () =
     t => ({ researcher: { error: 'agent crashed' }, verifier: okVer(t), gate: okGate }),
     t => ({ researcher: null, verifier: okVer(t), gate: okGate }),
     t => ({ researcher: okRes(t), verifier: null, gate: okGate }),
-    t => ({ researcher: { ...okRes(t), capReached: true }, verifier: okVer(t), gate: okGate }),
+    // capReached never changes the outcome: a capped researcher fails with each bad gate, exactly as an uncapped one.
+    ...badGates.map(gate => t => ({ researcher: { ...okRes(t), capReached: true }, verifier: okVer(t), gate })),
   ]
   const finish = (t, isFail) => {
-    const input = isFail ? pick(rng, failForms)(t) : { researcher: okRes(t), verifier: okVer(t), gate: okGate }
+    // Passing forms: uncapped, and capped with an ok gate (answered).
+    const passForms = [
+      () => ({ researcher: okRes(t), verifier: okVer(t), gate: okGate }),
+      () => ({ researcher: { ...okRes(t), capReached: true }, verifier: okVer(t), gate: okGate }),
+    ]
+    const input = isFail ? pick(rng, failForms)(t) : pick(rng, passForms)()
     const o = taskOutcome(input)
     assert.ok(o.status === 'answered' || o.status === 'failed', `${t}: status ${o.status}`)
     if (o.status === 'failed') assert.ok(typeof o.reason === 'string' && o.reason.length > 0, `${t}: failed without reason`)

@@ -208,9 +208,6 @@ for (const [name, answer] of [
   ['throws undefined', () => { throw undefined }],
   ['answers nothing', null],
   ['answers an empty object', {}],
-  ['returns a cap-exhausted result with no claims', { task: 'R1', path: 'specs/demo/research/R1.md', claims: [], capReached: true }],
-  // design taskOutcome row: cap exhaustion -> failed, even when claims exist and the gate would pass
-  ['returns a cap-exhausted result with claims', { task: 'R1', path: 'specs/demo/research/R1.md', claims: [{ id: 'C1' }], capReached: true }],
 ]) {
   await test(`tc17_redteam research R1 ${name}: R1 failed, dependents unstarted, independent task continues`, async () => {
     const { result, labels } = await run({ n: 4, plan: { deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: [] } }, answers: { 'research R1': answer } })
@@ -221,6 +218,34 @@ for (const [name, answer] of [
     assert.deepEqual(tasksOf(result.notStarted), ['R2', 'R3'])
   })
 }
+
+await test('tc17_redteam a cap-exhausted researcher with no claims and a failing finding-present gate: failed with that reason, dependents unstarted', async () => {
+  const { result, labels } = await run({
+    n: 4, plan: { deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: [] } },
+    answers: {
+      'research R1': { task: 'R1', path: 'specs/demo/research/R1.md', claims: [], capReached: true },
+      'gate R1': { exitCode: 1, json: { ok: false, checks: [{ name: 'finding-present', ok: false }] } },
+    },
+  })
+  assert.ok(labels.includes('verify R1') && labels.includes('gate R1'))
+  assert.deepEqual(tasksOf(result.failed), ['R1'])
+  assert.match(reasonOf(result.failed, 'R1'), /finding-present/)
+  assert.equal(ranResearch(labels, 'R2'), false)
+  assert.equal(ranResearch(labels, 'R3'), false)
+  assert.deepEqual(answeredOf(result.answered), ['R4'])
+  assert.deepEqual(tasksOf(result.notStarted), ['R2', 'R3'])
+})
+
+await test('tc17_redteam a cap-exhausted researcher with claims and a passing gate: answered, dependent starts', async () => {
+  const { result, labels } = await run({
+    n: 4, plan: { deps: { R1: [], R2: ['R1'], R3: ['R2'], R4: [] } },
+    answers: { 'research R1': { task: 'R1', path: 'specs/demo/research/R1.md', claims: [{ id: 'C1' }], capReached: true } },
+  })
+  assert.ok(labels.includes('verify R1') && labels.includes('gate R1'))
+  assert.deepEqual(tasksOf(result.failed), [])
+  assert.deepEqual(answeredOf(result.answered), ['R1', 'R2', 'R3', 'R4'])
+  assert.equal(ranResearch(labels, 'R2'), true)
+})
 
 await test('tc17_redteam researcher throwing late, after a fast sibling answered, still blocks the dependent of both', async () => {
   const { result, labels } = await run({

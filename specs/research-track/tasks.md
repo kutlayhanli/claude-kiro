@@ -2250,9 +2250,9 @@ TC-122 (`tc122_ ...`): as the test-plan row. TC-123 (`tc123_ ...` in JS, `test_t
 **Verifies:** Task 70 (taskOutcome and runTask ignore capReached; researcher reserve in prompt, ticket and agent file)
 
 **Acceptance:**
-- [ ] Written from requirements 3.3 and 7.7 as changed on 2026-12-22 and design.md "A capped researcher" and "Researcher budget contract"; reads the real script, agent file and ticket, no copies of the text
-- [ ] The changed TC-17 cases change only what the D6 decision changes
-- [ ] Fails before Task 70: today a capped researcher fails the task with reason `cap` and no verify or gate call, and no text mentions a verifier reserve
+- [x] Written from requirements 3.3 and 7.7 as changed on 2026-12-22 and design.md "A capped researcher" and "Researcher budget contract"; reads the real script, agent file and ticket, no copies of the text
+- [x] The changed TC-17 cases change only what the D6 decision changes
+- [x] Fails before Task 70: today a capped researcher fails the task with reason `cap` and no verify or gate call, and no text mentions a verifier reserve
 
 **Dependencies:** Task 2 (researchStub, runWorkflow), Task 1 (factory), Task 63 (its Verify runs `tests/js/spec_research.test.mjs`, whose TC-17 case this task changes, so it lands after Task 63)
 **Complexity:** Medium
