@@ -226,7 +226,7 @@ def evaluate_task(task: ResearchTask, finding_text: Optional[str], hook_events: 
     checks.append(Check(name("inputs-readable"), True, ""))
 
     events = list(hook_events or [])
-    fetched = _proven(events, tid, None)
+    fetched = _proven(events, tid, "researcher")
     verified = _proven(events, tid, "verifier")
     src_by_id = {s.id: s for s in finding.sources}
     active = [c for c in finding.claims if not c.unverified]

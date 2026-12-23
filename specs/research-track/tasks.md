@@ -2311,7 +2311,7 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 ---
 
 ### Task 72: Count a source as fetched only when the task's researcher fetched it
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 5.18, 5.4, NFR-1
 **Description:** Review decision R2, as design.md's Rule details and `proven_urls` row state. In `src/claude_kiro/research_gate.py` `evaluate_task`, compute the URLs that satisfy `sources-fetched` with `proven_urls(events, task, role="researcher")` per ledger file (the existing `_proven` helper with the role), so only fetches by an agent bound to the task as its researcher and never as its verifier count. The verdict rule (5.17, `role="verifier"`) is unchanged. `proven_urls` itself needs no change (its role filter already exists).
@@ -2321,8 +2321,8 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 **Verified by:** Task 71
 
 **Acceptance:**
-- [ ] A URL fetched only by the verifier, or by an agent bound to the task as both roles, fails `sources-fetched`
-- [ ] Every existing gate, e2e and red-team test still passes (their fixtures fetch as the researcher)
+- [x] A URL fetched only by the verifier, or by an agent bound to the task as both roles, fails `sources-fetched`
+- [x] Every existing gate, e2e and red-team test still passes (their fixtures fetch as the researcher)
 
 **Dependencies:** Task 71 (its tests are the oracle), Task 55 (both edit src/claude_kiro/research_gate.py), Task 60 (its TC-106 runs in this Verify), Task 56 (its TC-112 runs in this Verify)
 **Complexity:** Low
