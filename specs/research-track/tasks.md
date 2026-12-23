@@ -2351,7 +2351,7 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 ---
 
 ### Task 74: Test archiving earlier research files when the task list is regenerated
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 2.11, 2.6, 2.7
 **Description:** Review decision R3. Implement TC-127, TC-128 and property P-28 (host TC-127) in `tests/test_research_archive.py`. TC-127 (`test_tc127_<slug>`): through the real `ck plan --research demo --archive --json` on real files, as the test-plan row states (all research files moved with identical bytes under `research/archive/<latest run key>/`, ledgers under its `ledger/`; nothing left in place; a newly written research-tasks.md then has no answered task; a second archive gets `-2` and leaves the first untouched; nothing to move gives `archived: null` and no directory; a live marker gives exit 2 and moves nothing). TC-128 (`test_tc128_<slug>`): the research skill's step 2 runs that command on "regenerate" before writing `research-tasks.md` (by position), stops on a nonzero exit, and moves nothing on "keep". P-28 (`test_tc127_p28_<slug>`, Hypothesis on `research_tasks.archive_plan`, 200 examples): the generator and hand-written oracle of the P-28 row; put it in a `PROPERTIES` map.
