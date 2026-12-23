@@ -69,7 +69,14 @@ class ScopeDecision:
 class ProofOutcome:
     node: str
     passed: bool
-    cls: Optional[str]  # "not-built" | "bad" | "unclear" | "skipped" | "xfailed" | "xpassed" | "missing"
+    cls: Optional[str]  # "not-built" | "bad" | "unclear" | "skipped" | "xfailed" | "xpassed" | "missing" | "failed" | "error"
+    why: Optional[str] = None  # plain words for a class that does not explain itself (unclear, a JS failure, ...)
+
+    def as_json(self) -> Dict[str, Any]:
+        out: Dict[str, Any] = {"node": self.node, "passed": self.passed, "cls": self.cls}
+        if self.why:
+            out["why"] = self.why
+        return out
 
 
 @dataclass(frozen=True)
@@ -81,7 +88,7 @@ class ProofVerdict:
 
     def as_json(self) -> Dict[str, Any]:
         return {"proved": self.proved, "against": self.against, "reason": self.reason,
-                "outcomes": [{"node": o.node, "passed": o.passed, "cls": o.cls} for o in self.outcomes]}
+                "outcomes": [o.as_json() for o in self.outcomes]}
 
 
 @dataclass(frozen=True)
@@ -248,12 +255,15 @@ def scope_decision(changed: Sequence[Change], plan_before: str, plan_after: str,
 
 
 def proof_decision(outcomes: Sequence[ProofOutcome]) -> ProofVerdict:
-    """Proved iff every node passed or failed only as `not-built`; skipped, xfailed, deselected or missing never pass."""
+    """Proved iff every node passed or failed only as `not-built`; skipped, xfailed, deselected or missing never pass.
+
+    The reason names each node that did not pass with its class, and the outcome's `why` when it has one."""
     if not outcomes:
         return ProofVerdict(False, "", (), "no test node was run")
     bad = [o for o in outcomes if not (o.passed or o.cls == "not-built")]
     if bad:
-        return ProofVerdict(False, "", tuple(outcomes), "not proved: " + ", ".join(f"{o.node} ({o.cls})" for o in bad))
+        return ProofVerdict(False, "", tuple(outcomes), "not proved: " + ", ".join(
+            f"{o.node} ({o.cls}: {o.why})" if o.why else f"{o.node} ({o.cls})" for o in bad))
     return ProofVerdict(True, "", tuple(outcomes), "every fixed test passes or fails only for what the blocked task builds")
 
 
@@ -435,13 +445,35 @@ def _resolve_node(co: Path, node: str, config: Mapping[str, Any]) -> str:
     return f"{files[0]}::{rest}" if len(files) == 1 else node
 
 
-def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Mapping[str, Any],
-               changed: Sequence[Change]) -> List[ProofOutcome]:
+def _failure_text(failures) -> str:
+    """The first failure's exception and message, short: what the reader of a proof reason needs to see."""
+    for f in failures:
+        text = " ".join(p for p in (f"{f.exc_type}:" if f.exc_type else "", (f.message or "").strip()) if p)
+        if text:
+            return text if len(text) <= 300 else text[:297] + "..."
+    return "a failure ck could not read"
+
+
+def _why(cls: str, failures, where: str) -> Optional[str]:
+    """Plain words for a failed Python node's class. `unclear` means the test failed on the proof base and the
+    failure names nothing that marks it as unbuilt code (an assert reaching project code, a third-party import
+    error, ...): ck cannot tell a test that is still wrong from one checking behaviour not built there yet, so it is
+    never proved. A correct test that passes is never unclear."""
+    seen = _failure_text(failures)
+    if cls == "unclear":
+        return (f"it fails on {where} with {seen}; ck cannot tell a test that is still wrong from one that checks "
+                f"what is not built there yet, so it is not proved")
+    if cls == "bad":
+        return f"it fails on {where} for a reason the code cannot cause: {seen}"
+    return None
+
+
+def _run_pytest_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Mapping[str, Any],
+                      changed: Sequence[Change], where: str) -> List[ProofOutcome]:
     from . import gate
     from .failures import classify_not_built
 
     outcomes_file = tmp / "outcomes.jsonl"
-    nodes = [_resolve_node(co, node, config) for node in nodes]
     args = []
     only: List[str] = []
     for node in nodes:
@@ -469,7 +501,7 @@ def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Map
         if fails:
             classes = {classify_not_built(f, ctx) for f in fails}
             cls = "not-built" if classes == {"not-built"} else "bad" if "bad" in classes else "unclear"
-            result.append(ProofOutcome(node, False, cls))
+            result.append(ProofOutcome(node, False, cls, _why(cls, fails, where)))
         elif status.get(node) == "passed" and node in run.collected:
             result.append(ProofOutcome(node, True, None))
         elif status.get(node) in ("skipped", "xfailed", "xpassed"):
@@ -477,6 +509,100 @@ def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Map
         else:
             result.append(ProofOutcome(node, False, "missing"))
     return result
+
+
+def _tail(text: str, limit: int = 300) -> str:
+    text = text.strip()
+    return text if len(text) <= limit else "..." + text[-limit:]
+
+
+def _script_error(text: str) -> str:
+    """What a node script that ran no test printed: its error line (`SyntaxError: ...`), else its last lines."""
+    for line in text.splitlines():
+        if re.search(r"\b[A-Z]\w*Error\b", line):
+            return _tail(line, 300)
+    return _tail(text) or "no output"
+
+
+def _run_node_proof(co: Path, nodes: Sequence[str], where: str = "the proof base") -> List[ProofOutcome]:
+    """JS nodes, `<file>::<prefix>`: each file runs once as `node <file>` in the proof checkout, and a node is the
+    tests whose reported name (`ok   <name>` / `FAIL <name>`) starts with the prefix; a bare file is all of them.
+
+    Matches no test: missing. Every matched test passed: proved. Any failed: `failed` (a JS failure names no
+    exception ck can tie to unbuilt code, so it is never `not-built`). A script that cannot run or
+    reports no test at all: `error`, with what node printed. Other tests in the file do not count."""
+    from .failures import parse_node_script_results
+
+    runs: Dict[str, Tuple[Optional[List[Tuple[str, bool, str]]], str]] = {}
+    for file in dict.fromkeys(n.split("::", 1)[0] for n in nodes):
+        if not (co / file).is_file():
+            runs[file] = (None, f"{file} does not exist on the proof base")
+            continue
+        try:
+            proc = subprocess.run(["node", file], cwd=co, env=dict(os.environ), capture_output=True,
+                                  encoding="utf-8", errors="replace", timeout=PROOF_TIMEOUT)
+        except FileNotFoundError:
+            runs[file] = (None, f"`node {file}` could not start: node was not found on PATH")
+            continue
+        except subprocess.TimeoutExpired:
+            runs[file] = (None, f"`node {file}` timed out after {PROOF_TIMEOUT}s")
+            continue
+        results = parse_node_script_results(proc.stdout)
+        if not results:
+            runs[file] = (None, f"`node {file}` ran no test (exit {proc.returncode}): "
+                                f"{_script_error(proc.stderr + proc.stdout)}")
+        else:
+            runs[file] = (results, _tail(proc.stdout + proc.stderr))
+    out: List[ProofOutcome] = []
+    for node in nodes:
+        file, _, prefix = node.partition("::")
+        results, detail = runs[file]
+        if results is None:
+            cls = "missing" if not (co / file).is_file() else "error"
+            out.append(ProofOutcome(node, False, cls, detail))
+            continue
+        prefix = prefix.strip()
+        matched = [r for r in results if r[0].startswith(prefix)]
+        if not matched:
+            ran = ", ".join(repr(r[0]) for r in results[:5]) + (", ..." if len(results) > 5 else "")
+            out.append(ProofOutcome(node, False, "missing",
+                                    f"no test in {file} has a name starting with {prefix!r} (it ran {ran})"))
+        elif all(r[1] for r in matched):
+            out.append(ProofOutcome(node, True, None))
+        else:
+            failing = "; ".join(f"{name!r}" + (f" ({_tail(msg, 200)})" if msg else "") for name, ok, msg in matched if not ok)
+            out.append(ProofOutcome(node, False, "failed", f"still failing on {where}: {failing}"))
+    return out
+
+
+def _run_proof(co: Path, tmp: Path, spec: str, nodes: Sequence[str], config: Mapping[str, Any],
+               changed: Sequence[Change], where: str = "the proof base") -> List[ProofOutcome]:
+    """The fixed nodes' outcomes, in the order given: pytest nodes through pytest, JS nodes (`.mjs` and the like)
+    as node scripts."""
+    from .failures import is_node_script
+
+    js = [n for n in nodes if is_node_script(n.split("::", 1)[0])]
+    py = [_resolve_node(co, n, config) for n in nodes if n not in js]
+    found: Dict[str, ProofOutcome] = {}
+    if py:
+        for o in _run_pytest_proof(co, tmp, spec, py, config, changed, where):
+            found.setdefault(o.node, o)
+    for o in _run_node_proof(co, js, where) if js else []:
+        found.setdefault(o.node, o)
+    resolved = iter(py)
+    order = [n if n in js else next(resolved) for n in nodes]
+    return [found[n] for n in order]
+
+
+def _proof_base(branch: str, blocked: Optional[str], held: Sequence[str]) -> str:
+    """Where the proof ran and whose work is not there yet, for a reason a person reads."""
+    if blocked:
+        return f"Task {blocked}'s branch {branch}"
+    tasks = [str(h) for h in dict.fromkeys(held)]
+    if not tasks:
+        return f"{branch} (integration)"
+    label = f"Task {tasks[0]}" if len(tasks) == 1 else "Tasks " + ", ".join(tasks)
+    return f"{branch} (integration, without held {label})"
 
 
 def prove(root: Path, spec: str, fix_id: str, blocked: Optional[str], held: Sequence[str], nodes: Sequence[str],
@@ -511,7 +637,8 @@ def prove(root: Path, spec: str, fix_id: str, blocked: Optional[str], held: Sequ
             return verdict(False, f"the fix does not merge into {base_branch}: "
                                   f"{(merged.stdout + merged.stderr).strip()[-300:]}")
         try:
-            outcomes = _run_proof(co, tmp, spec, list(nodes), scope_config(config), changes)
+            outcomes = _run_proof(co, tmp, spec, list(nodes), scope_config(config), changes,
+                                  _proof_base(base_branch, blocked, held))
         except ProofDidNotRun as exc:
             return verdict(False, str(exc))
     decided = proof_decision(outcomes)

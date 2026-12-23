@@ -14,7 +14,7 @@ import re
 import sys
 import unicodedata
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Dict, FrozenSet, Iterable, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
 Kind = Literal["assertion", "import", "collection", "timeout", "error"]
@@ -316,6 +316,39 @@ def failing_files(output: str, known_files: Iterable[str], command: str) -> List
                 out.append(_failure(node=None, file=path, exc=None, phase=None, message=line.strip(),
                                     crash_path=None, crash_line=None, detail=line, command=command))
     return out
+
+
+NODE_SCRIPT_SUFFIXES = (".mjs", ".cjs", ".js")
+_NODE_RESULT = re.compile(r"^(ok|FAIL)\s+(\S.*?)\s*$")
+
+
+def is_node_script(path: str) -> bool:
+    """A JavaScript test file run as a plain node script (`node tests/js/x.test.mjs`)."""
+    return PurePosixPath(path.replace("\\", "/")).suffix in NODE_SCRIPT_SUFFIXES
+
+
+def parse_node_script_results(output: str) -> List[Tuple[str, bool, str]]:
+    """(test name, passed, first line printed after its FAIL) per test a node test script reported, in order: its
+    `ok   <name>` / `FAIL <name>` lines (the `test()` helper of tests/js/*.test.mjs). A name reported more than once
+    is failed if any report failed."""
+    order: List[str] = []
+    passed: Dict[str, bool] = {}
+    message: Dict[str, str] = {}
+    last_failed: Optional[str] = None
+    for line in _ANSI.sub("", output).splitlines():
+        m = _NODE_RESULT.match(line)
+        if not m:
+            if last_failed is not None and line.strip() and not message.get(last_failed):
+                message[last_failed] = line.strip()
+            continue
+        name, ok = m.group(2), m.group(1) == "ok"
+        last_failed = None if ok else name
+        if name not in passed:
+            order.append(name)
+            passed[name] = ok
+        else:
+            passed[name] = passed[name] and ok
+    return [(name, passed[name], message.get(name, "")) for name in order]
 
 
 # --------------------------------------------------------------------------- right-reason classification (5.2-5.7)
