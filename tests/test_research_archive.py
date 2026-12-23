@@ -125,9 +125,14 @@ def _step2():
 
 
 def test_tc128_skill_step_2_archives_on_regenerate_stops_on_failure_and_keeps_on_keep():
+    from claude_kiro.cli.worktree import plan as plan_command
+
     step = _step2()
     cmd = re.search(r"ck plan --research <spec> --archive --json", step)
-    assert cmd, "step 2 does not run `ck plan --research <spec> --archive --json`"
+    options = {o for p in plan_command.params for o in p.opts}
+    assert cmd and "--archive" in options, (
+        f"step 2 must run `ck plan --research <spec> --archive --json`, a command ck plan offers (options: {sorted(options)})"
+    )
     regen = re.search(r"regenerat", step, re.I)
     assert regen and regen.start() < cmd.start(), "the archive command must come in the regenerate branch"
     # by position: the command precedes step 3, where research-tasks.md is written
