@@ -345,3 +345,16 @@
 - **What changed:** nothing
 - **Commit:** none
 
+## Ruling 29: Task 75 (audit)
+
+- **At:** 2026-12-23T14:46:44Z
+- **Trigger:** audit
+- **Claim:** 75|test:tests/test_research_archive.py::test_tc127_archive_moves_every_research_file_and_never_overwrites - Task 75's selected test tests/test_research_archive.py test_tc127_archive_moves_every_research_file_and_never_overwrites does not fit the spec: The test asserts `sorted(data["moved"]) == sorted(moved_files)`, so `moved` must list the source paths relative to the spec directory. design.md (CLI block) says only `"moved": [<relative paths>]`, and the TC-127 test-plan row does not say what `moved` holds. An implementation that lists the destinations (`research/archive/<run>/...`) would match the design and fail this assertion. (needs Say in design.md and the TC-127 row that `moved` lists the spec-relative source paths. Otherwise drop the `moved` assertion, or accept either form.)
+- **Tier:** risky
+- **Ruling:** spec_edit - The claim is right. design.md's CLI block only said the field is "moved": [<relative paths>], so an implementation could list either the source paths or the destination paths, and both would match the design. The TC-127 row did not say either. Line 70 of the test turns each entry of moved_files into its destination, so moved_files holds source paths. The assertion on line 72 therefore expects spec-relative source paths. That is a reasonable reading, and it fits archive_plan's (src, dest) move pairs and the plain meaning of 'moved'. The gap is in the spec, not in the test's intent, so I did not repair the test or loosen the assertion. Plan principle 2 lets file formats and schemas be settled without asking the user. Requirement 2.11 is unaffected, because the field's contents do not change what counts as moved or verified. I pinned the schema in the spec.
+- **Principle cited:** plan:2 - **May change without asking me:** file formats and schemas (research-tasks.md, R<n>.md, RESEARCH.md, ledger JSON, gate check names); test selection, setup, wiring, vendoring and registration lists; default cap values and verifier effort defaults; docs wording.
+- **Plan layer:** present
+- **What changed:** design.md, CLI block for `ck plan --research <spec> --archive`: stdout is now {"archived": "<dir>"|null, "moved": [<source paths>]}. "archived" is spec-relative, and "moved" lists each moved file's spec-relative source path (for example research/R1.md), not its destination. test-plan.md: the interface note for `--archive` now says `moved` holds each moved file's spec-relative source path, not its destination. The TC-127 Then clause now says `moved` lists exactly the spec-relative source paths of the moved files, not their destinations.
+- **Commit:** none
+- **Landed:** no: REFUSED: "tests/test_research_gate_properties.py is outside the spec-edit lane"
+
