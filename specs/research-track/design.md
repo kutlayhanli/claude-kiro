@@ -274,7 +274,10 @@ ck plan --research <spec> [--exclude R1,R2]      # stdout: ck-research-plan/1 JS
                                                  # exit 1: research-tasks.md has cycles/unknown deps/parse problems (JSON still printed)
 ck plan --research <spec> --archive [--json]     # 2.11: move research/R<n>.md, research/ledger/*.jsonl, RESEARCH.md,
                                                  # RESEARCH.rejected.md and research-tasks.md into research/archive/<run>/;
-                                                 # stdout {"archived": "<dir>"|null, "moved": [<relative paths>]}; exit 0
+                                                 # stdout {"archived": "<dir>"|null, "moved": [<source paths>]}, where
+                                                 # "archived" is spec-relative and "moved" lists each moved file's
+                                                 # spec-relative source path (where it was, e.g. research/R1.md), not
+                                                 # its destination; exit 0
                                                  # (nothing to move: archived null, no directory made); exit 2 while a
                                                  # live research marker exists for the spec, or on a failed move
 ck plan <spec>                                   # unchanged, except exit 2 with the track error on an unknown Track (10.3)
