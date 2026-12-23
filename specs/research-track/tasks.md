@@ -2289,7 +2289,7 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 ---
 
 ### Task 71: Test that only the task's researcher can prove a cited source
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.18, 5.4, 5.17, NFR-1
 **Description:** Review decision R2. Implement TC-124 in `tests/test_research_researcher_proof.py` (`test_tc124_<slug>`) through real hook processes and the real `ck gate --research`, as the test-plan row states: with C1 citing URL A and a `supported` verdict, A fetched with 200 by R1's researcher and R1's verifier passes; only by R1's verifier, by one agent bound to R1 as both roles (plus the verifier), or by R2's researcher (plus R1's verifier) each fail `sources-fetched` naming A; a claim the verifier re-points after binding to S2 (URL B, cited by C2 at bind time) fails `sources-fetched` naming B when no researcher fetched B, and passes when R1's researcher had fetched it. Update P-11's oracle in `tests/test_research_gate_properties.py` to the P-11 row as changed: a URL counts as fetched only when an agent bound to the task as its researcher only fetched it (the `verifier_only` fetching role no longer proves a source), changing no generator domain and no other part of the oracle.
@@ -2300,9 +2300,9 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 **Verifies:** Task 72 (`sources-fetched` uses `proven_urls(..., role="researcher")`)
 
 **Acceptance:**
-- [ ] Real hook processes and real gate on real files; each variant is its own case
-- [ ] The P-11 oracle is still written by hand, never derived from `evaluate_task` or `proven_urls`
-- [ ] Fails before Task 72: today a fetch by the verifier alone proves a source
+- [x] Real hook processes and real gate on real files; each variant is its own case
+- [x] The P-11 oracle is still written by hand, never derived from `evaluate_task` or `proven_urls`
+- [x] Fails before Task 72: today a fetch by the verifier alone proves a source
 
 **Dependencies:** Task 1 (factory, hook and gate wrappers), Task 68 (both edit tests/test_research_gate_properties.py), Task 55 (its Verify runs tests/test_research_gate_properties.py, whose P-11 oracle this task changes, so it lands after Task 55)
 **Complexity:** Medium

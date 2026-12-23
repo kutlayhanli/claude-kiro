@@ -156,14 +156,21 @@ def claim_ok(c: Cl, proven: List[Ref], vproven: List[Ref]) -> bool:
     return any(any(same_url(r, c.ref(v.url)) for r in vproven) for v in matching)
 
 
+def researcher_proven(scn: Scn) -> List[Ref]:
+    """URLs fetched in full by an agent bound as the task's researcher only (5.18): a verifier's fetch, and a fetch by
+    one agent bound as both researcher and verifier, prove nothing."""
+    return [ref for c in scn.claims if c.roles in ("researcher_only", "both")
+            for kind, ref, mode, _ in chains(c) if kind == "r" and mode == "full"]
+
+
 def expected_ok(scn: Scn) -> bool:
-    proven = [ref for c in scn.claims for _, ref, mode, _ in chains(c) if mode == "full"]
+    proven = researcher_proven(scn)
     vproven = [ref for c in scn.claims for _, ref, mode, vcap in chains(c) if mode == "full" and vcap]
     return informs_ok(scn.informs) and all(claim_ok(c, proven, vproven) for c in scn.claims)
 
 
 def failing_claims(scn: Scn) -> List[Cl]:
-    proven = [ref for c in scn.claims for _, ref, mode, _ in chains(c) if mode == "full"]
+    proven = researcher_proven(scn)
     vproven = [ref for c in scn.claims for _, ref, mode, vcap in chains(c) if mode == "full" and vcap]
     return [c for c in scn.claims if not claim_ok(c, proven, vproven)]
 
