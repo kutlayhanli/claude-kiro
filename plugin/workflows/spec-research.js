@@ -139,7 +139,6 @@ function mayLaunch({ spend, capUsd } = {}) {
 function taskOutcome({ researcher, verifier, gate } = {}) {
   const fail = reason => ({ status: 'failed', reason })
   if (!researcher || typeof researcher !== 'object' || researcher.error) return fail(`agent-error: researcher ${researcher && researcher.error ? researcher.error : 'returned nothing'}`)
-  if (researcher.capReached) return fail('cap: researcher reached its cap')
   if (!verifier || typeof verifier !== 'object' || verifier.error) return fail(`agent-error: verifier ${verifier && verifier.error ? verifier.error : 'returned nothing'}`)
   const t = researcher.task
   if (!gate || typeof gate !== 'object' || gate.exitCode !== 0 || !gate.json || gate.json.ok !== true) {
@@ -354,7 +353,7 @@ const researchPrompt = id => `You are the researcher for research task ${id} of 
 First step: Read ${ticketOf(id, 'researcher') || `the ticket of ${id}`}. It holds your question, scope, call cap and rules, and it is the only brief you get.
 Write only ${DIR}/research/${id}.md (that is research/${id}.md in the spec directory): the finding file in the ck-research format with its Finding, Claims, Sources and Verification sections. Edit no other file.
 Every factual sentence cites claim ids; every claim cites sources you fetched, each with its URL and a verbatim quote. Mark a claim you could not check "unverified": never present it as established.
-If a search or fetch is denied because the call cap is used up, stop researching, set capReached to true and mark what is left unverified.
+Leave a verifier reserve: stop searching and fetching while at least one call per source you intend to cite, and never less than a third of the cap, remains (the ticket gives the reserve number). The verifier needs those calls to re-fetch your sources.\nIf a call is still denied because the cap is used up, set capReached to true, mark what is left unverified and return the finding.
 If a hook reports that a ledger write failed, copy its message into ledgerErrors.
 Return task ("${id}"), path (the finding file), claims (the id of every claim in the file), capReached and ledgerErrors.`
 
@@ -375,7 +374,7 @@ async function runTask(id) {
     let r = await safeAgent(researchPrompt(id), { label: `research ${id}`, phase: 'Research', schema: RESEARCH_RESULT, agentType: RESEARCHER_AGENT, ...roleOpts('researcher', {}) })
     if (r && typeof r === 'object' && !r.error && String(r.task) !== id) r = { error: `answered for ${r.task}, not ${id}` }
     if (r && Array.isArray(r.ledgerErrors)) noteLedger(id, 'researcher', r.ledgerErrors)
-    const researchOk = r && typeof r === 'object' && !r.error && !r.capReached
+    const researchOk = r && typeof r === 'object' && !r.error
     let v = null
     let gate = null
     if (researchOk) {

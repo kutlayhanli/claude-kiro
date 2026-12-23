@@ -2261,7 +2261,7 @@ TC-122 (`tc122_ ...`): as the test-plan row. TC-123 (`tc123_ ...` in JS, `test_t
 ---
 
 ### Task 70: Let the gate judge a capped researcher's finding, and tell the researcher to leave a verifier reserve
-**Status:** Not Started
+**Status:** In Progress
 **Track:** impl
 **Requirements:** 3.3, 7.7, 5.14, 2.7
 **Description:** As design.md "A capped researcher" and "Researcher budget contract" state (review decisions D6, D4).

@@ -334,6 +334,12 @@ def activate(root: str, spec: str, run: str, spec_dir: str, tasks: Sequence[Any]
             for role in ("researcher", "verifier"):
                 body = (f"# Research ticket\n\nRun: {run}\nTask: {tid}\nRole: {role}\nCap: {cap}\n"
                         f"Question: {question}\nInforms: {informs}\n")
+                if role == "researcher":
+                    body += (f"Verifier reserve: {-(-cap // 3)}\n"
+                             "\nRule: leave a verifier reserve: stop searching and fetching while at least one call "
+                             "per source you intend to cite, and never less than a third of the cap, remains. "
+                             "If a call is still denied for the cap, set capReached, mark what is left unverified "
+                             "and return the finding.\n")
                 if role == "verifier":
                     body += ("\nRule: fetch only URLs listed in the finding's Sources; "
                              "WebSearch is not available.\n")
