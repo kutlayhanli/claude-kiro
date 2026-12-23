@@ -2232,7 +2232,7 @@ One body change, from review decision V3 (P-18 narrowed in test-plan.md): in `te
 ---
 
 ### Task 69: Test that a capped researcher's finding is still verified and gated, and that the researcher leaves a verifier reserve
-**Status:** In Progress
+**Status:** Done
 **Track:** test
 **Requirements:** 3.3, 7.7, 5.14, 2.7
 **Description:** Review decisions D6 (the gate is the only judge) and D4 (soft verifier reserve). Implement TC-122 and the workflow half of TC-123 in `tests/js/spec_research_cap.test.mjs` with `runWorkflow` and the research stub, the CLI and agent-file half of TC-123 in `tests/test_research_budget.py`, and change the existing TC-17 cases that pin the old rule (approved by the user with D6), changing no other assertion:
