@@ -32,8 +32,8 @@ def test_tc123_researcher_ticket_states_the_reserve_beside_the_cap(tmp_path):
     assert "Cap: 80" in text
     assert "Verifier reserve: 27" in text
     assert text.index("Cap: 80") < text.index("Verifier reserve: 27")
-    assert re.search(r"at least one call per source", text, re.I)
-    assert re.search(r"third of the cap", text, re.I)
+    assert "at least one call per source" in text.lower()
+    assert "third of the cap" in text.lower()
     assert not HOOK_BLOCKS_BELOW.search(text)
 
 
@@ -45,7 +45,8 @@ def test_tc123_verifier_ticket_has_no_reserve_line(tmp_path):
 
 def test_tc123_researcher_agent_file_tells_it_to_leave_a_reserve():
     text = (REPO / "plugin" / "agents" / "researcher.md").read_text()
-    assert re.search(r"verifier reserve", text, re.I)
-    assert re.search(r"at least one call per source", text, re.I)
-    assert re.search(r"third of the cap", text, re.I)
+    low = text.lower()
+    assert "verifier reserve" in low, f"researcher.md does not mention a verifier reserve: {text!r}"
+    assert "at least one call per source" in low
+    assert "third of the cap" in low
     assert not HOOK_BLOCKS_BELOW.search(text)
