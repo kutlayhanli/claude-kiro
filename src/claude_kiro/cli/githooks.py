@@ -34,6 +34,13 @@ def _allow_from(root: Path, rev: str) -> List[str]:
     return [a for a in allow if isinstance(a, str)] if isinstance(allow, list) else []
 
 
+def _vendored(root: Path, setting_rev: str, treeish: str, refused: List[str]) -> Tuple[List[str], dict]:
+    """land.allow_vendored (read at `setting_rev`, the ref's old value) applied to `refused` at `treeish`."""
+    if not refused or not protect.allow_vendored_at(root, setting_rev):
+        return [], {}
+    return protect.vendored_check(root, treeish, refused)
+
+
 def _names(out: bytes) -> List[str]:
     return [n.decode("utf-8", "replace") for n in out.split(b"\0") if n]
 
@@ -104,7 +111,10 @@ def reference_transaction(state):
                 click.echo(f"refused: cannot compare {old} with {new} for {ref}.", err=True)
                 continue
             changed = _names(diff.stdout)
-            decision = protect.ref_update_decision(update, changed, _allow_from(root, old), token_ok, None)
+            allow = _allow_from(root, old)
+            excused, reasons = ([], {}) if token_ok else _vendored(root, old, new,
+                                                                   protect.refuse_paths(ref, changed, allow))
+            decision = protect.ref_update_decision(update, changed, allow, token_ok, None, excused, reasons)
         if not decision.allow:
             failed = True
             _record(root, ref, old)
@@ -130,7 +140,14 @@ def pre_merge_commit():
     if loaded is not None:
         rec, used, mac_ok = loaded
         present = mac_ok and not used and rec.ref == head_ref and rec.old == head
-    decision = protect.merge_commit_decision(head_ref, changed, _allow_from(root, "HEAD"), present)
+    allow = _allow_from(root, "HEAD")
+    excused, reasons = [], {}
+    refused = protect.refuse_paths(head_ref, changed, allow)
+    if refused and not present and protect.allow_vendored_at(root, "HEAD"):
+        tree = _text(_git(root, "write-tree"))  # the merge result as it stands in the index
+        if tree:
+            excused, reasons = protect.vendored_check(root, tree, refused)
+    decision = protect.merge_commit_decision(head_ref, changed, allow, present, excused, reasons)
     if not decision.allow:
         _record(root, head_ref, head)
         click.echo(decision.message, err=True)

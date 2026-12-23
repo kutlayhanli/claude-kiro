@@ -821,7 +821,9 @@ def land_cmd(spec, tasks, into, do_gate, do_install, release_claims, keep, progr
     culprits are found. Culprits are RED and stay off the target (branch kept).
     A branch that changes .claude/**, .mcp.json, git hook directories or
     specs/ck.json is PROTECTED and never merged (a human reviews it), unless
-    specs/ck.json "land": {"allow_paths": [...]} lists the paths. Allowed paths
+    specs/ck.json "land": {"allow_paths": [...]} lists the paths, or "allow_vendored":
+    true lets through the .claude/ copies `ck vendor` renders from the landed commit's
+    plugin/ (exactly, by this ck). Allowed paths
     the target can't write (Claude Code's Bash sandbox keeps the main checkout's
     .claude/ read-only) are PROTECTED too: land those attended, outside the sandbox.
     Exit codes: 0 ok, 1 a task RED, 2 a CONFLICT, 3 busy/missing/protected/failed.
@@ -908,7 +910,7 @@ def approve_cmd(spec, task, into):
         branch = wt.task_branch(name, task)
         if not wt.branch_exists(root, branch):
             raise wt.WorktreeError(f"no branch {branch}")
-        files = wt.protected_changes(root, base, branch, wt.land_allow_paths(target))
+        files, _, _ = wt.blocked_protected(root, base, branch, target)
         if target_branch.startswith("integrate/") and protect.read_approved_state(root, name, f"refs/heads/{target_branch}") is None:
             raise wt.WorktreeError(f"the approved state for {target_branch} is missing or unreadable; nothing can be recorded")
         tip = wt.git(root, "rev-parse", branch).stdout.strip()

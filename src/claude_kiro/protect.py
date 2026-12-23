@@ -153,10 +153,18 @@ def refuse_paths(ref: str, changed: Sequence[str], allow: Sequence[str]) -> List
 
 # --------------------------------------------------------------------------- decision seams
 
-def _refusal_message(files: Sequence[str], what: str) -> str:
+def vendored_note(reasons: Optional[Mapping[str, str]], files: Sequence[str]) -> str:
+    """"land.allow_vendored did not cover: a (why); b (why)" for the `files` that have a reason, else ""."""
+    named = [f"{f} ({reasons[f]})" for f in files if reasons and f in reasons]
+    return f"land.allow_vendored did not cover: {'; '.join(named)}" if named else ""
+
+
+def _refusal_message(files: Sequence[str], what: str, reasons: Optional[Mapping[str, str]] = None) -> str:
     listed = ", ".join(files)
+    note = vendored_note(reasons, files)
     return (f"refused: {what} carries protected files not covered by land.allow_paths: {listed}. "
-            "Review them, then approve in your own terminal with `ck worktree approve SPEC TASK`.")
+            + (f"{note}. " if note else "")
+            + "Review them, then approve in your own terminal with `ck worktree approve SPEC TASK`.")
 
 
 def token_matches(token: TokenRecord, update: RefUpdate, used: bool, mac_ok: bool) -> bool:
@@ -167,11 +175,13 @@ def token_matches(token: TokenRecord, update: RefUpdate, used: bool, mac_ok: boo
 
 
 def ref_update_decision(update: RefUpdate, protected_changed: Any, allow: Sequence[str],
-                        token: Any, approved: Optional[Mapping[str, str]]) -> RefDecision:
+                        token: Any, approved: Optional[Mapping[str, str]], excused: Sequence[str] = (),
+                        reasons: Optional[Mapping[str, str]] = None) -> RefDecision:
     """Allow or refuse one ref update (9.2-9.4, 9.12).
 
     `token` is truthy when a token that `token_matches` was presented. For a create, `protected_changed` is the new
-    commit's protected files as a mapping path -> blob oid (compared with `approved`).
+    commit's protected files as a mapping path -> blob oid (compared with `approved`). `excused` are protected paths
+    land.allow_vendored lets through (`vendored_check`) and `reasons` why the others were not (named in the message).
     """
     if not update.ref.startswith(INTEGRATE_PREFIX) or update.is_delete:
         return RefDecision(True, (), "")
@@ -185,18 +195,156 @@ def ref_update_decision(update: RefUpdate, protected_changed: Any, allow: Sequen
         names = sorted(files_map) if files_map is not None else [git_unquote(p) for p in (protected_changed or [])]
         return RefDecision(False, tuple(names), _refusal_message(
             names or ["(no approved state recorded for this ref)"], f"creating {update.ref}"))
-    files = tuple(refuse_paths(update.ref, list(protected_changed or []), allow))
+    files = tuple(f for f in refuse_paths(update.ref, list(protected_changed or []), allow) if f not in excused)
     if not files or token:
         return RefDecision(True, (), "")
-    return RefDecision(False, files, _refusal_message(files, f"the update of {update.ref}"))
+    return RefDecision(False, files, _refusal_message(files, f"the update of {update.ref}", reasons))
 
 
 def merge_commit_decision(head_ref: str, changed: Sequence[str], allow: Sequence[str],
-                          token_present: bool) -> RefDecision:
-    files = tuple(refuse_paths(head_ref, list(changed), allow))
+                          token_present: bool, excused: Sequence[str] = (),
+                          reasons: Optional[Mapping[str, str]] = None) -> RefDecision:
+    files = tuple(f for f in refuse_paths(head_ref, list(changed), allow) if f not in excused)
     if not files or token_present:
         return RefDecision(True, (), "")
-    return RefDecision(False, files, _refusal_message(files, f"this merge into {head_ref}"))
+    return RefDecision(False, files, _refusal_message(files, f"this merge into {head_ref}", reasons))
+
+
+# --------------------------------------------------------------------------- land.allow_vendored
+#
+# In a vendored project the .claude/ copies `ck vendor` writes are generated from plugin/. With
+# "land": {"allow_vendored": true} in specs/ck.json (read from the target, never the branch), a protected changed
+# path is let through when, at the commit being landed, it is a vendor target whose blob is exactly what THIS
+# installed ck renders from that commit's plugin/ tree (read with git, never the working tree, never the branch's
+# code). Anything else, and any failure to render, is refused as before.
+
+VENDOR_MANIFEST = ".claude/ck-manifest.json"
+AGENTS_DIR = ".claude/agents"
+
+
+class VendorRenderError(Exception):
+    pass
+
+
+def allow_vendored_in(config: Any) -> bool:
+    """True only for "land": {"allow_vendored": true} (the JSON literal true) in a parsed specs/ck.json."""
+    land = config.get("land") if isinstance(config, Mapping) else None
+    return isinstance(land, Mapping) and land.get("allow_vendored") is True
+
+
+def allow_vendored_at(root: Path, rev: str) -> bool:
+    """land.allow_vendored of specs/ck.json as committed at `rev` (false when absent or unreadable)."""
+    proc = subprocess.run(["git", "-C", str(root), "show", f"{rev}:specs/ck.json"], capture_output=True)
+    if proc.returncode != 0:
+        return False
+    try:
+        return allow_vendored_in(json.loads(proc.stdout.decode("utf-8")))
+    except (ValueError, UnicodeDecodeError):
+        return False
+
+
+def vendor_targets() -> Tuple[str, ...]:
+    """Every protected path `ck vendor` generates: the VENDOR_MAP copies, the manifest and the ck-* agent types."""
+    from . import plugin
+
+    names = [t for t, _ in plugin.VENDOR_MAP] + [VENDOR_MANIFEST]
+    names += [f"{AGENTS_DIR}/ck-{name}.md" for name in plugin.AGENT_ROLES]
+    return tuple(dict.fromkeys(names))
+
+
+def _tree_entry(root: Path, treeish: str, path: str) -> Optional[Tuple[str, str, str]]:
+    """(mode, type, oid) of `path` in `treeish`, None when absent; raises VendorRenderError when git fails."""
+    proc = subprocess.run(["git", "-C", str(root), "ls-tree", "-z", treeish, "--", path], capture_output=True)
+    if proc.returncode != 0:
+        raise VendorRenderError(f"git ls-tree {treeish} {path} failed")
+    for entry in proc.stdout.split(b"\0"):
+        meta, _, name = entry.partition(b"\t")
+        if name.decode("utf-8", "replace") == path:
+            mode, kind, oid = meta.decode().split()
+            return mode, kind, oid
+    return None
+
+
+def _blob(root: Path, oid: str) -> bytes:
+    proc = subprocess.run(["git", "-C", str(root), "cat-file", "blob", oid], capture_output=True)
+    if proc.returncode != 0:
+        raise VendorRenderError(f"git cat-file blob {oid} failed")
+    return proc.stdout
+
+
+def vendored_render(root: Path, treeish: str) -> Dict[str, str]:
+    """Project path -> content `ck vendor` would write from plugin/ of `treeish`, rendered by this installed ck.
+
+    The ck-* agent types are rendered from the plugin agents and the "agents" object of specs/ck.json at
+    `treeish`, with no user config (as `CK_CONFIG_HOME` pointing at an empty directory gives). Raises
+    VendorRenderError (or any exception the rendering raises) when it cannot be computed."""
+    from . import agents, manifest, plugin
+
+    def reader(rel: str) -> str:
+        entry = _tree_entry(root, treeish, f"plugin/{rel}")
+        if entry is None or entry[1] != "blob" or entry[0] not in ("100644", "100755"):
+            raise VendorRenderError(f"plugin/{rel} is missing at {treeish}")
+        return _blob(root, entry[2]).decode("utf-8")
+
+    files = plugin.vendor_files(reader)
+    files[VENDOR_MANIFEST] = manifest.text(manifest.build_from(files, [t for t, _ in plugin.VENDOR_MAP], "vendor"))
+    entry = _tree_entry(root, treeish, "specs/ck.json")
+    project: Any = {}
+    if entry is not None:
+        try:
+            project = json.loads(_blob(root, entry[2]).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            project = {}  # as `ck agents sync` reads an unreadable specs/ck.json
+    layer = project.get("agents") if isinstance(project, dict) else None
+    roles = agents.resolve_layers(None, "(none)", layer)["roles"]
+    for fname, content in agents.agent_type_files(roles, reader=reader).items():
+        path = f"{AGENTS_DIR}/{fname}"
+        if path in files and files[path] != content:
+            raise VendorRenderError(f"{path} renders two ways")
+        files[path] = content
+    return files
+
+
+def vendored_check(root: Path, treeish: str, paths: Sequence[str]) -> Tuple[List[str], Dict[str, str]]:
+    """(excused, reasons): which protected `paths` (unquoted) changed at `treeish` land.allow_vendored lets
+    through, and for every other one why not. Fails closed: when the render cannot be computed none is excused."""
+    names = list(dict.fromkeys(git_unquote(p) for p in paths))
+    if not names:
+        return [], {}
+    targets = set(vendor_targets())
+    reasons: Dict[str, str] = {}
+    excused: List[str] = []
+    render: Optional[Dict[str, str]] = None
+    failure = ""
+    if any(n in targets for n in names):
+        try:
+            render = vendored_render(root, treeish)
+            stamp = _tree_entry(root, treeish, VENDOR_MANIFEST)
+            data = json.loads(_blob(root, stamp[2]).decode("utf-8")) if stamp and stamp[1] == "blob" else None
+            if not (isinstance(data, dict) and data.get("mode") == "vendor"):
+                render, failure = None, f"the project is not in vendor mode at this commit ({VENDOR_MANIFEST})"
+        except Exception as exc:  # noqa: BLE001 - fail closed on anything
+            render, failure = None, f"the vendored render could not be computed: {exc}"
+    for n in names:
+        if n not in targets:
+            reasons[n] = "not a vendor target"
+            continue
+        if render is None:
+            reasons[n] = failure
+            continue
+        try:
+            entry = _tree_entry(root, treeish, n)
+            if entry is None:
+                reasons[n] = "deleted"
+            elif entry[1] != "blob" or entry[0] != "100644":
+                reasons[n] = f"not a regular file (mode {entry[0]})"
+            elif n not in render or _blob(root, entry[2]) != render[n].encode("utf-8"):
+                reasons[n] = "differs from what `ck vendor` renders from plugin/"
+            else:
+                excused.append(n)
+        except Exception as exc:  # noqa: BLE001
+            reasons[n] = f"cannot read it: {exc}"
+    return excused, reasons
 
 
 def approval_decision(stdin_tty: bool, stdout_tty: bool, typed: str, expected: str) -> bool:
@@ -772,6 +920,31 @@ def _fixture_audit(root: Path, spec: str, head: str, checkout: Path) -> Dict[str
     return out
 
 
+def _excuse_vendored_drift(root: Path, checkout: Path, head: str, approved: Optional[ApprovedState],
+                           current: Dict[str, str]) -> Dict[str, str]:
+    """`current` with each drifted vendor target that land.allow_vendored excuses at `head` (the same
+    `vendored_check` the landing and the hook use) set back to its approved value, so the audit agrees with them.
+    Deleted files are never excused; the setting is read from the checkout of the branch, as land.allow_paths is."""
+    from . import worktrees as wt
+
+    if not head or approved is None or not isinstance(getattr(approved, "files", None), Mapping):
+        return current
+    try:
+        if not wt.land_allow_vendored(checkout):
+            return current
+        drifted = [p for p, oid in current.items() if approved.files.get(p) != oid]
+        excused, _ = vendored_check(root, head, drifted)
+    except Exception:  # noqa: BLE001 - an excusal that cannot be computed leaves the drift reported
+        return current
+    out = dict(current)
+    for p in excused:
+        if p in approved.files:
+            out[p] = approved.files[p]
+        else:
+            out.pop(p, None)
+    return out
+
+
 def audit(root: Path, spec: str, into: Optional[str] = None) -> AuditReport:
     """Gather the inputs of `audit_decision` for `into` (default integrate/<spec>) and decide (10.1-10.5)."""
     from . import worktrees as wt
@@ -789,6 +962,7 @@ def audit(root: Path, spec: str, into: Optional[str] = None) -> AuditReport:
         allow = wt.land_allow_paths(checkout)
     except Exception:  # a config the audit cannot read must not hide the drift
         allow = []
+    current = _excuse_vendored_drift(root, checkout, head, approved, current)
     fixture_report = _fixture_audit(root, spec, head, checkout) if head else \
         {"drift": [], "lockTampered": False, "handcrafted": []}
     report = audit_decision(approved, current, allow, hooks,

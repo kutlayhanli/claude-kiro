@@ -13,7 +13,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict, Mapping, Optional, Tuple
 
 MANIFEST_FILE = ".claude/ck-manifest.json"
 
@@ -54,11 +54,17 @@ def build(project_dir: Path, managed_paths, mode: Optional[str] = None) -> Dict:
     """mode: "plugin" (the project enables the spec plugin; nothing copied) or
     "vendor" (the plugin's files are copied into .claude/). Stamps written by
     ck 0.8 and earlier have no mode."""
-    files = {}
+    contents = {}
     for rel in managed_paths:
         path = project_dir / rel
         if path.exists():
-            files[rel] = digest(path.read_text())
+            contents[rel] = path.read_text()
+    return build_from(contents, managed_paths, mode)
+
+
+def build_from(contents: Mapping[str, str], managed_paths, mode: Optional[str] = None) -> Dict:
+    """`build` from the managed files' contents (path -> text; a path that is absent is not recorded)."""
+    files = {rel: digest(contents[rel]) for rel in managed_paths if rel in contents}
     data: Dict = {"version": ck_version()}
     if mode:
         data["mode"] = mode
@@ -66,11 +72,16 @@ def build(project_dir: Path, managed_paths, mode: Optional[str] = None) -> Dict:
     return data
 
 
+def text(data: Mapping) -> str:
+    """The manifest file's content for `data`, as `write` writes it."""
+    return json.dumps(data, indent=2) + "\n"
+
+
 def write(project_dir: Path, managed_paths, mode: Optional[str] = None) -> Dict:
     data = build(project_dir, managed_paths, mode)
     path = project_dir / MANIFEST_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    path.write_text(text(data))
     return data
 
 

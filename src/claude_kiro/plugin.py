@@ -18,7 +18,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from .paths import ASKING_GUIDE, IMPLEMENT_BRIEF, IMPLEMENT_WORKFLOW, NO_WORKFLOW_GUIDE, RESEARCH_WORKFLOW, SPEC_WORKFLOW
 
@@ -82,6 +82,11 @@ def root() -> Path:
     raise FileNotFoundError("claude-kiro plugin files not found (reinstall claude-kiro)")
 
 
+# A reader of plugin source files: plugin-relative path -> text. The default reads the installed plugin dir;
+# the protected-file check passes one that reads plugin/ of a commit with git (never the working tree).
+Reader = Callable[[str], str]
+
+
 def read(rel: str) -> str:
     return (root() / rel).read_text()
 
@@ -106,25 +111,30 @@ def vendored(text: str) -> str:
     return _AGENT_REF.sub(lambda m: f"ck-{m.group(1)}", text)
 
 
-def vendor_files() -> Dict[str, str]:
-    """Project path -> content of every vendored file. Scripts are copied verbatim."""
+def vendor_files(reader: Optional[Reader] = None) -> Dict[str, str]:
+    """Project path -> content of every vendored file. Scripts are copied verbatim.
+
+    `reader` supplies the plugin source files (default: the installed plugin dir); the rendering is always this
+    module's."""
+    source_of = reader or read
     files = {}
     for target, source in VENDOR_MAP:
         if target == RUNNER_AGENT:
             from collections import defaultdict
             from claude_kiro import agents
-            files[target] = agents.agent_type_files(defaultdict(dict))["ck-runner.md"]
+            files[target] = agents.agent_type_files(defaultdict(dict), reader=reader)["ck-runner.md"]
             continue
-        text = read(source)
+        text = source_of(source)
         files[target] = vendored(text) if source.endswith(".md") else text
     return files
 
 
-def agent_sources() -> Dict[str, Tuple[Dict[str, str], str]]:
-    """Plugin agent name -> (frontmatter, body)."""
+def agent_sources(reader: Optional[Reader] = None) -> Dict[str, Tuple[Dict[str, str], str]]:
+    """Plugin agent name -> (frontmatter, body), from `reader` (default: the installed plugin dir)."""
+    source_of = reader or read
     out = {}
     for name in AGENT_ROLES:
-        text = read(f"agents/{name}.md")
+        text = source_of(f"agents/{name}.md")
         _, head, body = text.split("---", 2)
         meta = {}
         for line in head.strip().splitlines():

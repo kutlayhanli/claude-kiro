@@ -315,10 +315,17 @@ def parse_override(text: str) -> Tuple[str, str, str]:
 
 def resolve(project_dir: Path, overrides: Optional[List[str]] = None) -> Dict[str, Any]:
     """Effective settings per role, with where each value came from."""
+    return resolve_layers(_read_json(global_config_path()).get("agents"), str(global_config_path()),
+                          _read_json(project_dir / CONFIG_FILE).get("agents"), overrides)
+
+
+def resolve_layers(global_layer: Any, global_source: str, project_layer: Any,
+                   overrides: Optional[List[str]] = None) -> Dict[str, Any]:
+    """`resolve` from already-read layers: the user's global "agents" object, then specs/ck.json's, then overrides."""
     roles = copy.deepcopy(DEFAULTS)
     sources = {f"{r}.{k}": "default" for r, s in DEFAULTS.items() for k in s}
-    _merge(roles, _read_json(global_config_path()).get("agents"), str(global_config_path()), sources)
-    _merge(roles, _read_json(project_dir / CONFIG_FILE).get("agents"), CONFIG_FILE, sources)
+    _merge(roles, global_layer, global_source, sources)
+    _merge(roles, project_layer, CONFIG_FILE, sources)
     layer: Dict[str, Dict[str, Any]] = {}
     for text in overrides or []:
         role, key, value = parse_override(text)
@@ -495,12 +502,14 @@ def _yaml_value(value: str) -> str:
     return f'"{value}"' if ": " in value or value.startswith(("'", '"')) else value
 
 
-def agent_type_files(roles: Dict[str, Dict[str, Any]]) -> Dict[str, str]:
-    """File name -> content of each ck-* agent type, for the resolved roles. `inherit` leaves the field out."""
+def agent_type_files(roles: Dict[str, Dict[str, Any]], reader: Optional[Any] = None) -> Dict[str, str]:
+    """File name -> content of each ck-* agent type, for the resolved roles. `inherit` leaves the field out.
+
+    `reader` supplies the plugin agent sources (default: the installed plugin dir)."""
     from claude_kiro import plugin
 
     files = {}
-    for name, (meta, body) in plugin.agent_sources().items():
+    for name, (meta, body) in plugin.agent_sources(reader).items():
         role = plugin.AGENT_ROLES[name]
         # The runner has no role: its frontmatter is fixed in the plugin file.
         settings = roles[role] if role else {"model": meta.get("model"), "effort": meta.get("effort")}

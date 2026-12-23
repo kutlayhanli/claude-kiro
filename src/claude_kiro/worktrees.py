@@ -839,12 +839,29 @@ def release(root: Path, spec: str, num: str) -> Outcome:
     return Outcome(num, "RELEASED", "", rel, branch)
 
 
-def _record_landed(root: Path, spec: str, into: str, landed: Dict[str, List[str]], approved: Dict[str, List[str]]) -> None:
+def protect_note(reasons: Mapping[str, str], files: Sequence[str]) -> str:
+    """"; land.allow_vendored did not cover: ..." for a refusal detail, or "" when the setting is off."""
+    from claude_kiro import protect
+
+    note = protect.vendored_note(reasons, files)
+    return f"; {note}" if note else ""
+
+
+def _record_landed(root: Path, spec: str, into: str, landed: Dict[str, List[str]], approved: Dict[str, List[str]],
+                   vendored: Optional[Dict[str, List[str]]] = None) -> None:
     """Record in the approved protected state only the protected paths the landed tasks changed (10.4).
 
     Never the whole protected state: a bypass write elsewhere must not be laundered. `landed` maps task -> its
-    protected paths; those listed in `approved[task]` are recorded `by: "approval"`, the rest `by: "allow-list"`.
+    protected paths; those listed in `approved[task]` are recorded `by: "approval"`, those land.allow_vendored let
+    through (`vendored[task]`) `by: "vendored"`, the rest `by: "allow-list"`.
     Best effort: a state that cannot be written is left for the audit to report."""
+    vendored = vendored or {}
+
+    def kind(n: str, f: str) -> str:
+        if f in approved.get(n, ()):
+            return "approval"
+        return "vendored" if f in vendored.get(n, ()) else "allow-list"
+
     from claude_kiro import protect
 
     if not into.startswith("integrate/") or not landed:
@@ -856,8 +873,8 @@ def _record_landed(root: Path, spec: str, into: str, landed: Dict[str, List[str]
         if protect.read_approved_state(root, spec, ref) is None:
             return  # never reseal a state that is absent or fails to verify: the audit reports it incomplete
         for n in sorted(landed):
-            for by in ("allow-list", "approval"):
-                paths = sorted(f for f in landed[n] if (f in approved.get(n, ())) == (by == "approval"))
+            for by in ("allow-list", "vendored", "approval"):
+                paths = sorted(f for f in landed[n] if kind(n, f) == by)
                 if paths:
                     protect.record_approved_state(root, spec, ref, tip, {f: at_tip.get(f) for f in paths},
                                                   {"by": by, "task": n, "files": paths})
@@ -961,7 +978,6 @@ def merge(root: Path, spec: str, nums: List[str], into: Optional[str] = None, ke
         on_recovered(target, recovered)
 
     outcomes = []
-    allow = land_allow_paths(target)
     for num in nums:
         path, branch = task_path(root, spec, num), task_branch(spec, num)
         rel = rel_path(root, path)
@@ -972,11 +988,13 @@ def merge(root: Path, spec: str, nums: List[str], into: Optional[str] = None, ke
         if ahead == 0:
             outcomes.append(Outcome(num, "SKIP", f"no commits ahead of {into}", rel, branch))
             continue
-        touched = protected_changes(root, into, branch, allow)
+        touched, vendored, reasons = blocked_protected(root, into, branch, target)
         landing_paths = protected_changes(root, into, branch)
         if touched:
+            note = protect_note(reasons, touched)
             outcomes.append(Outcome(num, "PROTECTED", f"changes protected files not covered by land.allow_paths: "
-                                    f"{', '.join(touched)}; not merged, a human must review and approve it", rel, branch))
+                                    f"{', '.join(touched)}{note}; not merged, a human must review and approve it",
+                                    rel, branch))
             break
         if path.exists():
             reason = lock_reason(root, path)
@@ -1003,7 +1021,7 @@ def merge(root: Path, spec: str, nums: List[str], into: Optional[str] = None, ke
                 )
             )
             break
-        _record_landed(root, spec, into, {num: landing_paths}, {})
+        _record_landed(root, spec, into, {num: landing_paths}, {}, {num: vendored})
         note = "" if keep else _cleanup_merged(root, target, path, branch)
         outcomes.append(Outcome(num, "MERGED", f"{ahead} commit(s) into {into}{note}", rel, branch))
     return outcomes
@@ -1148,6 +1166,32 @@ def land_allow_paths(root: Path) -> List[str]:
     return [a for a in allow if isinstance(a, str)] if isinstance(allow, list) else []
 
 
+def land_allow_vendored(root: Path) -> bool:
+    """specs/ck.json "land": {"allow_vendored": true} of the checkout `root` (never a task branch's copy)."""
+    from claude_kiro import protect
+
+    return protect.allow_vendored_in(load_config(root))
+
+
+def blocked_protected(root: Path, base: str, branch: str, target: Path,
+                      approved: Sequence[str] = ()) -> Tuple[List[str], List[str], Dict[str, str]]:
+    """(blocked, vendored, reasons) for the protected files `branch` changes since `base`.
+
+    Not blocked: files land.allow_paths of `target` allows, those in `approved`, and, with land.allow_vendored on in
+    `target`, the vendor targets whose content at the branch tip is exactly what this ck renders from that commit's
+    plugin/ (`vendored`). `reasons` says why land.allow_vendored did not cover each blocked file."""
+    from claude_kiro import protect
+
+    touched = [f for f in protected_changes(root, base, branch, land_allow_paths(target)) if f not in approved]
+    if not touched or not land_allow_vendored(target):
+        return touched, [], {}
+    tip = git(root, "rev-parse", "--verify", f"{branch}^{{commit}}", check=False).stdout.strip()
+    if not tip:
+        return touched, [], {f: "cannot resolve the branch tip" for f in touched}
+    excused, reasons = protect.vendored_check(root, tip, touched)
+    return [f for f in touched if f not in excused], [f for f in touched if f in excused], reasons
+
+
 def merge_tree(root: Path, ours: str, theirs: str) -> Tuple[bool, str, List[str]]:
     """In-memory merge (`git merge-tree --write-tree`): (clean, tree, conflicted files). Touches no checkout."""
     proc = git(root, "merge-tree", "--write-tree", "--name-only", "--no-messages", ours, theirs, check=False)
@@ -1229,17 +1273,18 @@ def land(
             candidates.append(num)
 
         # Protected files first: such a branch never reaches the target, whatever else holds.
-        allow = land_allow_paths(target)
+        vendored: Dict[str, List[str]] = {}
         for num in list(candidates):
-            touched = protected_changes(root, base, task_branch(spec, num), allow)
-            touched = [f for f in touched if f not in approved.get(num, ())]
+            touched, vendored[num], reasons = blocked_protected(
+                root, base, task_branch(spec, num), target, approved.get(num, ()))
             if touched:
                 candidates.remove(num)
                 results[num] = Landed(
                     num,
                     "PROTECTED",
                     "changes files Claude Code, git or the shell run on their own; not landed, a human must "
-                    "review and merge it (or list the paths in specs/ck.json \"land\": {\"allow_paths\": [...]}); "
+                    "review and merge it (or list the paths in specs/ck.json \"land\": {\"allow_paths\": [...]})"
+                    f"{protect_note(reasons, touched)}; "
                     "an agent stops here and reports it, and never merges it by another route",
                     task_branch(spec, num),
                     touched,
@@ -1365,7 +1410,8 @@ def land(
 
         _record_landed(
             root, spec, into,
-            {n: landed_paths[n] for n, o in results.items() if o.state == "MERGED" and n in landed_paths}, approved)
+            {n: landed_paths[n] for n, o in results.items() if o.state == "MERGED" and n in landed_paths}, approved,
+            vendored)
 
         fixture_error: Optional[str] = None
         try:

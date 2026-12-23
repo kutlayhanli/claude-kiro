@@ -54,6 +54,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # run on their own (.claude/**, .mcp.json, git hook directories, specs/ck.json):
     # an unattended agent could otherwise plant a hook or a permission rule that runs
     # outside the sandbox. List globs here for a spec that legitimately edits them.
+    # "allow_vendored": true (vendored projects) also lets through the .claude/ copies, manifest and ck-* agent
+    # types that equal exactly what this ck renders from the landed commit's plugin/ tree.
     "land": {"allow_paths": []},
     # Keys and values `ck lint --contracts` never flags in test files, though
     # design.md doesn't name them (fixture or framework fields, e.g. ["csrf_token"]).
