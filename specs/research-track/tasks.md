@@ -2331,7 +2331,7 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 ---
 
 ### Task 73: Pin the hook's behaviour for a run older than the marker TTL
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 6.6, 6.1, 7.1
 **Description:** Review decision V5 keeps today's behaviour, recorded in design.md ("A run older than the marker TTL"). Implement TC-125 and TC-126 in `tests/test_research_marker_ttl.py` (`test_tc125_<slug>`, `test_tc126_<slug>`) through the real `ck --hook research-ledger` and `ck progress begin`. The test sets the marker's `started_epoch_s` directly in `.ck/research/active/demo.json` (test setup, not an agent edit): to now - `MARKER_TTL_S` - 1, a bound researcher's PreToolUse WebSearch and WebFetch (one of them past its cap) and PostToolUse WebFetch each exit 0 with empty stdout and add no ledger line, and `ck progress begin demo --kind research --json` then succeeds with a new run key, a fresh marker and tickets, and a fetch after a new ticket Read is recorded in the new ledger; to now - `MARKER_TTL_S` + 60, the first two calls under cap 2 are recorded `call`, the third is denied with the task-cap reason and recorded `blocked`, a PostToolUse 200 is recorded `result`, and a second `ck progress begin` refuses with `research.error`.
@@ -2341,8 +2341,8 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 **Verifies:** TC-125 and TC-126 pin behaviour already built by Tasks 8, 21 and 28 (`marker_is_live`, `activate`, the hook); no impl task follows
 
 **Acceptance:**
-- [ ] Real hook and `ck progress begin` processes on real files; the clock is moved by editing the marker, never by sleeping
-- [ ] Both tests pass against the built code (they pin a decision, not a fix); if either fails, report it as a defect instead of changing the test
+- [x] Real hook and `ck progress begin` processes on real files; the clock is moved by editing the marker, never by sleeping
+- [x] Both tests pass against the built code (they pin a decision, not a fix); if either fails, report it as a defect instead of changing the test
 
 **Dependencies:** Task 1 (factory, hook wrapper)
 **Complexity:** Low
