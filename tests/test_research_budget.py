@@ -43,10 +43,11 @@ def test_tc123_verifier_ticket_has_no_reserve_line(tmp_path):
     assert not re.search(r"reserve", text, re.I)
 
 
-def test_tc123_researcher_agent_file_tells_it_to_leave_a_reserve():
+def test_tc123_researcher_agent_file_tells_it_to_leave_a_reserve(tmp_path):
+    ticket = _tickets(tmp_path)["researcher"].read_text().lower()
     text = (REPO / "plugin" / "agents" / "researcher.md").read_text()
     low = text.lower()
-    assert "verifier reserve" in low, f"researcher.md does not mention a verifier reserve: {text!r}"
-    assert "at least one call per source" in low
-    assert "third of the cap" in low
+    # The agent file and the ticket the real `ck progress begin` writes state the same rule.
+    for phrase in ("verifier reserve", "at least one call per source", "third of the cap"):
+        assert phrase in low and phrase in ticket, f"{phrase!r} missing from researcher.md or from the ticket: {ticket!r}"
     assert not HOOK_BLOCKS_BELOW.search(text)
