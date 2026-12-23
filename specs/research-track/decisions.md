@@ -358,3 +358,15 @@
 - **Commit:** none
 - **Landed:** no: REFUSED: "tests/test_research_gate_properties.py is outside the spec-edit lane"
 
+## Ruling 30: Task 72 (audit)
+
+- **At:** 2026-12-23T14:47:16Z
+- **Trigger:** audit
+- **Claim:** 72|test:tests/test_research_gate_properties.py::test_tc96_p14_one_bad_verdict_turns_pass_into_fail - Task 72's selected test tests/test_research_gate_properties.py test_tc96_p14_one_bad_verdict_turns_pass_into_fail does not fit the spec: Part 1 starts with `assert evaluate_scn(scn).ok is True` for `clean_scenarios(min_claims=2)`. These scenarios use the same `clean_claim()`, which can pick `roles="verifier_only"`, where the verifier alone fetched the cited URL. After Task 72 the gate correctly fails such a claim on `sources-fetched` (5.18), so the 'passing' base finding does not pass and the assertion fails. The P-14 row says 'for any passing finding', but the generator produces findings that the spec says do not pass. The test cannot pass with spec-conforming code. (needs The same `clean_claim` fix: every claim in a 'passing' scenario needs a researcher-only fetch of its URL in addition to the verifier's fetch. Make the change before Task 72 is gated.)
+- **Tier:** risky
+- **Ruling:** test_repair - The claim is correct. Requirement 5.18 fails a claim not marked unverified when every successful fetch of its URL came from the verifier alone. clean_claim() in tests/test_research_gate_properties.py (line 259 on integrate/research-track and in the arbiter26 worktree) still draws c.roles from ["verifier_only", "both"]. So clean_scenarios(min_claims=2) can build a 'passing' finding that the spec says fails sources-fetched. Once Task 72 is built, Part 1's `assert evaluate_scn(scn).ok is True` would fail against code that meets the spec. The P-14 row in test-plan.md says 'for any passing finding'. The fault is in the generator, not in the row or in requirements 5.18, 5.6 or 5.15. design.md, test-plan.md and tasks.md already state the rule correctly. This is the same defect ruling 28 found for P-13, and it is the same one-line fix. Ruling 28 named commit 71e10ecb ('test-fix: clean_claim draws only researcher-bound roles ...') as the repair. I checked: that commit is only on feat/research-track-task-testfix1, feat/research-track-task-70 and feat/research-track-task-arbiter25. It is not on integrate/research-track (head bff30e09) or on this worktree's branch, so the fix has not landed where Task 72 will be gated. The repair changes only test setup, the generator's domain for passing findings. The test's intent stays the same: one bad verdict turns a passing finding into a failing one. messy_claim's domain and the P-11 oracle stay as they are, as Task 71's rule requires. Plan:2 lets this setup change go ahead without the user. I made no spec edit and no commit.
+- **Principle cited:** project:test-intent - **test-intent:** a test keeps its intent; only selection and setup may move.
+- **Plan layer:** present
+- **What changed:** nothing
+- **Commit:** none
+
