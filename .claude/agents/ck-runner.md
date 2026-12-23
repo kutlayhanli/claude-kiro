@@ -1,7 +1,7 @@
 ---
 name: ck-runner
 description: "claude-kiro runner: runs the one ck command it is given and reports its exit code and JSON output; never edits files"
-model: haiku
+model: sonnet
 effort: low
 tools: Bash
 maxTurns: 5

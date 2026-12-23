@@ -143,7 +143,7 @@ If that check finds `dsh` can't host the workflow, the phase stops with a findin
 **Decided by:** user
 
 ### D14: How do thin workflow agents avoid paying for context they don't use?
-**Choice:** D2's gate agent and the other thin ck agents run as a dedicated lean agent type under Claude Code: Bash only, no CLAUDE.md, Haiku at low effort, a few turns, and one shared output schema. They stop being default subagents. Longer term, a ck mod running processes directly could drop the agent entirely, as OpenCode already does.
+**Choice:** D2's gate agent and the other thin ck agents run as a dedicated lean agent type under Claude Code: Bash only, no CLAUDE.md, Sonnet at low effort, a few turns, and one shared output schema. (Changed from Haiku by the user on 2026-12-23: Haiku at low effort repeatedly ended thin calls without the structured answer on large gate and landing output, halting two antigravity-compatibility builds.) They stop being default subagents. Longer term, a ck mod running processes directly could drop the agent entirely, as OpenCode already does.
 **Why:** An efficiency study of a 41-task Claude Code run found cache writes were 51% of spend, largely because every workflow agent inherits about 15k tokens of unrelated skill and tool listings. The workflow never passes an agent type. This plan adds agents, so it needs to start cheap.
 **Rejected:** none considered; added from the efficiency study at the user's choice.
 **Decided by:** user

@@ -82,7 +82,7 @@ How the PLAN.md decisions shape it:
   (merged into each clone's specs/ck.json) carries the 12 pre-approved slash-command paths in
   `land.allow_paths`; `.claude/CLAUDE.md` stays protected and goes through `ck worktree approve`.
 - **D14 (lean thin agents).** A new agent type `runner` (plugin `spec:runner`, vendored `ck-runner`): Bash only,
-  Haiku at low effort, at most 5 turns, one shared output schema. Every thin ck call under Claude Code uses it,
+  Sonnet at low effort, at most 5 turns, one shared output schema. Every thin ck call under Claude Code uses it,
   passed as the Workflow `agentType` option (see "Claude Code interfaces checked" below).
 - **D15 (one spec).** One design; the `dsh` components are conditional on 18.1's verification and come last.
 

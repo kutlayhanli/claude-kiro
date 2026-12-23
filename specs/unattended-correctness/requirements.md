@@ -498,7 +498,7 @@ they stop paying for context they never use.
 - 19.1 WHEN the workflow under Claude Code starts a thin ck agent (the attributed gate of Story 2 and the
   other agents that only run a ck command), THE SYSTEM SHALL start it as the dedicated lean agent type,
   never as a default subagent.
-- 19.2 THE SYSTEM SHALL define the lean agent type with Bash as its only tool, Haiku at low effort, and a turn
+- 19.2 THE SYSTEM SHALL define the lean agent type with Bash as its only tool, Sonnet at low effort, and a turn
   limit of at most 5. Where Claude Code supports it (a documented agent frontmatter key), the lean agent type
   SHALL load no project or user CLAUDE.md; where it does not, THE SYSTEM SHALL record that gap, with its source,
   and report it to me.

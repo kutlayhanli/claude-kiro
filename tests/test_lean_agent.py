@@ -58,7 +58,7 @@ def vendored(tmp_path: Path) -> Path:
 
 def assert_lean_frontmatter(fm: dict, where: str):
     assert fm.get("tools") == "Bash", f"{where}: tools must be Bash only, got {fm.get('tools')!r}"
-    assert fm.get("model") == "haiku", where
+    assert fm.get("model") == "sonnet", where
     assert fm.get("effort") == "low", where
     assert fm.get("maxTurns", "").isdigit() and 1 <= int(fm["maxTurns"]) <= 5, f"{where}: maxTurns must be <= 5"
 
