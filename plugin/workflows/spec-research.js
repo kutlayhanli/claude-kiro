@@ -363,7 +363,7 @@ First step: Read ${ticketOf(id, 'verifier') || `the ticket of ${id}`}, then Read
 Check every claim listed here, none skipped: ${claims.length ? claims.join(', ') : '(the researcher listed none: report that in your verdicts)'}.
 For each claim, re-fetch only the cited URL of its sources and compare the quote with the page. Never run a search, and never substitute another source for a cited one.
 Verdicts: "supported" when the fetched page holds the quote and backs the claim; "refuted" when the page contradicts it or lacks the quote; "unreachable" when the re-fetch fails or the hook denies it. A re-fetch that fails always gets the verdict unreachable, never supported.
-Write your verdicts into the Verification section of ${findingPath(id)} (one entry per claim: claim, source, url, verdict, note) and edit nothing else.
+Write your verdicts into the Verification section of ${findingPath(id)} (one entry per claim: claim, source, url, verdict, note). Then set "unverified": true in the Claims block of that file on every claim you judged refuted or unreachable, and change nothing else: no other claim field, no source, no other file.
 If a hook reports that a ledger write failed, copy its message into ledgerErrors.
 Return task ("${id}"), verdicts (claim, verdict, note for every claim listed above) and ledgerErrors.`
 
@@ -466,25 +466,21 @@ const inputs = synthesisInputs({ tasks: ORDER.map(id => ({ id, path: findingPath
 const describe = id => `${id}${TITLES[id] ? ` "${TITLES[id]}"` : ''}${INFORMS[id] && INFORMS[id].length ? ` (informs ${[].concat(INFORMS[id]).join(', ')})` : ''}`
 const synthesisPrompt = `Write ${DIR}/RESEARCH.md for the spec "${A.feature}": the synthesis of the research that was answered. Edit no other file.
 Read only these finding files, one per answered task, and nothing else of the research:
-${inputs.findings.length ? answeredList.map(id => `- ${findingPath(id)}: ${describe(id)}`).join('\n') : '- (none: no task was answered)'}
+${inputs.findings.length ? answeredList.map(id => `- ${findingPath(id)}: ${describe(id)}`).join('\n') : '- (none: no task was answered. Read no finding file. Write a "| D<n> | - |" row in the Decision map for each plan decision named below after "informs", no claim and no bullet under Findings by theme, nothing under Sources, and every question below under Still unknown. This file replaces any earlier RESEARCH.md.)'}
 Use exactly these four sections, with these headings and in this order:
 ## Decision map
-Which decision (D<n>) each answered finding informs, and what it says about it.
+A table with the header row "| Decision | Findings |", then one row per plan decision: "| D<n> | [R<n>.C<m>], [R<n>.C<m>] |" citing the claims that bear on it, or "| D<n> | - |" when no answered finding informs it. The decision ids are those named after "informs" in the task lists of this prompt. A citation of an unverified claim carries "(unverified)" directly next to it, for example [R1.C2] (unverified). No prose in this section.
 ## Findings by theme
-Group the findings under ### theme headings. Under these headings write only one-line bullets, each starting with "- " and each citing the claims it rests on as [R<n>.C<m>] (for example [R1.C2]) on that same line. No prose paragraphs, no wrapped lines, no bullet without a citation. Cite only claims of the answered tasks above.
+Group the findings under ### theme headings. Under these headings write only one-line bullets, each starting with "- " and each citing the claims it rests on as [R<n>.C<m>] (for example [R1.C2]) on that same line. No prose paragraphs, no wrapped lines, no bullet without a citation. A citation of an unverified claim carries "(unverified)" directly next to it. Cite only claims of the answered tasks above.
 ## Sources
 The sources behind the cited claims, with their URLs, taken from the finding files.
 ## Still unknown
 Every question that has no answer, so the reader knows what to not rely on, and every claim marked unverified:
 ${inputs.unknown.length ? inputs.unknown.map(u => `- ${describe(u.task)}: ${u.reason}`).join('\n') : '- (no task is unknown)'}
 Also list here each unverified claim of an answered task as R<n>.C<m>.
-Rules: keep every "unverified" mark. A finding line that cites an unverified claim says "(unverified)" on that line. Never upgrade an unverified or still-unknown item to an established finding, and never cite a claim of a task that is not answered outside the Still unknown section.
+Rules: keep every "unverified" mark. Each unverified claim's citation carries "(unverified)" directly next to it, in the Decision map and in Findings by theme (for example [R1.C2] (unverified)). Never upgrade an unverified or still-unknown item to an established finding, and never cite a claim of a task that is not answered outside the Still unknown section.
 Return path and a summary of 2-4 sentences.`
 let synthesis
-if (!answeredList.length) {
-  // Nothing answered: there is nothing to synthesise, so no RESEARCH.md is written and no gate runs over a stale one.
-  synthesis = { written: false, gateOk: false, failures: ['no task was answered: nothing to synthesise'], rejectedTo: null }
-} else {
 const synth = await safeAgent(synthesisPrompt, { label: 'synthesis', phase: 'Synthesis', schema: SYNTH_RESULT, ...roleOpts('orchestrator', {}) })
 const written = !!synth && typeof synth === 'object' && !synth.error
 const sg = await thinCk('gate synthesis', 'Synthesis', ['-C', ROOT, 'gate', '--research', A.feature, '--synthesis', '--reject', '--json'], 'Run the synthesis gate of this research run')
@@ -495,7 +491,6 @@ synthesis = {
   written, gateOk,
   failures: gateOk ? [] : failNames.length ? failNames : [`gate synthesis did not pass${sg.error ? `: ${sg.error}` : ''}`],
   rejectedTo: gateOk ? null : rejectedTo,
-}
 }
 await progress('step-end', 'Synthesis', ['--phase', 'Synthesis'])
 

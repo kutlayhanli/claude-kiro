@@ -2094,7 +2094,7 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 ---
 
 ### Task 63: Align the workflow's verify and synthesis prompts with 4.5 and 8.4, and gate a stale RESEARCH.md
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 2.8, NFR-1
 **Description:** In `plugin/workflows/spec-research.js` (findings R1, D2, R4, R5; review decision C1.1), as design.md's verifier prompt contract, synthesis prompt contract and "No answered task" paragraph state:
@@ -2109,10 +2109,10 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 **Verified by:** Task 62
 
 **Acceptance:**
-- [ ] The verify prompt and `plugin/agents/verifier.md` agree on marking refuted and unreachable claims `unverified`
-- [ ] The synthesis prompt asks for the Decision map table the gate checks
-- [ ] A run that ends with nothing answered still writes RESEARCH.md with the still-unknown list and gates it with `--reject`; a stale file left by an errored synthesis agent is gated and renamed
-- [ ] The vendored copy is byte-identical to the plugin script
+- [x] The verify prompt and `plugin/agents/verifier.md` agree on marking refuted and unreachable claims `unverified`
+- [x] The synthesis prompt asks for the Decision map table the gate checks
+- [x] A run that ends with nothing answered still writes RESEARCH.md with the still-unknown list and gates it with `--reject`; a stale file left by an errored synthesis agent is gated and renamed
+- [x] The vendored copy is byte-identical to the plugin script
 
 **Dependencies:** Task 62 (its tests are the oracle), Task 55 (the real-ck E2E's synthesis gate checks the new Decision map format), Task 46 (edits the workflow it wrote)
 **Complexity:** Medium
