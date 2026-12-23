@@ -5,5 +5,6 @@
   "verify_light": ["uv run pytest -q -n auto tests/test_lint_verify_files.py tests/test_lint_verify_redteam.py tests/test_spec_graph.py tests/test_eta_coldstart.py tests/test_eta_redteam_records.py tests/test_arbiter_redteam_story2.py tests/test_arbiter_redteam_story12.py tests/test_deterministic_fixture.py tests/test_doctor_xdist.py tests/test_lean_agent.py tests/test_dsh_adapter.py tests/test_dsh_harness.py"],
   "guard": {"tests": "ask", "requirements": "ask", "test_plan": "ask"},
   "base": null,
+  "land": {"allow_vendored": true},
   "contracts_ignore": ["costs", "ready"]
 }
