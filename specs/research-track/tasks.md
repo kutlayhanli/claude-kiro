@@ -2208,7 +2208,7 @@ Then run `uv run ck vendor` so `.claude/workflows/spec-research.js` matches.
 ---
 
 ### Task 68: Give the misnamed research tests their host TC ids
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.1, 3.4, 4.3, 4.5, 5.2, 5.4, 5.6, 5.7, 5.8, 5.15, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3, 7.8
 **Description:** Finding T7 and review decision V3. Rename, without changing any test body: in `tests/test_research_hook_properties.py`, `test_p18_*` to `test_tc50_p18_*`, `test_p19_*` to `test_tc58_p19_*`, `test_p21_*` to `test_tc51_p21_*` (hosts from Task 7); in `tests/test_research_plan_properties.py`, `test_p1_*` and `test_p6_*` to `test_tc20_p1_*` / `test_tc20_p6_*`, `test_p4_*` to `test_tc19_p4_*` (hosts from Task 5); in `tests/test_research_redteam_story4.py`, the gate-path controls `test_redteam_story4_control_supported_claim_passes`, `test_redteam_story4_control_mismatched_refuted_verdict_is_ignored` and `test_redteam_story4_control_unverified_refuted_claim_passes_the_gate` to `test_tc30_redteam_control_*` (TC-30: an unverified claim beside a proven one passes, exit 0) and the synthesis control `test_redteam_story4_control_honest_synthesis_passes` to `test_tc94_redteam_control_honest_synthesis_passes` (TC-94: a well-formed RESEARCH.md passes, exit 0), not to TC-29, whose row is the failing case (exit 1) the controls are the passing counterpart of; in `tests/test_research_plan_cli.py`, `test_caps_default_is_shown_and_listed` to `test_tc64_caps_default_is_shown_and_listed`; in `tests/test_research_gate_properties.py` (hosts from Task 9), `test_p11_*` to `test_tc39_p11_*`, `test_p12_*` to `test_tc49_p12_*`, `test_p13_*` to `test_tc30_p13_*`, both `test_p14_*` to `test_tc96_p14_*` (TC-96: a verdict naming another claim's source fails, a matching `refuted` fails, and only adding the matching supported verdict passes, 5.15 and 5.6; not to TC-29, whose Scenario states the single threshold 1 that the properties' generator bounds `min_claims=2` and `max_claims=8` would mismatch), `test_p15_*` to `test_tc41_p15_*`, `test_p17_*` to `test_tc24_p17_*`. Update any `PROPERTIES` map entry that names a renamed test.
@@ -2223,8 +2223,8 @@ One body change, from review decision V3 (P-18 narrowed in test-plan.md): in `te
 **Verifies:** Task 6 (P-1, P-4, P-6, TC-64 by name), Task 8 (P-18, P-19, P-21 by name), Task 10 (P-11 to P-15 and P-17 by name), Task 41 (story-4 controls by name)
 
 **Acceptance:**
-- [ ] No test body, assertion or setting changes except the P-18 generator domain (V3); only names otherwise
-- [ ] `ck lint research-track` reports none of these tests as having no TC id
+- [x] No test body, assertion or setting changes except the P-18 generator domain (V3); only names otherwise
+- [x] `ck lint research-track` reports none of these tests as having no TC id
 
 **Dependencies:** None
 **Complexity:** Low
