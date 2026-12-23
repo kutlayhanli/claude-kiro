@@ -80,6 +80,7 @@ def _fifty_task_repo(root: Path) -> Path:
 # --------------------------------------------------------------------------- TC-85
 
 
+@pytest.mark.serial  # a timing budget: runs in the serial verify step, not under -n auto load
 def test_tc85_estimate_of_a_50_task_graph_takes_under_one_second(tmp_path, monkeypatch):
     h.install_pool(h.POOL_IMPL, data_home())
     assert _double_history(data_home()) >= HISTORY_TASKS
@@ -95,6 +96,7 @@ def test_tc85_estimate_of_a_50_task_graph_takes_under_one_second(tmp_path, monke
     assert median < ESTIMATE_BUDGET_S, median
 
 
+@pytest.mark.serial  # a timing budget: runs in the serial verify step, not under -n auto load
 def test_tc85_create_estimate_takes_under_half_a_second(tmp_path, monkeypatch):
     h.install_pool(h.POOL_CREATE, data_home())
     repo = h.eta_spec(tmp_path / "proj", [h.TaskDef(1)], spec="demo")
@@ -110,6 +112,7 @@ def test_tc85_create_estimate_takes_under_half_a_second(tmp_path, monkeypatch):
     assert median < CREATE_BUDGET_S, median
 
 
+@pytest.mark.serial  # a timing budget: runs in the serial verify step, not under -n auto load
 def test_tc85_eta_json_costs_under_one_and_a_half_seconds_over_the_startup(tmp_path):
     h.install_pool(h.POOL_IMPL, data_home())
     _double_history(data_home())

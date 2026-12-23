@@ -340,6 +340,7 @@ def test_tc97_a_whole_run_park_in_the_child_sends_only_the_park_message(world):
     assert eta_json({}, world.repo, "demo")["state"] == "blocked"
 
 
+@pytest.mark.serial  # a timing budget: runs in the serial verify step, not under -n auto load
 def test_tc97_time_only_slip_is_sent_once_by_the_ck_run_watcher(world):
     sink = configure_typed(world)
     spec_file = world.repo / "specs" / "demo" / "tasks.md"
