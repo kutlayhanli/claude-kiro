@@ -311,6 +311,32 @@ def _sections(md: str) -> Dict[str, List[str]]:
     return out
 
 
+_MARK = "(unverified)"
+_MASK = re.compile(r"`[^`\n]*`|https?://\S+")
+_DM_HEADER = re.compile(r"^\|\s*Decision\s*\|\s*Findings\s*\|$")
+_DM_SEP = re.compile(r"^\|\s*:?-+:?\s*\|\s*:?-+:?\s*\|$")
+_DM_ROW = re.compile(r"^\|\s*(D[1-9]\d*)\s*\|([^|]*)\|$")
+_DM_ITEM = r"(?:\(unverified\)\s*)?\[R[1-9]\d*\.C[1-9]\d*\](?:\s*\(unverified\))?"
+_DM_CELL = re.compile(rf"^\s*(?:-|{_DM_ITEM}(?:\s*,\s*{_DM_ITEM})*)\s*$")
+
+
+def _unmarked(line: str) -> List[Tuple[str, str]]:
+    """Citations of `line` (URLs and code spans masked) with no own adjacent (unverified) mark."""
+    masked = _MASK.sub(lambda m: "x" * len(m.group(0)), line)
+    out: List[Tuple[str, str]] = []
+    consumed_until = -1
+    for m in _CITE.finditer(masked):
+        after = re.match(r" *" + re.escape(_MARK), masked[m.end():])
+        if after:
+            consumed_until = m.end() + after.end()
+            continue
+        before = re.search(re.escape(_MARK) + r" *$", masked[:m.start()])
+        if before and before.start() >= consumed_until:
+            continue
+        out.append((m.group(1), m.group(2)))
+    return out
+
+
 def check_synthesis(research_md: str, findings: Mapping[str, Finding], answered: FrozenSet[str],
                     all_tasks: Sequence[str]) -> List[Check]:
     sections = _sections(research_md)
@@ -331,10 +357,29 @@ def check_synthesis(research_md: str, findings: Mapping[str, Finding], answered:
             claim = claim_of.get((t, c))
             if claim is None:
                 cites_bad.append(f"{t}.{c} is not a claim of an answered task: {line.strip()}")
-            elif claim.unverified and "(unverified)" not in line:
-                upgrade_bad.append(f"{t}.{c} is unverified but the line does not say so")
+        for t, c in _unmarked(line):
+            claim = claim_of.get((t, c))
+            if claim is not None and claim.unverified:
+                upgrade_bad.append(f"{t}.{c} is unverified but has no (unverified) mark next to its citation")
     if theme is None:
         cites_bad.append("no '## Findings by theme' section")
+    for name in ("Decision map", "Sources", "Still unknown"):
+        if name not in sections:
+            cites_bad.append(f"no '## {name}' section")
+    for line in sections.get("Decision map", []):
+        row = line.strip()
+        if not row or _DM_HEADER.match(row) or _DM_SEP.match(row):
+            continue
+        m = _DM_ROW.match(row)
+        if not m or not _DM_CELL.match(m.group(2)):
+            cites_bad.append(f"Decision map line is not a header, separator or '| D<n> | citations or - |' row: {row}")
+        for t, c in _CITE.findall(row):
+            if claim_of.get((t, c)) is None:
+                cites_bad.append(f"{t}.{c} is not a claim of an answered task: {row}")
+        for t, c in _unmarked(row):
+            claim = claim_of.get((t, c))
+            if claim is not None and claim.unverified:
+                upgrade_bad.append(f"{t}.{c} is unverified but has no (unverified) mark next to its citation")
     for sec, lines in sections.items():
         if sec == "Still unknown":
             continue

@@ -1920,7 +1920,7 @@ When a probe is not confirmed, leave the task open and bring the result to me: t
 ---
 
 ### Task 55: Check the Decision map, the four sections and the per-claim unverified mark in check_synthesis
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 8.1, 8.2, 8.4, NFR-1
 **Description:** In `src/claude_kiro/research_gate.py` `check_synthesis`, apply design.md's RESEARCH.md rules (findings R4, V2):
@@ -1934,9 +1934,9 @@ Keep the rules line-based and deterministic (NFR-2). The existing Findings-by-th
 **Verified by:** Task 54
 
 **Acceptance:**
-- [ ] Prose, an extra cell, or an empty or worded cell instead of citations or `-` in `## Decision map` fails `synthesis-cites`, and a `| D<n> | - |` row passes; a missing section fails it naming the section
-- [ ] An unverified claim cited in the Decision map or a bullet without its own adjacent mark fails `synthesis-no-upgrade`; a mark in a URL, in a code span or next to another claim does not count
-- [ ] Existing passing RESEARCH.md fixtures still pass after the factory change in Task 54
+- [x] Prose, an extra cell, or an empty or worded cell instead of citations or `-` in `## Decision map` fails `synthesis-cites`, and a `| D<n> | - |` row passes; a missing section fails it naming the section
+- [x] An unverified claim cited in the Decision map or a bullet without its own adjacent mark fails `synthesis-no-upgrade`; a mark in a URL, in a code span or next to another claim does not count
+- [x] Existing passing RESEARCH.md fixtures still pass after the factory change in Task 54
 
 **Dependencies:** Task 54 (its tests are the oracle), Task 41 (edits the check_synthesis it wrote)
 **Complexity:** Medium
