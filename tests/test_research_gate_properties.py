@@ -256,7 +256,7 @@ def weighted(good: Sequence[Any], bad: Sequence[Any], weight: int = 4) -> st.Sea
 @st.composite
 def clean_claim(draw) -> Cl:
     c = Cl(0)
-    c.roles = draw(st.sampled_from(["verifier_only", "both"]))
+    c.roles = "both"  # 5.18: only a researcher-bound fetch proves a source, so a passing finding needs a researcher chain
     c.rform, c.xform = draw(st.sampled_from(GOOD_FORMS)), draw(st.sampled_from(GOOD_FORMS))
     c.verdict = Verdict("own", draw(st.sampled_from(GOOD_FORMS)), "supported")
     c.extras = draw(st.lists(extra_verdict(), max_size=2))
