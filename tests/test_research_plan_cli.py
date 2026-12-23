@@ -102,7 +102,7 @@ def test_tc86_plan_output_is_byte_identical_across_runs(tmp_path):
     assert json.loads(first.stdout)["schema"] == "ck-research-plan/1"
 
 
-def test_tc64_caps_default_is_shown_and_listed(tmp_path):
+def test_caps_default_is_shown_and_listed(tmp_path):
     project = rh.research_project(tmp_path, tasks=[RTask("R1", depth="standard"), RTask("R2", depth="deep", cap=120)])
     out, data = _run_plan(project)
     assert out.exit_code == 0, out.output
