@@ -356,7 +356,7 @@ def _activate_research(ctx: Any, spec: str, key: str, tasks: Sequence[Any]) -> D
     try:
         checkout, sdir, doc, _ = ctx
         marker = research_ledger.activate(checkout, spec, key, str(sdir), tasks, doc.run_call_cap)
-        return {"active": True, "marker": research_ledger._marker_path(checkout, spec), "ledger": marker.ledger,
+        return {"active": True, "marker": research_ledger.marker_path(checkout, spec), "ledger": marker.ledger,
                 "tickets": marker.tickets}
     except Exception as exc:  # noqa: BLE001
         return {"error": str(exc) or type(exc).__name__}

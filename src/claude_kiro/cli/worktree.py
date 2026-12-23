@@ -5,7 +5,6 @@ import os
 import re
 import socket
 import sys
-import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -16,14 +15,17 @@ from ..paths import LEGACY_SPECS_DIR, SPECS_DIR, spec_roots
 from .. import worktrees as wt
 
 
-def _spec_dir(project_dir: Path, spec: str, required: str = "tasks.md") -> Path:
+def _spec_dir(project_dir: Path, spec: str, required="tasks.md") -> Path:
+    """The spec directory holding REQUIRED (a file name, or names tried in order); exits 2 when none is found."""
+    names = (required,) if isinstance(required, str) else tuple(required)
     candidate = Path(spec) if Path(spec).is_absolute() else project_dir / spec
-    if (candidate / required).exists():
-        return candidate
-    for root in spec_roots(project_dir):
-        if (root / spec / required).exists():
-            return root / spec
-    click.echo(f"❌ No {required} found for '{spec}' (looked in {SPECS_DIR}/ and {LEGACY_SPECS_DIR}/)")
+    for name in names:
+        if (candidate / name).exists():
+            return candidate
+        for root in spec_roots(project_dir):
+            if (root / spec / name).exists():
+                return root / spec
+    click.echo(f"❌ No {' or '.join(names)} found for '{spec}' (looked in {SPECS_DIR}/ and {LEGACY_SPECS_DIR}/)")
     sys.exit(2)
 
 
@@ -191,20 +193,15 @@ def _archive_research(spec: str, as_json: bool) -> None:
     from .. import research_ledger, research_tasks as rt
 
     root = Path(research_ledger.checkout_root(str(Path.cwd())))
-    spec_dir = None
-    for required in ("research-tasks.md", "PLAN.md", "tasks.md"):
-        for base in [Path(spec) if Path(spec).is_absolute() else root / spec] + [r / spec for r in spec_roots(root)]:
-            if (base / required).exists():
-                spec_dir = base
-                break
-        if spec_dir:
-            break
-    if spec_dir is None:
-        click.echo(f"❌ No spec directory found for '{spec}'")
-        sys.exit(2)
-    marker = research_ledger._read_marker(research_ledger._marker_path(str(root), spec_dir.name))
-    if marker is not None and research_ledger.marker_is_live(marker, time.time()):
-        click.echo(f"❌ research run {marker.run} is still active for {spec_dir.name}; end it before regenerating")
+    spec_dir = _spec_dir(root, spec, ("research-tasks.md", "PLAN.md", "tasks.md"))
+    marker = research_ledger.live_marker(str(root), spec_dir.name)
+    if marker is not None:
+        hours = research_ledger.MARKER_TTL_S // 3600
+        click.echo(
+            f"❌ research run {marker.run} of {spec_dir.name} is still active, so its files stay where they are. "
+            f"End it with `ck progress end {spec_dir.name} --outcome halted`, or wait for it to expire "
+            f"({hours} h after it started), then regenerate."
+        )
         sys.exit(2)
     entries = sorted(p.relative_to(spec_dir).as_posix() for p in spec_dir.rglob("*") if p.is_file())
     run_keys = [Path(e).stem for e in entries if e.startswith("research/ledger/") and e.endswith(".jsonl") and e.count("/") == 2]

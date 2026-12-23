@@ -269,16 +269,27 @@ def checkout_root(path: str) -> str:
         cur = parent
 
 
-def _marker_path(root: str, spec: str) -> str:
+def marker_path(root: str, spec: str) -> str:
     return os.path.join(root, ".ck", "research", "active", f"{spec}.json")
 
 
-def _read_marker(path: str) -> Optional[ActiveRun]:
+def read_marker(path: str) -> Optional[ActiveRun]:
     try:
         with open(path, encoding="utf-8") as fh:
             return ActiveRun.from_json(json.load(fh))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
+
+
+_marker_path = marker_path
+_read_marker = read_marker
+
+
+def live_marker(root: str, spec: str, now_epoch_s: Optional[float] = None) -> Optional[ActiveRun]:
+    """The live run marker of SPEC under ROOT, or None when there is none or it has expired."""
+    m = read_marker(marker_path(root, spec))
+    now = time.time() if now_epoch_s is None else now_epoch_s
+    return m if m is not None and marker_is_live(m, now) else None
 
 
 def live_markers(root: str, now_epoch_s: Optional[float] = None) -> List[ActiveRun]:
