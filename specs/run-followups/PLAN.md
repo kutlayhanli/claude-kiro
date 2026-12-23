@@ -139,6 +139,12 @@ Success: every run shows a finish time and cost range at launch and keeps it cur
 **Rejected:** superseded ends send nothing; send only when the earlier run was not stale.
 **Decided by:** user
 
+### D19: Cost of a run that only waits for hand landings (P-2)
+**Choice:** When every open task is waiting for a hand landing (state `waiting`), the cost range may be $0; P-2's "both > 0" holds for every other estimate.
+**Why:** nothing billable is left while a task waits for my approval, so $0 is the true remaining spend. Found 2026-12-23 when P-2 failed on such a run.
+**Rejected:** making the estimator count some cost for a waiting task.
+**Decided by:** user (2026-12-23)
+
 ## Delegated to Spec
 - Progress-file path, format and event list (start, merge, retry, escalation, landing, park, approval wait), and how the Workflow script and the agent-mode instructions write it.
 - How create-phase durations are derived from spec-create records (agents per phase) and how many simulations to run.

@@ -204,7 +204,7 @@ def test_eta_p1_create_deterministic_and_permutation_invariant(inp, seed):
     assert run_create(evs, list(reversed(recs)), now, seed) == first
 
 
-def _check_result(res):
+def _check_result(res, waiting_only: bool = False):
     if res.finish_min is not None:
         assert _ordered(res.finish_min)
     if res.remaining_min is not None:
@@ -212,13 +212,26 @@ def _check_result(res):
         assert all(v >= 0 for v in res.remaining_min)
     if res.usd is not None:
         assert res.usd[0] <= res.usd[1] + 1e-9
-        assert res.usd[0] > 0 and res.usd[1] > 0
+        if waiting_only:
+            # every open task waits for a hand landing: nothing billable is left, so $0 is allowed (P-2, 2026-12-23)
+            assert res.usd[0] >= 0 and res.usd[1] >= 0
+        else:
+            assert res.usd[0] > 0 and res.usd[1] > 0
+
+
+def _waiting_only(raw, evs) -> bool:
+    """True when the run has open tasks and every one of them is waiting for a hand landing."""
+    from claude_kiro import progress
+
+    tasks = progress.fold(evs).tasks
+    return bool(raw) and all(t in tasks and tasks[t].status == "hand" for t in raw)
 
 
 @SIM
 @given(implement_inputs())
 def test_eta_p2_quantiles_ordered_and_cost_positive(inp):
-    _check_result(run_implement(*inp))
+    raw, evs = inp[0], inp[1]
+    _check_result(run_implement(*inp), waiting_only=_waiting_only(raw, evs))
 
 
 @SIM
