@@ -2261,7 +2261,7 @@ TC-122 (`tc122_ ...`): as the test-plan row. TC-123 (`tc123_ ...` in JS, `test_t
 ---
 
 ### Task 70: Let the gate judge a capped researcher's finding, and tell the researcher to leave a verifier reserve
-**Status:** In Progress
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.3, 7.7, 5.14, 2.7
 **Description:** As design.md "A capped researcher" and "Researcher budget contract" state (review decisions D6, D4).
@@ -2278,9 +2278,9 @@ Then run `uv run ck vendor` so the vendored workflow and agent match.
 **Verified by:** Task 69
 
 **Acceptance:**
-- [ ] A researcher answer with `capReached: true` is verified and gated; the task is answered exactly when the gate passes
-- [ ] The research prompt, `researcher.md` and the researcher ticket state the verifier reserve; the hook's cap decisions are unchanged (7.3)
-- [ ] The vendored copies are byte-identical to the plugin sources
+- [x] A researcher answer with `capReached: true` is verified and gated; the task is answered exactly when the gate passes
+- [x] The research prompt, `researcher.md` and the researcher ticket state the verifier reserve; the hook's cap decisions are unchanged (7.3)
+- [x] The vendored copies are byte-identical to the plugin sources
 
 **Dependencies:** Task 69 (its tests are the oracle), Task 63 (both edit plugin/workflows/spec-research.js), Task 59 (both edit src/claude_kiro/research_ledger.py)
 **Complexity:** Medium
