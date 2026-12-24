@@ -1,0 +1,21 @@
+{
+  "agyVersion": "1.6.1",
+  "conversationId": "00000000-0000-4000-8000-000000000001",
+  "cwd": "/work/demo",
+  "hookEventName": "PreToolUse",
+  "origin": "docs",
+  "rootConversationId": "00000000-0000-4000-8000-000000000001",
+  "stepIdx": 3,
+  "toolCall": {
+    "args": {
+      "Append": true,
+      "Content": "\ndef test_zero():\n    assert add(0, 0) == 0\n",
+      "Path": "tests/test_calc.py"
+    },
+    "id": "call-1",
+    "name": "write_file"
+  },
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

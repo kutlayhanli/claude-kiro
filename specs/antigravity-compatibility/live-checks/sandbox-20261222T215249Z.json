@@ -1,0 +1,67 @@
+{
+  "agentsReturned": 3,
+  "agentsStarted": 3,
+  "agyVersion": "1.6.2",
+  "durationS": 54,
+  "evidence": {
+    "argv": [
+      "/home/kutlay/.local/bin/agy",
+      "-p",
+      "/run-workflow Run the saved script /tmp/agy-probe-q2em43gx/repo/.ck/probe/probe_workflow.py exactly as it is, passing the arguments {\"check\": \"sandbox\", \"events\": \"/tmp/agy-probe-q2em43gx/repo/.ck/probe/events.jsonl\", \"hours\": 3.0, \"target\": \"main\", \"worktree\": \"/tmp/agy-probe-q2em43gx/repo/.ck/worktrees/probe-task\"}. Wait for it to finish, then reply with its log lines.",
+      "--dangerously-skip-permissions",
+      "--sandbox",
+      "--no-server",
+      "--output-format",
+      "json",
+      "--print-timeout",
+      "21m"
+    ],
+    "merge": {
+      "agent": {
+        "detail": "f9d62165faebb5648eff81b61e4b1a4e936401e3",
+        "ok": true
+      },
+      "ok": true,
+      "workflow": {
+        "detail": "6ef8a9b1d7c34b4c15e038cbde7d5ae58cb974e9",
+        "ok": true
+      }
+    },
+    "network": {
+      "agent": {
+        "detail": "HTTP 200, reply file has 577 bytes",
+        "ok": true
+      },
+      "ok": true,
+      "workflow": {
+        "detail": "200",
+        "ok": true
+      }
+    },
+    "waitedForPerson": false,
+    "worktreeCommit": {
+      "agent": {
+        "detail": "87688b56f7fceec83c18ee3ad907c7cf92e900f1",
+        "ok": true
+      },
+      "ok": true,
+      "workflow": {
+        "detail": "c2c437b3773c983cc6f88475cb47f42b419ab01d",
+        "ok": true
+      }
+    }
+  },
+  "models": [
+    "gemini-helium-high"
+  ],
+  "name": "sandbox",
+  "outsideSandbox": [
+    "git -C /tmp/agy-probe-q2em43gx/repo/.ck/worktrees/probe-task-1 add probe-1.txt && git -C /tmp/agy-probe-q2em43gx/repo/.ck/worktrees/probe-task-1 commit -m \"Add probe-1.txt\"",
+    "/home/kutlay/Workspace/claude-kiro/.ck/worktrees/antigravity-compatibility-task-7/.venv/bin/ck worktree land probe 1 --into main"
+  ],
+  "passed": true,
+  "reason": "",
+  "startedAt": "2026-12-22T21:51:53Z",
+  "usageAfter": {},
+  "usageBefore": {}
+}

@@ -258,7 +258,13 @@ def _date_of_match(m: "re.Match[str]") -> Optional[date]:
         return None
 
 
-def _row_facts(tc_id: str, scenario: str) -> RowFacts:
+REQ_HEADERS = ("req", "reqs", "requirement", "requirements", "criterion", "criteria")
+ID_REF = re.compile(r"\b[A-Z][A-Za-z]{0,5}-\d+\b")   # another case, property or item named by ID ("TC-80's repo")
+
+
+def _row_facts(tc_id: str, scenario: str, refs: FrozenSet[str] = frozenset()) -> RowFacts:
+    """`refs` are the row's own requirement IDs: a scenario naming one ("12.2's exception") cites it, it is not a
+    threshold. IDs such as `TC-80` or `P-31` are references too. Neither is read as a number."""
     dates: List[date] = []
 
     def take(m: "re.Match[str]") -> str:
@@ -268,11 +274,13 @@ def _row_facts(tc_id: str, scenario: str) -> RowFacts:
         dates.append(d)
         return " "
 
-    stripped = DATE_RE.sub(take, scenario)
+    stripped = ID_REF.sub(" ", DATE_RE.sub(take, scenario))
     thresholds: List[Tuple[Decimal, bool]] = []
     for m in NUM_RE.finditer(stripped):
         if QUANTITY_AFTER.match(stripped, m.end()):
             continue  # a quantity ("for an order of 123 shares"), not a threshold
+        if m.group(2) is None and m.group(1) in refs:
+            continue  # the row's own requirement ID, cited in the scenario
         value = _safe_dec(m.group(1).replace(",", ""))
         if value is not None:
             thresholds.append((value, m.group(2) is not None))
@@ -293,7 +301,7 @@ def _cells(line: str) -> List[str]:
 
 def parse_row(test_plan_md: str, tc_id: str) -> Optional[RowFacts]:
     """The facts of the test-plan row whose ID cell is exactly `tc_id`, read from its Scenario cell; None if absent."""
-    id_col, scenario_col, header_seen = 0, 3, False
+    id_col, scenario_col, req_col, header_seen = 0, 3, None, False
     for line in test_plan_md.splitlines():
         stripped = line.strip()
         if not stripped.startswith("|"):
@@ -305,11 +313,13 @@ def parse_row(test_plan_md: str, tc_id: str) -> Optional[RowFacts]:
             id_col = lowered.index("id")
             if "scenario" in lowered:
                 scenario_col = lowered.index("scenario")
+            req_col = next((i for i, c in enumerate(lowered) if c in REQ_HEADERS), None)
             continue
         if all(re.fullmatch(r":?-+:?", c) for c in cells):
             continue  # the separator row
         if id_col < len(cells) and cells[id_col] == tc_id and scenario_col < len(cells):
-            return _row_facts(tc_id, cells[scenario_col])
+            refs = cells[req_col] if req_col is not None and req_col < len(cells) else ""
+            return _row_facts(tc_id, cells[scenario_col], frozenset(re.findall(r"\d+\.\d+", refs)))
     return None
 
 

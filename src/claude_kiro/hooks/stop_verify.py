@@ -47,8 +47,8 @@ def _unverified(project_dir: Path, tracker: SessionTracker) -> Dict[Path, Tuple[
             missing = [n for n in uncommitted | claimed if results.get(cl.claim_key(spec_dir, n)) != "pass"]
         else:
             # A subagent's task worktree (it shares my session id): its ungated Done tasks
-            # are work in flight, so only a gate that ran and failed is worth a warning.
-            missing = [n for n in claimed if results.get(cl.claim_key(spec_dir, n)) == "fail"]
+            # are work in flight, so only a gate that failed or did not finish is worth a warning.
+            missing = [n for n in claimed if results.get(cl.claim_key(spec_dir, n)) in ("fail", "timeout")]
         if missing:
             found[spec_dir] = (root, cl.task_order(missing))
     return found
@@ -67,9 +67,12 @@ def hook(input_data: dict) -> Optional[dict]:
         name = spec_dir.name if root == cwd else f"{spec_dir.name} (worktree {root})"
         ck = "ck" if root == cwd else f"ck -C {root}"
         failed = [n for n in nums if results.get(cl.claim_key(spec_dir, n)) == "fail"]
-        unchecked = [n for n in nums if n not in failed]
+        timed_out = [n for n in nums if results.get(cl.claim_key(spec_dir, n)) == "timeout"]
+        unchecked = [n for n in nums if n not in failed and n not in timed_out]
         if failed:
             lines.append(f"- {name}: Task {', '.join(failed)} failed the gate")
+        if timed_out:
+            lines.append(f"- {name}: Task {', '.join(timed_out)} gate did not finish")
         if unchecked:
             lines.append(f"- {name}: Task {', '.join(unchecked)} not gated yet")
         lines.append(f"  check with `{ck} gate {spec_dir.name} " + " ".join(f"--task {n}" for n in nums) + "`")

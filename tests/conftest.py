@@ -100,6 +100,24 @@ def _not_headless(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def tripwire_agy(request, tmp_path_factory, monkeypatch):
+    """No test may reach an `agy` other than the stand-in (NFR-5), whatever its file is called.
+
+    Unsets CK_AGY_BIN, CK_ANTIGRAVITY_RUN and CK_AGY_HOOK_TIMEOUT_S and puts a failing `agy` first on PATH. A call to it
+    is logged and fails the test at teardown. A test that needs a machine without `agy` builds its own PATH. Only
+    tests/test_agy_live.py is exempt, and only with CK_AGY_LIVE=1."""
+    from agy_helpers import install_tripwire, tripwire_exempt
+
+    if tripwire_exempt(str(request.node.fspath)):
+        yield
+        return
+    log = install_tripwire(tmp_path_factory.mktemp("tripwire"), monkeypatch)
+    yield
+    if log.exists() and log.read_text().strip():
+        pytest.fail("agy tripwire: this test reached an agy other than the stand-in:\n" + log.read_text(), pytrace=False)
+
+
 NETGUARD_DIR = Path(__file__).parent / "netguard"
 
 
@@ -227,3 +245,18 @@ def session() -> str:
 def pytest_configure(config):
     config.addinivalue_line("markers", "serial: timing-sensitive; specs/ck.json runs these in a separate, non-parallel verify step")
     config.addinivalue_line("markers", "evidence: reads the recorded results of the paid equity reruns (Task 104); the merge checks in specs/ck.json leave these out")
+    config.addinivalue_line("markers", "deferred: checks a task the user deferred (tests/deferred.json); the merge checks in specs/ck.json leave these out")
+
+
+_DEFERRED = Path(__file__).with_name("deferred.json")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Mark the tests of deferred tasks (tests/deferred.json, user decision 2026-12-24) `deferred`."""
+    try:
+        listed = json.loads(_DEFERRED.read_text()).get("tests") or {}
+    except (OSError, ValueError):
+        return
+    for item in items:
+        if item.nodeid in listed:
+            item.add_marker(pytest.mark.deferred)

@@ -1,0 +1,20 @@
+{
+  "agyVersion": "1.6.3",
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0",
+  "continuationActive": false,
+  "conversationId": "45792f00-3257-4196-9615-15816a7ec0d0",
+  "cwd": "/work/demo",
+  "error": "",
+  "executionNum": 0,
+  "fullyIdle": true,
+  "hookEventName": "Stop",
+  "lastUserInput": "",
+  "modelName": "gemini-4-neon-high",
+  "origin": "captured",
+  "rootConversationId": "76c666db-64f3-433a-8ba3-c56a0ea1a6eb",
+  "terminationReason": "NO_TOOL_CALL",
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

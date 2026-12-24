@@ -33,6 +33,73 @@ See [`opencode/README.md`](opencode/README.md) for configuration, the live TUI w
 the `ck-progress` terminal checker, the native `ck-opencode-run/1` telemetry,
 `ck doctor --harness opencode`, and the benchmark arm tooling.
 
+## Antigravity
+
+The same spec workflow runs in Google's Antigravity CLI (`agy`) through a plugin that `ck` generates
+from the Claude Code sources. Tested with `agy` 1.6.1; `ck doctor` notes a different version.
+
+```bash
+# Install the plugin (needs agy and Node.js 20+)
+ck antigravity install
+# After every ck update, install again so the plugin matches
+ck update && ck antigravity install
+```
+
+The six commands become skills named `/spec-plan`, `/spec-explore`, `/spec-create`, `/spec-implement`,
+`/spec-review` and `/spec-spawn-worktree`. Arguments pass through unchanged.
+
+Default models per role (Gemini model, effort):
+
+| Role | Default |
+|---|---|
+| `implementer`, `test_writer` | Gemini Helium, high |
+| `reviewer`, `fixer` | Gemini Neon, high |
+| `reviewer_risky`, `auditor`, `planning` | Gemini Neon, xhigh |
+| `arbiter`, `arbiter_risky`, `resolver` | Gemini Neon, xhigh |
+| `orchestrator`, `runner` | Gemini Helium, low |
+| any other role agent | Gemini Helium, high |
+
+Change a role under the key `antigravity` in `~/.config/claude-kiro/config.json` (`specs/ck.json`
+overrides it per key):
+
+```json
+{"antigravity": {"max_agents": 4,
+                 "roles": {"reviewer": {"model": "Gemini Neon", "effort": "high"}},
+                 "aliases": {"opus": "Gemini Carbon"}}}
+```
+
+Check the setup and run a spec unattended:
+
+```bash
+ck doctor --harness antigravity
+ck run <spec> --harness antigravity
+```
+
+### Starting an unattended run with agy directly
+
+<!-- agy-direct-run -->
+```bash
+CK_RUN_HEADLESS=1 agy -p "/spec-implement <spec> all" --dangerously-skip-permissions --sandbox --no-server --model gemini-helium-low
+```
+
+Fill in the spec name only. This command has no ck pre-checks, logs or notifications around it: `ck run`
+checks the spec, the plugin, Node and the role mapping first and writes the logs and notifications.
+Without `CK_RUN_HEADLESS=1` the always-denied list is off and a failing guard lets calls through, so never
+drop it.
+
+### What is always denied
+
+In unattended runs, for every agent, the guard denies `git push`, `git reset --hard`, `git clean`, a
+forced `git worktree remove`, and reading credential files (including `.env` files). This always-denied
+list matches command text. It does not stop a determined workaround.
+
+### Weaker than in Claude Code
+
+- Permissions are skipped (`--dangerously-skip-permissions`); the guard and the sandbox are what remain.
+- Antigravity decides what leaves the sandbox, not `ck`.
+- There is no confirmed network allowlist and no removal of credential variables from the environment.
+- Bench is not available, and `--budget`, `--max-turns`, `--session-id` and `--unsandboxed` are refused.
+
 ## Repository Structure
 
 ```

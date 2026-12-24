@@ -255,8 +255,10 @@ def _status_key(status: str) -> str:
     """Normalize "✅ Done", "**Done**", "In Progress (blocked)" style statuses."""
     words = re.sub(r"[^a-z ]", " ", status.lower()).split()
     joined = " ".join(words)
+    # A hyphen glued to the word makes a different word ("Done-ish" is not Done).
+    lead = re.sub(r"[^a-z\- ]", " ", status.lower()).strip()
     for key in ("in progress", "not started", "done", "completed", "complete", "evolved", "blocked"):
-        if joined.startswith(key):
+        if joined.startswith(key) and not re.match(rf"{key}-", lead):
             return key
     return joined
 

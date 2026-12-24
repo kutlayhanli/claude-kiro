@@ -1,0 +1,68 @@
+{
+  "agentsReturned": 9,
+  "agentsStarted": 9,
+  "agyVersion": "1.6.2",
+  "durationS": 10818,
+  "evidence": {
+    "agents": [
+      {
+        "returned": true,
+        "startedAfterSeconds": 0.0
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 1200.098
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 2400.198
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 3600.298
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 4800.397
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 6000.495
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 7200.594
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 8400.694
+      },
+      {
+        "returned": true,
+        "startedAfterSeconds": 9600.782
+      }
+    ],
+    "argv": [
+      "/home/kutlay/.local/bin/agy",
+      "-p",
+      "/run-workflow Run the saved script /tmp/agy-probe-rhp6sll5/repo/.ck/probe/probe_workflow.py exactly as it is, passing the arguments {\"check\": \"long-run\", \"events\": \"/tmp/agy-probe-rhp6sll5/repo/.ck/probe/events.jsonl\", \"hours\": 3.0}. Wait for it to finish, then reply with its log lines.",
+      "--dangerously-skip-permissions",
+      "--sandbox",
+      "--no-server",
+      "--output-format",
+      "json",
+      "--print-timeout",
+      "211m"
+    ]
+  },
+  "models": [
+    "Gemini Helium (High)"
+  ],
+  "name": "long-run",
+  "outsideSandbox": [],
+  "passed": true,
+  "reason": "",
+  "startedAt": "2026-12-22T22:15:00Z",
+  "usageAfter": {},
+  "usageBefore": {}
+}

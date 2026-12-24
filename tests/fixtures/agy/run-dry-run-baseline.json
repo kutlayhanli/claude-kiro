@@ -1,0 +1,2118 @@
+{
+  "commit": "8c4eee7",
+  "command": "ck run demo <args> --dry-run --json",
+  "options": [
+    "--model",
+    "--effort",
+    "--budget",
+    "--max-turns",
+    "--unsandboxed",
+    "--command",
+    "--dry-run",
+    "--json",
+    "--output-format",
+    "--session-id",
+    "--log",
+    "--help"
+  ],
+  "normalized": {
+    "<PROJECT>": "the project root",
+    "<HOME>": "the HOME of the run",
+    "<TIME>": "the time part of the default log name"
+  },
+  "cases": [
+    {
+      "id": "default",
+      "args": [],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "model-effort",
+      "args": [
+        "--model",
+        "opus",
+        "--effort",
+        "high"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "opus",
+          "--effort",
+          "high",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "budget",
+      "args": [
+        "--budget",
+        "12.5"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "12.5",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "max-turns",
+      "args": [
+        "--max-turns",
+        "50"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "50",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "unsandboxed",
+      "args": [
+        "--unsandboxed"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "none",
+        "settings": null,
+        "warnings": [
+          "UNSANDBOXED run (--unsandboxed): shell commands can read every file this user can, see every environment variable (API keys, tokens), and reach any host. Only the auto-mode classifier and a few deny rules stand in the way.",
+          "2 credential-shaped environment variable(s) are visible to shell commands (sandbox.credentials only applies inside the sandbox)."
+        ]
+      }
+    },
+    {
+      "id": "command-create",
+      "args": [
+        "--command",
+        "create"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:create demo",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "opus",
+          "--effort",
+          "medium",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "command-review",
+      "args": [
+        "--command",
+        "review"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:review demo",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "opus",
+          "--effort",
+          "medium",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "command-implement",
+      "args": [
+        "--command",
+        "implement"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "output-format-json",
+      "args": [
+        "--output-format",
+        "json"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}",
+          "--output-format",
+          "json"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log.stderr",
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "output-format-stream-json",
+      "args": [
+        "--output-format",
+        "stream-json"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log.stderr",
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "session-id",
+      "args": [
+        "--session-id",
+        "11111111-2222-3333-4444-555555555555"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}",
+          "--session-id",
+          "11111111-2222-3333-4444-555555555555"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "log",
+      "args": [
+        "--log",
+        "<PROJECT>/custom-run.log"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/custom-run.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "extra-args",
+      "args": [
+        "--",
+        "--escalate",
+        "sonnet,opus"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:implement demo all --escalate sonnet,opus",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "40",
+          "--max-turns",
+          "400",
+          "--model",
+          "sonnet",
+          "--effort",
+          "low",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/.claude/ck-runs/demo-<TIME>.log",
+        "stderr": null,
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    },
+    {
+      "id": "everything",
+      "args": [
+        "--model",
+        "opus",
+        "--effort",
+        "high",
+        "--budget",
+        "7",
+        "--max-turns",
+        "60",
+        "--command",
+        "create",
+        "--output-format",
+        "stream-json",
+        "--session-id",
+        "11111111-2222-3333-4444-555555555555",
+        "--log",
+        "<PROJECT>/all.log",
+        "--",
+        "--escalate",
+        "sonnet,opus"
+      ],
+      "exit": 0,
+      "output": {
+        "argv": [
+          "claude",
+          "-p",
+          "/spec:create demo --escalate sonnet,opus",
+          "--append-system-prompt",
+          "`ck run` started this session to run the /spec: slash command in your prompt. Follow that command's instructions step by step: they prepare the workflow's args (for /spec:implement: `ck lint`, `ck plan --json`, `ck worktree integration`, `ck agents --json`) and then launch the workflow with them. Never invoke the `spec:spec-implement` or `spec:spec-create` skill or workflow (spec-implement.js, spec-create.js) directly or with args you assembled yourself: without the command's setup the run merges into the wrong branch with no review, and spec-implement refuses such a bare launch.",
+          "--permission-mode",
+          "auto",
+          "--permission-prompts",
+          "none",
+          "--allowedTools",
+          "Workflow,Agent,Read,Glob,Grep,TodoWrite,TaskCreate,TaskUpdate,SendMessage,Edit(/<PROJECT>/**)",
+          "--disallowedTools",
+          "Bash(git push *),Bash(git reset --hard *),Bash(git clean *),Bash(git worktree remove --force *),Bash(git worktree remove -f *),Bash(git push),Bash(git reset --hard),Bash(git clean),Bash(git worktree remove --force),Bash(git worktree remove -f),Bash(git -C * push *),Bash(git -C * reset --hard *),Bash(git -C * clean *),Bash(git -C * worktree remove --force *),Bash(git -C * worktree remove -f *),Bash(git -C * push),Bash(git -C * reset --hard),Bash(git -C * clean),Bash(git -C * worktree remove --force),Bash(git -C * worktree remove -f),Read(~/.ssh/**),Edit(~/.ssh/**),Read(~/.aws/**),Edit(~/.aws/**),Read(~/.config/gcloud/**),Edit(~/.config/gcloud/**),Read(~/.config/gh/**),Edit(~/.config/gh/**),Read(~/.azure/**),Edit(~/.azure/**),Read(~/.kube/**),Edit(~/.kube/**),Read(~/.docker/config.json),Edit(~/.docker/config.json),Read(~/.netrc),Edit(~/.netrc),Read(~/.git-credentials),Edit(~/.git-credentials),Read(~/.npmrc),Edit(~/.npmrc),Read(~/.pypirc),Edit(~/.pypirc),Read(**/.env),Edit(**/.env),Read(**/.env.*),Edit(**/.env.*),Edit(**/.claude/settings*.json),WebFetch",
+          "--max-budget-usd",
+          "7",
+          "--max-turns",
+          "60",
+          "--model",
+          "opus",
+          "--effort",
+          "high",
+          "--settings",
+          "{\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false,\"autoAllowBashIfSandboxed\":true,\"filesystem\":{\"denyRead\":[\"~/\"],\"allowRead\":[\"<PROJECT>\",\"~/.local\",\"~/.cache\",\"~/.config/claude-kiro\",\"~/.config/git\",\"~/.gitconfig\",\"~/.nvm\",\"~/.npm\",\"~/.cargo\",\"~/.rustup\",\"~/.pyenv\",\"~/.bun\"],\"allowWrite\":[\"~/.cache\",\"~/.npm\"],\"denyWrite\":[\"<PROJECT>/.git/ck/hooks\",\"<PROJECT>/.git/ck/key\"]},\"network\":{\"allowedDomains\":[\"pypi.org\",\"files.pythonhosted.org\",\"registry.npmjs.org\",\"github.com\",\"codeload.github.com\",\"objects.githubusercontent.com\"],\"strictAllowlist\":true},\"credentials\":{\"files\":[{\"path\":\"~/.ssh\",\"mode\":\"deny\"},{\"path\":\"~/.aws\",\"mode\":\"deny\"},{\"path\":\"~/.config/gcloud\",\"mode\":\"deny\"},{\"path\":\"~/.config/gh\",\"mode\":\"deny\"},{\"path\":\"~/.azure\",\"mode\":\"deny\"},{\"path\":\"~/.kube\",\"mode\":\"deny\"},{\"path\":\"~/.docker/config.json\",\"mode\":\"deny\"},{\"path\":\"~/.netrc\",\"mode\":\"deny\"},{\"path\":\"~/.git-credentials\",\"mode\":\"deny\"},{\"path\":\"~/.npmrc\",\"mode\":\"deny\"},{\"path\":\"~/.pypirc\",\"mode\":\"deny\"},{\"path\":\"<HOME>/.local/share/claude-kiro\",\"mode\":\"deny\"}],\"envVars\":[{\"name\":\"CLAUDE_CODE_MESSAGING_TOKEN\",\"mode\":\"deny\"},{\"name\":\"SSH_AUTH_SOCK\",\"mode\":\"deny\"}]}}}",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--session-id",
+          "11111111-2222-3333-4444-555555555555"
+        ],
+        "env": {
+          "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0",
+          "CK_RUN_HEADLESS": "1"
+        },
+        "unset": [
+          "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"
+        ],
+        "cwd": "<PROJECT>",
+        "log": "<PROJECT>/all.log",
+        "stderr": "<PROJECT>/all.log.stderr",
+        "isolation": "sandbox",
+        "settings": {
+          "sandbox": {
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": {
+              "denyRead": [
+                "~/"
+              ],
+              "allowRead": [
+                "<PROJECT>",
+                "~/.local",
+                "~/.cache",
+                "~/.config/claude-kiro",
+                "~/.config/git",
+                "~/.gitconfig",
+                "~/.nvm",
+                "~/.npm",
+                "~/.cargo",
+                "~/.rustup",
+                "~/.pyenv",
+                "~/.bun"
+              ],
+              "allowWrite": [
+                "~/.cache",
+                "~/.npm"
+              ],
+              "denyWrite": [
+                "<PROJECT>/.git/ck/hooks",
+                "<PROJECT>/.git/ck/key"
+              ]
+            },
+            "network": {
+              "allowedDomains": [
+                "pypi.org",
+                "files.pythonhosted.org",
+                "registry.npmjs.org",
+                "github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com"
+              ],
+              "strictAllowlist": true
+            },
+            "credentials": {
+              "files": [
+                {
+                  "path": "~/.ssh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.aws",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gcloud",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.config/gh",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.azure",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.kube",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.docker/config.json",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.netrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.git-credentials",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.npmrc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "~/.pypirc",
+                  "mode": "deny"
+                },
+                {
+                  "path": "<HOME>/.local/share/claude-kiro",
+                  "mode": "deny"
+                }
+              ],
+              "envVars": [
+                {
+                  "name": "CLAUDE_CODE_MESSAGING_TOKEN",
+                  "mode": "deny"
+                },
+                {
+                  "name": "SSH_AUTH_SOCK",
+                  "mode": "deny"
+                }
+              ]
+            }
+          }
+        },
+        "warnings": []
+      }
+    }
+  ],
+  "setup": "Reconstructed from the recorded output, not from a kept script: `ck run demo <args> --dry-run --json` run at commit 8c4eee7 in a temporary git project (<PROJECT>, one commit, a spec named demo), with a temporary HOME (<HOME>) holding no user config, so every setting is the built-in default; the recorded env block shows only CK_RUN_HEADLESS and CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS, and no CK_* variable was set. The `cases` ids and args are the option table. Task 55 must rebuild this environment (clean HOME, git project, spec demo, no CK_* variables) before it compares."
+}

@@ -14,7 +14,14 @@
  * IPC, one object per message:
  *   child -> parent  {t:"ready", meta} {t:"agent", id, prompt, opts} {t:"phase", name}
  *                    {t:"log", text} {t:"done", result} {t:"error", message, stack}
- *   parent -> child  {t:"result", id, value} | {t:"result", id, error} | {t:"cancel"}
+ *   parent -> child  {t:"result", id, value} | {t:"result", id, error} | {t:"cancel"} | {t:"stop"}
+ *   child -> parent  {t:"stopped"}  (answer to "stop")
+ *
+ * "stop": start no new `ck` command (a call made after it never resolves), wait for the running
+ * ones to end (a landing in progress finishes or rolls back), send {t:"stopped"}, and exit 0.
+ * With CK_RUNNER_EXIT_ON_DISCONNECT=1, when the IPC channel closes the runner kills its running
+ * `ck` children and exits. Without the variable a closed channel changes nothing.
+ * `ck(argv, {stdin})` writes options.stdin to the child; its stdin is always closed.
  *
  * When there is no IPC channel (running the runner by hand), the result is printed as JSON.
  */
@@ -34,6 +41,30 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const pending = new Map();
 let sequence = 0;
 let currentPhase = null;
+let stopping = false;
+const running = new Set();
+const idleWaiters = [];
+
+function settleIdle() {
+  if (running.size > 0) return;
+  while (idleWaiters.length) idleWaiters.shift()();
+}
+
+async function stopRunner() {
+  if (stopping) return;
+  stopping = true;
+  if (running.size > 0) await new Promise((done) => idleWaiters.push(done));
+  await send({ t: "stopped" }).catch(() => {});
+  process.exit(0);
+}
+
+if (process.env.CK_RUNNER_EXIT_ON_DISCONNECT === "1") {
+  process.on("disconnect", () => {
+    stopping = true;
+    for (const child of running) child.kill("SIGKILL");
+    process.exit(0);
+  });
+}
 
 process.on("message", (message) => {
   if (!message || typeof message !== "object") return;
@@ -43,6 +74,10 @@ process.on("message", (message) => {
     pending.delete(message.id);
     if (message.error !== undefined) entry.reject(new Error(String(message.error)));
     else entry.resolve(message.value);
+    return;
+  }
+  if (message.t === "stop") {
+    void stopRunner();
     return;
   }
   if (message.t === "cancel") {
@@ -104,12 +139,15 @@ export function parseCkJson(stdout) {
 export function ck(argv, options = {}) {
   const bin = process.env.CK_BIN || "ck";
   const args = Array.isArray(argv) ? argv.map(String) : [];
+  if (stopping) return new Promise(() => {});
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       bin,
       args,
       { cwd: options.cwd, env: process.env, maxBuffer: 64 * 1024 * 1024, timeout: options.timeoutMs ?? CK_TIMEOUT_MS },
       (error, stdout, stderr) => {
+        running.delete(child);
+        settleIdle();
         const code = error ? (typeof error.code === "number" ? error.code : 1) : 0;
         const spawnError = error && typeof error.code === "string" ? `${error.code}: ${error.message}` : null;
         resolve({
@@ -120,6 +158,9 @@ export function ck(argv, options = {}) {
         });
       },
     );
+    running.add(child);
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(options.stdin === undefined ? undefined : String(options.stdin));
   });
 }
 

@@ -1,0 +1,25 @@
+{
+  "agyVersion": "1.6.3",
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0",
+  "conversationId": "45792f00-3257-4196-9615-15816a7ec0d0",
+  "cwd": "/work/demo",
+  "error": "",
+  "hookEventName": "PostToolUse",
+  "lastUserInput": "",
+  "modelName": "gemini-4-neon-high",
+  "origin": "captured",
+  "result": "Showing lines 1-3 of 3\ndef add(a, b):\n    return b + a\n# end",
+  "rootConversationId": "76c666db-64f3-433a-8ba3-c56a0ea1a6eb",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "Path": "/work/demo/calc.py"
+    },
+    "id": "call_11417057902200114233",
+    "name": "read_file"
+  },
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

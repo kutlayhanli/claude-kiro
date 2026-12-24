@@ -1124,6 +1124,7 @@ PROTECTED_PATHS = (
     ".claude/**", "**/.claude/**", ".mcp.json", "**/.mcp.json",
     ".githooks/**", ".husky/**", ".git-hooks/**", ".pre-commit-config.yaml", ".envrc",
     "specs/ck.json",
+    ".agents/**", "**/.agents/**", ".gemini/**", "**/.gemini/**", ".antigravity-plugin/**",
 )
 
 

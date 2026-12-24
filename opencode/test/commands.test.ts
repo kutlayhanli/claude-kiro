@@ -10,7 +10,7 @@ test("the five vendored skills load with their argument hints", () => {
   const skills = loadSkills(PACKAGE_ROOT);
   assert.deepEqual(
     skills.map((skill) => skill.name).sort(),
-    ["create", "implement", "plan", "review", "spawn-worktree"],
+    ["create", "explore", "implement", "plan", "review", "spawn-worktree"],
   );
   const plan = skills.find((skill) => skill.name === "plan");
   assert.ok(plan);
@@ -72,6 +72,7 @@ test("commands are registered as spec/<name> and dispatch the rendered skill bod
   });
   assert.deepEqual(commands.names.sort(), [
     "spec/create",
+    "spec/explore",
     "spec/implement",
     "spec/plan",
     "spec/review",

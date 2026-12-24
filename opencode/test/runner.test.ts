@@ -201,6 +201,7 @@ test("the real spec-implement workflow compiles and reaches its first agent", as
       spec: "fixture",
       root: "/tmp/opencode/runner-fixture",
       into: "main",
+      agents: {},
       targetDir: "/tmp/opencode/runner-fixture",
       // One real task: on the OpenCode runner plan, gate and report are direct ck calls, so only a task needs an agent.
       deps: { "1": [] },
@@ -322,7 +323,7 @@ test("the real spec-implement workflow plans through ck directly, with no plan a
     const labels: string[] = [];
     const outcome = await runWorkflow(
       source,
-      { spec: "fixture", root: dir, into: "main", targetDir: dir, deps: {}, remaining: [], wave: {}, titles: {}, tracks: {}, risk: {}, complexity: {} },
+      { spec: "fixture", root: dir, into: "main", targetDir: dir, agents: {}, deps: {}, remaining: [], wave: {}, titles: {}, tracks: {}, risk: {}, complexity: {} },
       (_prompt, opts) => {
         labels.push(String(opts.label));
         return { merged: [], failed: [], blocked: [], unstarted: [], done: [], needsInput: [] };
@@ -349,6 +350,7 @@ test("tc164_runner_calls_the_attributed_gate_directly", async () => {
         spec: "fixture",
         root: dir,
         into: "main",
+        agents: {},
         targetDir: dir,
         deps: { "1": [] },
         remaining: ["1"],

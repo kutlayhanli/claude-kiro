@@ -1,0 +1,25 @@
+{
+  "agyVersion": "1.6.3",
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/e00b9649-46d2-4126-9bd7-aa69881fb049",
+  "conversationId": "e00b9649-46d2-4126-9bd7-aa69881fb049",
+  "cwd": "/work/demo",
+  "error": "",
+  "hookEventName": "PostToolUse",
+  "lastUserInput": "Do these steps in order with exactly these tools. 1. Use edit_file to change calc.py so add returns b + a. 2. Use write_file to overwrite notes.txt with the word hello. 3. Use write_file with Append true to append one line \"# end\" to calc.py. 4. Use read_file on calc.py. 5. Use run_command to run: ls. 6. Use run_command with BypassSandbox true to run: git add calc.py. 7. Use manage_task with Action list. Then answer done.",
+  "modelName": "gemini-4-neon-high",
+  "origin": "captured",
+  "result": "Showing lines 1-3 of 3\ndef add(a, b):\n    return b + a\n# end",
+  "rootConversationId": "e00b9649-46d2-4126-9bd7-aa69881fb049",
+  "stepIdx": 8,
+  "toolCall": {
+    "args": {
+      "Path": "/work/demo/calc.py"
+    },
+    "id": "call_17877981741324817210",
+    "name": "read_file"
+  },
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/e00b9649-46d2-4126-9bd7-aa69881fb049/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

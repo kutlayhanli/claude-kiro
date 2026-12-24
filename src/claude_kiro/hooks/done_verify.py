@@ -73,6 +73,49 @@ def hook(input_data: dict) -> Optional[dict]:
     return {"decision": "block", "reason": message}
 
 
+def _newly_done(root: Path, tasks_md: Path, seen: dict, tool: str) -> Tuple[set, List[str]]:
+    """(every Done task now, the Done tasks that are new claims) for one tasks.md."""
+    now = cl.done_now(tasks_md)
+    record = seen.get(str(tasks_md))
+    before = set(record["done"]) if record else cl.done_at_head(root, tasks_md)
+    if before is None:  # outside git with no earlier look: every Done task is a claim
+        before = set()
+    if tool == "Bash":
+        before |= cl.done_at_head(root, tasks_md) or set()
+    return now, cl.task_order(now - before)
+
+
+def _targets(tool: str, cwd: Path, input_data: dict, seen: dict, tracker: SessionTracker) -> list:
+    if tool in FILE_TOOLS:
+        edited = _edited_tasks_md(cwd, input_data)
+        return [edited] if edited else []
+    before_scan = dict(seen)
+    targets = [(t, cwd) for t in _rewritten_by_bash(cwd, seen, tracker.session_start)]
+    if not targets and seen != before_scan:
+        tracker.save_gate()
+    return targets
+
+
+def record_unfinished(input_data: dict) -> None:
+    """Record the tasks newly marked Done by this call as "timeout" (gate did not finish), without running a gate."""
+    tool = input_data.get("tool_name", "")
+    if tool not in FILE_TOOLS and tool != "Bash":
+        return
+    cwd = Path(input_data.get("cwd") or os.getcwd())
+    tracker = SessionTracker(input_data.get("session_id", "unknown"), CacheManager())
+    state = tracker.gate_state()
+    seen = cl.seen(state)
+    targets = _targets(tool, cwd, input_data, seen, tracker)
+    if not targets:
+        return
+    for tasks_md, root in targets:
+        now, new = _newly_done(root, tasks_md, seen, tool)
+        for num in new:
+            cl.claims(state)[cl.claim_key(tasks_md.parent, num)] = "timeout"
+        seen[str(tasks_md)] = {"mtime": cl.mtime(tasks_md), "done": cl.task_order(now)}
+    tracker.save_gate()
+
+
 def _gate_hook(input_data: dict) -> Optional[dict]:
     tool = input_data.get("tool_name", "")
     if tool not in FILE_TOOLS and tool != "Bash":
@@ -82,14 +125,7 @@ def _gate_hook(input_data: dict) -> Optional[dict]:
     state = tracker.gate_state()
     seen = cl.seen(state)
 
-    if tool in FILE_TOOLS:
-        edited = _edited_tasks_md(cwd, input_data)
-        targets = [edited] if edited else []
-    else:
-        before_scan = dict(seen)
-        targets = [(t, cwd) for t in _rewritten_by_bash(cwd, seen, tracker.session_start)]
-        if not targets and seen != before_scan:
-            tracker.save_gate()
+    targets = _targets(tool, cwd, input_data, seen, tracker)
     if not targets:
         return None
 
@@ -99,14 +135,7 @@ def _gate_hook(input_data: dict) -> Optional[dict]:
 
     passes, failures, warnings = [], [], []
     for tasks_md, root in targets:
-        now = cl.done_now(tasks_md)
-        record = seen.get(str(tasks_md))
-        before = set(record["done"]) if record else cl.done_at_head(root, tasks_md)
-        if before is None:  # outside git with no earlier look: every Done task is a claim
-            before = set()
-        if tool == "Bash":
-            before |= cl.done_at_head(root, tasks_md) or set()
-        new = cl.task_order(now - before)
+        now, new = _newly_done(root, tasks_md, seen, tool)
 
         recorded = set(now)
         if new:

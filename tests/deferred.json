@@ -1,0 +1,439 @@
+{
+ "note": "Tests of antigravity-compatibility tasks deferred by the user on 2026-12-24 (50, 53, 67, 71, 75, 76, 77, 78, 81). tests/conftest.py marks each listed test `deferred`, and specs/ck.json's verify leaves them out. Nothing here is edited or deleted: to resume a task, remove its entries.",
+ "spec": "antigravity-compatibility",
+ "tests": {
+  "tests/test_agy_e2e.py::test_tc100_install_doctor_and_a_two_task_run_succeed_without_network_or_a_real_agy": [
+   "67"
+  ],
+  "tests/test_agy_e2e.py::test_tc104_one_failed_agent_ends_its_own_group_and_the_others_finish": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc104_task_batch_runs_three_tasks_under_a_cap_of_two_with_each_roles_agent_and_model": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc108_rehearsal_completed_run_with_lint_clean_files_passes": [
+   "75",
+   "81"
+  ],
+  "tests/test_agy_e2e.py::test_tc108_rehearsal_run_with_a_lint_error_fails": [
+   "75",
+   "81"
+  ],
+  "tests/test_agy_e2e.py::test_tc108_rehearsal_run_without_tasks_md_fails": [
+   "75",
+   "81"
+  ],
+  "tests/test_agy_e2e.py::test_tc17_a_spec_created_in_the_host_is_accepted_by_lint_plan_and_gate": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc18_a_spec_whose_first_task_was_landed_by_ck_continues_with_the_rest_only": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc19_implement_with_a_spec_and_no_task_number_hosts_spec_implement_once": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc19_implement_with_a_task_number_runs_the_roles_of_one_task_through_role_call": [
+   "53"
+  ],
+  "tests/test_agy_e2e.py::test_tc58_two_task_spec_runs_to_the_end_merges_both_and_the_target_gate_is_green": [
+   "67"
+  ],
+  "tests/test_agy_e2e.py::test_tc59_command_create_hosts_the_create_workflow_and_ends_with_its_result": [
+   "67"
+  ],
+  "tests/test_agy_e2e.py::test_tc59_command_review_hosts_the_review_workflow_and_ends_with_its_result": [
+   "67"
+  ],
+  "tests/test_agy_e2e.py::test_tc77_the_direct_command_hosts_the_same_workflow_with_the_same_args_as_ck_run_and_the_tasks_land": [
+   "67"
+  ],
+  "tests/test_agy_e2e.py::test_tc92_the_final_check_spec_forces_a_retry_a_conflict_and_a_denied_test_edit_on_the_stand_in": [
+   "75"
+  ],
+  "tests/test_agy_evidence_commands.py::test_tc107_hooks_record": [
+   "76"
+  ],
+  "tests/test_agy_evidence_commands.py::test_tc15_commands_record": [
+   "77"
+  ],
+  "tests/test_agy_evidence_commands.py::test_tc23_roles_record": [
+   "76"
+  ],
+  "tests/test_agy_evidence_commands.py::test_tc79_direct_record": [
+   "77"
+  ],
+  "tests/test_agy_evidence_final.py::test_tc108_create_record_shows_a_completed_spec_create_on_gemini": [
+   "75",
+   "81"
+  ],
+  "tests/test_agy_evidence_final.py::test_tc89_final_record_meets_the_run_conditions": [
+   "78"
+  ],
+  "tests/test_agy_evidence_final.py::test_tc90_final_record_names_a_retry_and_a_conflict_with_log_lines": [
+   "78"
+  ],
+  "tests/test_agy_evidence_final.py::test_tc91_denied_test_edit_has_equal_hashes_in_guard_and_final": [
+   "78"
+  ],
+  "tests/test_agy_host.py::test_tc21_after_escalation_the_implementer_still_starts_as_ck_implementer": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc21_every_role_starts_with_its_installed_agent_whose_body_holds_the_source_instructions": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc21_the_fixer_starts_with_its_installed_agent_whose_body_holds_the_source_instructions": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc24_without_the_reviewer_agent_the_review_fails_naming_it_and_nothing_starts_as_another_type": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc49_installed_and_opened_workflow_files_equal_the_plugin_source": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc50_phases_agents_and_logs_arrive_with_their_names_and_order": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc51_ten_parallel_agents_peak_at_four_by_default_and_at_two_with_a_cap": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc52_a_bad_first_attempt_counts_as_failed_and_the_retry_lands[bad_schema]": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc52_a_bad_first_attempt_counts_as_failed_and_the_retry_lands[empty]": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc52_a_bad_first_attempt_counts_as_failed_and_the_retry_lands[error]": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc52_a_bad_first_attempt_counts_as_failed_and_the_retry_lands[refused]": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc53_a_red_target_is_reported_red_as_git_s_gate_says": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc53_merged_failed_and_blocked_tasks_and_the_target_gate_match_git": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc55_a_host_cancelled_during_a_ck_step_ends_as_failed_and_leaves_no_process": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc55_a_killed_node_process_ends_as_failed_and_no_process_is_left": [
+   "50"
+  ],
+  "tests/test_agy_host.py::test_tc55_a_workflow_that_throws_ends_as_failed_with_the_error_and_no_process_is_left": [
+   "50"
+  ],
+  "tests/test_agy_host_properties.py::test_tc13_p2_prompts_hold_no_token_in_any_form_and_keep_plain_words": [
+   "50"
+  ],
+  "tests/test_agy_host_properties.py::test_tc13_p2_prompts_of_whole_hosted_spec_create_run_hold_no_token": [
+   "50"
+  ],
+  "tests/test_agy_host_properties.py::test_tc13_p2_prompts_of_whole_hosted_spec_implement_run_hold_no_token": [
+   "50"
+  ],
+  "tests/test_agy_host_properties.py::test_tc13_p2_prompts_with_plain_words_alone_are_passed_unchanged": [
+   "50"
+  ],
+  "tests/test_agy_host_properties.py::test_tc57_p17_peak_is_min_of_cap_and_agents_with_order_kept": [
+   "50"
+  ],
+  "tests/test_agy_live_checks.py::test_tc23_rehearsal_roles_without_yes_spend_exits_2_and_starts_no_agent": [
+   "76"
+  ],
+  "tests/test_agy_models.py::test_tc105_a_list_that_only_prepare_could_not_read_does_not_stop_the_run": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc105_ck_run_refuses_when_the_model_list_cannot_be_read": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc105_the_direct_command_ends_failed_before_node_or_an_agent_starts": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc25_default_models_per_role_in_a_whole_spec_run": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc25_hosted_spec_create_arbiter_and_runner_calls_get_their_models": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc26_reviewer_override_in_an_interactive_start": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc26_reviewer_override_through_ck_run[global]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc26_reviewer_override_through_ck_run[project]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc27_a_foreign_model_or_an_unoffered_effort_is_refused[claude-thinking]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc27_a_foreign_model_or_an_unoffered_effort_is_refused[claude]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc27_a_foreign_model_or_an_unoffered_effort_is_refused[effort-not-offered]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc27_a_foreign_model_or_an_unoffered_effort_is_refused[effort-unknown]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc27_a_foreign_model_or_an_unoffered_effort_is_refused[gpt]": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc28_an_account_without_neon_is_refused_with_the_offered_gemini_models": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc29_escalation_uses_only_gemini_models_and_at_least_one_other": [
+   "67"
+  ],
+  "tests/test_agy_models.py::test_tc30_the_claude_side_stays_identical_while_the_mapping_is_set_changed_and_removed": [
+   "67"
+  ],
+  "tests/test_agy_quota.py::test_tc109_a_refusal_of_the_main_agent_without_time_is_read_from_usage": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc109_the_main_agent_refused_after_some_tasks_merged_but_before_a_result_exists": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc109_the_main_agent_refused_before_the_workflow_starts": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc109_the_return_time_comes_from_usage_when_the_refusal_states_none": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc80_quota_at_the_third_of_four_independent_tasks_stops_the_run": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc81_refusal_in_the_middle_of_a_task_leaves_a_landed_target_and_keeps_commits[conflict-resolution]": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc81_refusal_in_the_middle_of_a_task_leaves_a_landed_target_and_keeps_commits[implementer-with-a-commit]": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc81_without_a_stated_time_the_report_invents_none": [
+   "71"
+  ],
+  "tests/test_agy_quota.py::test_tc82_the_reported_resume_command_runs_only_unfinished_tasks_and_merges_each_once": [
+   "71"
+  ],
+  "tests/test_agy_quota_properties.py::test_tc83_p31_quota_stop_lands_cleanly_and_one_resume_merges_everything_once": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_failing_test_that_only_talks_about_quota_is_not_a_quota_stop": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_anywhere_in_a_chain_starts_no_further_agent[last]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_anywhere_in_a_chain_starts_no_further_agent[middle]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_anywhere_in_a_chain_starts_no_further_agent[penultimate]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_anywhere_in_a_chain_starts_no_further_agent[second]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_at_the_first_agent_starts_nothing_more": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_in_one_task_while_the_others_land": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_refusal_that_is_not_about_quota_does_not_stop_the_run": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_a_used_up_claude_window_is_not_a_quota_stop": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_an_unattended_usage_window_alone_is_a_quota_stop": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_several_parallel_agents_refused_at_once": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc80_redteam_the_refused_call_is_not_a_failed_attempt": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_a_second_refusal_during_the_resume_loses_and_repeats_nothing": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_a_stop_with_parallel_tasks_merged_resumes_only_the_rest": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_resuming_after_a_refusal_anywhere_merges_each_task_once[first]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_resuming_after_a_refusal_anywhere_merges_each_task_once[last]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_resuming_after_a_refusal_anywhere_merges_each_task_once[middle]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_resuming_after_a_refusal_anywhere_merges_each_task_once[penultimate]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_resuming_after_a_refusal_anywhere_merges_each_task_once[second]": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_the_resume_command_works_from_the_checkout_it_names_and_is_not_taken_from_old_output": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story12.py::test_tc82_redteam_two_refusals_at_different_points_of_one_resume_chain": [
+   "71"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_different_version_warns_with_both_versions_and_doctor_still_passes[build-metadata]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_different_version_warns_with_both_versions_and_doctor_still_passes[prerelease]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_dry_run_warns_with_both_versions_and_is_not_refused[1.6.1-beta]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_dry_run_warns_with_both_versions_and_is_not_refused[1.6.10]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_dry_run_warns_with_both_versions_and_is_not_refused[1.7.0]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_dry_run_warns_with_both_versions_and_is_not_refused[2.0.0]": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_real_run_on_a_different_version_completes": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story13.py::test_tc85_redteam_a_version_with_no_digits_is_reported_not_crashed_on": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_agent_file_in_the_wrong_folder": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_agent_file_listed_under_another_name": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_agent_file_that_agy_does_not_read": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_agent_removed_after_prepare_before_the_run": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_another_roles_agent_does_not_stand_in": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[arbiter]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[auditor]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[fixer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[implementer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[resolver]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[reviewer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[runner]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_each_role_missing_in_turn[test_writer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_escalated_calls_of_a_missing_role_fail_too": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_missing_role_in_a_later_call_of_one_group": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[CK-REVIEWER]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-Reviewer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-review]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-reviewer ]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-reviewer-2]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-reviewer\\u200b]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck-reviewers]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[ck_reviewer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[reviewer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_near_miss_agent_names_do_not_stand_in[spec-reviewer]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_risky_roles_need_the_base_agent[arbiter_risky]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_risky_roles_need_the_base_agent[reviewer_risky]": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story4.py::test_tc24_redteam_two_missing_roles_each_fail_with_their_own_name": [
+   "50"
+  ],
+  "tests/test_agy_redteam_story5.py::test_tc30_redteam_claude_values_inside_the_antigravity_section": [
+   "67"
+  ],
+  "tests/test_agy_redteam_story5.py::test_tc30_redteam_rejected_mapping_still_leaves_models_alone": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc61_each_failed_precheck_refuses_with_its_own_reason_and_starts_no_agent[no-node]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc61_each_failed_precheck_refuses_with_its_own_reason_and_starts_no_agent[no-plugin]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc61_each_failed_precheck_refuses_with_its_own_reason_and_starts_no_agent[stale-plugin]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc62_terminal_and_log_show_harness_version_log_path_sandbox_and_skipped_permissions": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc63_notifications_equal_those_of_a_claude_code_run_that_does_the_same_ck_steps": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc65_success_without_a_workflow_result_is_a_failed_run[-empty]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc65_success_without_a_workflow_result_is_a_failed_run[All tasks are done, nothing else to report.-text-only]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc69_both_flags_are_in_the_argv_agy_received[create]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc69_both_flags_are_in_the_argv_agy_received[implement]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc69_both_flags_are_in_the_argv_agy_received[review]": [
+   "67"
+  ],
+  "tests/test_agy_run.py::test_tc85_another_agy_version_warns_with_both_versions_in_doctor_and_run_and_neither_stops": [
+   "67"
+  ],
+  "tests/test_eta_perf.py::test_tc85_estimate_of_a_50_task_graph_takes_under_one_second": [
+   "67"
+  ],
+  "tests/test_eta_perf.py::test_tc85_eta_json_costs_under_one_and_a_half_seconds_over_the_startup": [
+   "67"
+  ]
+ }
+}

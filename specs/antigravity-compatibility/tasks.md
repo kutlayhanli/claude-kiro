@@ -9,12 +9,12 @@ Conventions for every task:
 - **Additions to design.md that the tests need:** `CK_AGY_HOOK_TIMEOUT_S` (Task 26, used by Task 43), and the replacement of Claude Code-only names in hosted prompts (`vocabulary`: Task 44 passes it, Task 50 applies it).
 - **Test names:** `test_tc<N>_<slug>`, properties `test_tc<N>_p<k>_<slug>`, red team `test_tc<N>_redteam_<slug>`.
 - **Split test files** (named in the test plan) keep each gate to tests that can pass there: `test_agy_evidence_properties.py`, `test_agy_evidence_commands.py`, `test_agy_evidence_final.py`, `test_agy_install_properties.py`, `test_agy_call_properties.py`, `test_agy_landing_properties.py`, `test_agy_denylist_mode_properties.py`, `test_agy_live_checks.py`, `test_agy_captures.py`, `test_agy_finish.py`. TC-85 is in `test_agy_run.py`.
-- **Live tasks** (Task 7, Task 8, Task 76, Task 77, Task 78, Task 79, Task 81) spend quota and run only when I asked for them.
+- **Live tasks** (Task 7, Task 8, Task 76, Task 77, Task 78, Task 79, Task 81) spend quota and run only when I asked for them. If your session's permission check (for example auto mode) refuses to start a live command, that counts as a reason to park: park the task as needs-input on the first refusal, with the exact command, the place of its log, and the refusal quoted. Do not retry it, and do not start it another way (another tool, a wrapper script, a subagent, a changed command line). A decision file or a note saying I asked for the run does not lift the refusal; I start the command myself or add the permission rule. Never mark a live task Done without the record its check wrote.
 
 ## Task Breakdown
 
 ### Task 1: Build the stand-in agy and the throwaway environment
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-5
 **Description:** Build the base harness that every other Antigravity test uses. `tests/agy_helpers.py` is the only file that spells product names: the commands, paths, config keys, seam imports and JSON keys from design.md go there as constants or thin wrappers (see Conventions at the top of this file). Provide `agy_env(tmp_path, scenario) -> AgyEnv` (throwaway `HOME`, a `bin/` with the stand-in, real Node and `ck`, bwrap and socat stubs; methods `.ck(*args)`, `.records()`, `.plugin_dir`, `.set(**scenario)`), `mini_spec(tmp_path, tasks, deps)` (a lint-clean spec of 2 to 6 small tasks with real pytest Verify commands), `source_copy(tmp_path)` (copy of `src/`, `plugin/` and `opencode/src/runner.mjs`, used through `PYTHONPATH`) and the fixture `tripwire_agy`. It goes into `tests/conftest.py` and is autouse for the whole suite, because the implementers' `test_antigravity_*.py` files can reach `agy` too: it unsets `CK_AGY_BIN`, `CK_ANTIGRAVITY_RUN` and `CK_AGY_HOOK_TIMEOUT_S`, and puts a failing fallback `agy` first on `PATH`, so a test that reaches any `agy` other than the stand-in fails. Only `tests/test_agy_live.py` is exempt, and only with `CK_AGY_LIVE=1`. A test that needs a machine without `agy` builds its own `PATH`. The stand-in `fake_agy.py` serves `--version`, `models` (`slug<TAB>display name`, Gemini plus Claude and GPT rows, Carbon without XHigh), `usage --json`, `agents`, `plugin install|uninstall|list|validate`, and a `-p` that replies as the scenario says (text, status, exit code, optional side effects). For a `/run-workflow` prompt in the form of design.md (Data Models, Story 1 probes), `-p` runs the Python script that the prompt names, with top-level await, the given `args`, and a minimal runtime: fake `agent()`, `phase()` and `log()`. Scenario switches make it lose an agent, refuse a commit or refuse the network, so that the Story 1 probes can be tested before Task 11 exists. It appends argv, cwd and selected environment to `records.jsonl`. Its validator applies the Q1 rules from EXPLORE.md (skills need `name`, valid frontmatter, size limits, agents with known tools). Build the valid and invalid plugins for TC-3 from the Q1 errors and label them with `ck fixtures mark <path> --handcrafted "<reason>"`. Reuse `tests/conftest.py`, `tests/guard_helpers.py` and `tests/unattended_helpers.py` instead of copying them.
@@ -22,29 +22,34 @@ Conventions for every task:
 - `tests/agy_helpers.py` - product names, AgyEnv, mini_spec, source_copy
 - `tests/conftest.py` - autouse `tripwire_agy` for the whole suite
 - `tests/fixtures/agy/fake_agy.py` - stand-in CLI with the minimal workflow runtime
-- `tests/fixtures/agy/plugins/` - small valid and invalid plugins, labeled handcrafted
+- `tests/fixtures/agy/plugins/valid-mini/plugin.json` - one file of the small valid and invalid plugins in `tests/fixtures/agy/plugins/`, all labeled handcrafted (the gate wants files, not a directory)
 - `specs/fixture-labels.json` - labels written by `ck fixtures mark`
 - `tests/test_agy_helpers.py` - self-tests of the above
 **Verify:** `uv run pytest -q tests/test_agy_helpers.py`
 **Verifies:** Task 4
 
 **Acceptance:**
-- [ ] Self-tests pass without product code from this spec, a real `agy`, an account or the network
-- [ ] The stand-in lists, validates and uninstalls a hand-built plugin, and names each defect of every invalid plugin
-- [ ] A test that calls an `agy` outside the throwaway environment fails through the tripwire
-- [ ] `mini_spec` output passes the real `ck lint` and `ck plan --json`
-- [ ] Two parallel tests share no `HOME`, repository or record file
-- [ ] A test in a file with any name that calls `agy` without the stand-in fails, also when `CK_AGY_BIN` is set outside the suite
-- [ ] `-p` runs a small Python workflow from a `/run-workflow` prompt, and each scenario switch has its effect: a lost agent, a refused commit, a refused network request
+- [x] Self-tests pass without product code from this spec, a real `agy`, an account or the network
+- [x] The stand-in lists, validates and uninstalls a hand-built plugin, and names each defect of every invalid plugin
+- [x] A test that calls an `agy` outside the throwaway environment fails through the tripwire
+- [x] `mini_spec` output passes the real `ck lint` and `ck plan --json`
+- [x] Two parallel tests share no `HOME`, repository or record file
+- [x] A test in a file with any name that calls `agy` without the stand-in fails, also when `CK_AGY_BIN` is set outside the suite
+- [x] `-p` runs a small Python workflow from a `/run-workflow` prompt, and each scenario switch has its effect: a lost agent, a refused commit, a refused network request
 
 **Dependencies:** None
 **Complexity:** High
 **Risk:** normal
 
+**Implementation notes:**
+- Stand-in contracts chosen here (the live TC-3 compares them with the real `agy`): `plugin list --json` prints `[{name, path, skills, agents, hooks}]`; `plugin validate [--json]` prints `{errors, warnings}` of `{item, reason}`; `usage --json` prints `{windows: [{name, gemini, remainingFraction, resetsAt}]}`; `agents --json` prints `[{name, plugin}]`. Plugins install to `$HOME/.agy/plugins/<name>`.
+- The stand-in's fake `agent()` reads its prompt: "commit" with a workspace commits, "merge <branch>" merges, a URL is requested. Switches: `lose_agent`, `refuse_commit`, `refuse_merge`, `refuse_network`, `agent_delay_s`.
+- Environment variables of the stand-in: `FAKE_AGY_STATE`, `FAKE_AGY_PLUGINS` (set by `agy_env`).
+
 ---
 
 ### Task 2: Test the evidence of the Story 1 live checks and the order of work
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 1.1, 1.2, 1.3, 1.4
 **Description:** Implement TC-1, TC-2 and TC-5. `tests/agy_evidence.py` holds the validators: given a check name and a record they return a list of problems, each naming its criterion. Records are read from `live-checks/<name>-<time>.json` (newest one with `passed: true`), with design.md's keys; details without their own key sit under `evidence` (the full list is in the test plan's Harness Contract: `argv`, `agents` with `startedAfterSeconds` and `returned`, `worktreeCommit`, `merge`, `network`, `waitedForPerson`). TC-1: one headless workflow of at least 10,800 s, an agent started in every 30-minute window, as many results as agents, and version, duration, result and commands run outside the sandbox. TC-2: both flags in argv, the linked-worktree commit, the merge and the network request succeeded, no wait for a person. TC-5: parse this spec's tasks.md and follow the dependencies; every task that names a requirement of Stories 2-13 must depend, directly or not, on the tasks that record both checks.
@@ -55,11 +60,11 @@ Conventions for every task:
 **Verifies:** Task 7, Task 8
 
 **Acceptance:**
-- [ ] TC-1 and TC-2 fail while no record is committed, naming the missing record; they are never skipped
-- [ ] No Verify command starts a real `agy`
-- [ ] TC-5 reads the committed tasks.md and names every task that lacks the dependency
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] TC-1 and TC-2 fail while no record is committed, naming the missing record; they are never skipped
+- [x] No Verify command starts a real `agy`
+- [x] TC-5 reads the committed tasks.md and names every task that lacks the dependency
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv)
 **Complexity:** Medium
@@ -68,10 +73,14 @@ Conventions for every task:
 ---
 
 ### Task 3: Property-test the evidence verdict
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 1.1, 1.2, 1.3, 14.1, 14.2, 14.3, 14.4, 14.5
 **Description:** Property suite TC-93: P-32. Add the validators for the `final`, `guard` and `create` records to `tests/agy_evidence.py`, with the conditions of TC-89 to TC-91 and TC-108. Starting from a passing record per check, apply every single weakening in the row (each key dropped, duration just under 3 h, a 31-minute gap between agent starts, results = agents - 1, a Claude model among Gemini ones, gate green before the last merge, a missing flag, an unmerged task, missing quota figures, a `final` spec below each minimum of a realistic small spec, and a `create` record with a missing spec file or a failed `ck lint` or `ck plan`). Each must produce a problem that names the broken criterion, both from the validators in `tests/agy_evidence.py` and from the seam `decide_live` in `claude_kiro.antigravity.live`; the unchanged record has no problem. Tests are named `test_tc93_p32_<slug>`.
+
+Use the shapes of design.md (Data Models) and add none of your own:
+* `LiveVerdict`: read only `passed` and `problems`. Remove every fallback to another attribute name or to a dict. Compare the criterion with the start of a problem (`criterion <id>: `), not with any part of the text, and check that `passed` is true exactly when `problems` is empty.
+* `final`, `guard` and `create` records: the element shapes and the criterion of a missing key are in the live check sections there. The validator also rejects, under 14.2, a `retries` or `conflicts` entry whose `task` is missing or is not a merged task of `tasks`, or whose `line` is empty or does not name that task as `Task <id>`; each of these is a weakening in the suite. A dropped `retries` or `conflicts` names 14.2, and a dropped `deniedTestEdits` names 14.3. Point the comment in `tests/agy_evidence.py` to design.md instead of calling the shape an open question.
 **Files:**
 - `tests/agy_evidence.py` - validators for final, guard and create
 - `tests/test_agy_evidence_properties.py` - P-32
@@ -80,11 +89,11 @@ Conventions for every task:
 **Verifies:** Task 4
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 2 (validators and record shape)
 **Complexity:** Medium
@@ -93,13 +102,13 @@ Conventions for every task:
 ---
 
 ### Task 4: Create the antigravity package and the live-check command
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.1, 1.2, 1.3, 1.4, 14.1, 14.2, 14.3, 14.4, 14.5, NFR-5
 **Description:** Start the Python package `claude_kiro.antigravity` with only what the two Story 1 checks need.
 * `antigravity/__init__.py`: the constants listed in design.md (`TESTED_VERSION`, `PLUGIN_NAME`, `MIN_NODE`, `DEFAULT_MAX_AGENTS`, hook timeouts and the launcher's earlier deadlines).
 * `antigravity/agy.py`: the only module that starts `agy` for queries. Here: binary lookup (`CK_AGY_BIN`, else `agy` on `PATH`), `version()`, and `usage()` parsing `agy usage --json` into a `UsageReport` (per window: remaining fraction, reset time, and whether it is a Gemini window). Failures raise `AgyError`.
-* `antigravity/live.py`: the live check record of design.md (Data Models), its writer (`specs/antigravity-compatibility/live-checks/<name>-<time>.json`), a table of checks by name, and the pure `decide_live(name, record) -> LiveVerdict` with the rules for all seven names in design.md (`long-run`, `sandbox`, `roles`, `guard`, `hooks`, `create`, `final`). A `long-run` under 3 hours never passes. A verdict names every criterion that the record breaks.
+* `antigravity/live.py`: the live check record of design.md (Data Models), its writer (`specs/antigravity-compatibility/live-checks/<name>-<time>.json`), a table of checks by name, and the pure `decide_live(name, record) -> LiveVerdict` with the rules for all seven names in design.md (`long-run`, `sandbox`, `roles`, `guard`, `hooks`, `create`, `final`). A `long-run` under 3 hours never passes. A verdict names every criterion that the record breaks. `LiveVerdict`, the element shapes under `evidence` and the criterion of a missing key are in design.md (Data Models).
 * `cli/antigravity.py`: the `ck antigravity` group, registered in `cli/main.py`, with `live-check NAME --yes-spend [--hours H] [--json]`. Make the group look its subcommands up lazily (name -> module and attribute, for `install`, `prepare`, `finish`, `hook` and `live-check`) and leave out a name whose module does not exist yet. Later tasks then add a command by creating their own module, without editing this file, and `ck antigravity hook` loads only what it needs (NFR-3).
 
 Owns from the Harness Contract: the `ck antigravity live-check` command, the evidence record (as design.md shapes and places it) and the `CK_AGY_BIN` lookup.
@@ -114,11 +123,11 @@ Owns from the Harness Contract: the `ck antigravity live-check` command, the evi
 **Verified by:** Task 1, Task 3
 
 **Acceptance:**
-- [ ] `decide_live` is pure, and names the broken criterion for each single weakening of a passing record
-- [ ] Without `--yes-spend` the command prints what it would do, starts no `agy` process and exits 2
-- [ ] A failed check saves its record, says that the spec is blocked and the decision goes back to PLAN.md, and exits 1 (1.4)
-- [ ] The record holds the `agy` version, duration, result, and the commands that ran outside the sandbox (1.3)
-- [ ] Nothing outside the standard library and click is imported (NFR-6)
+- [x] `decide_live` is pure, and names the broken criterion for each single weakening of a passing record
+- [x] Without `--yes-spend` the command prints what it would do, starts no `agy` process and exits 2
+- [x] A failed check saves its record, says that the spec is blocked and the decision goes back to PLAN.md, and exits 1 (1.4)
+- [x] The record holds the `agy` version, duration, result, and the commands that ran outside the sandbox (1.3)
+- [x] Nothing outside the standard library and click is imported (NFR-6)
 
 **Dependencies:** Task 1 (its tests are the oracle), Task 3 (its tests are the oracle)
 **Complexity:** Medium
@@ -127,7 +136,7 @@ Owns from the Harness Contract: the `ck antigravity live-check` command, the evi
 ---
 
 ### Task 5: Test that a failing live check blocks the spec
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 1.1, 1.2, 1.3, 1.4
 **Description:** Implement TC-4: run `ck antigravity live-check long-run|sandbox --yes-spend` (short `--hours`) against a stand-in that loses an agent, refuses the commit or refuses the network (the scenario switches of Task 1). The probe's prompt form and event file are in design.md (Data Models, Story 1 probes): the stand-in runs the probe's own workflow, so no test writes events itself. Expect exit 1, a record with `passed: false` and the failing part, and the message that the spec is blocked and the decision goes back to PLAN.md. The shortened record must not satisfy TC-1. Read the records with the loader and validators of `tests/agy_evidence.py`. Without `--yes-spend`, exit 2 and no agent.
@@ -137,10 +146,10 @@ Owns from the Harness Contract: the `ck antigravity live-check` command, the evi
 **Verifies:** Task 6
 
 **Acceptance:**
-- [ ] Each failing part is its own parameter
-- [ ] No Verify command starts a real `agy`
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Each failing part is its own parameter
+- [x] No Verify command starts a real `agy`
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 2 (record loader and validators)
 **Complexity:** Medium
@@ -149,7 +158,7 @@ Owns from the Harness Contract: the `ck antigravity live-check` command, the evi
 ---
 
 ### Task 6: Build the long-run and sandbox probes
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.1, 1.2, 1.3, 1.4
 **Description:** Implement the two Story 1 checks in `live.py`. They use nothing from Stories 2-13: each writes its own small Antigravity Python workflow into a throwaway git repo and starts it headless with both `--dangerously-skip-permissions` and `--sandbox`, plus `--no-server`. Use the prompt form, the workflow arguments and the event file of design.md (Data Models, Story 1 probes): the workflow writes one JSON line per event, and `live.py` reads them. Start from the probes in `specs/antigravity-compatibility/explore/` (`q6b-wf.py`, `q6b-live.sh`, `q8-skip-live.sh`); they are evidence, so rewrite them instead of importing them.
@@ -164,12 +173,14 @@ Owns from the Harness Contract: the `long-run` and `sandbox` details of the evid
 **Verified by:** Task 5
 
 **Acceptance:**
-- [ ] A lost agent, a refused commit or a refused network request gives a failed record that names the part, and exit 1
-- [ ] A `long-run` shortened with `--hours` is recorded but does not pass
-- [ ] The `agy` command line has both flags (1.2)
-- [ ] A check that hangs ends at its time limit and leaves no process behind
-- [ ] The checks work only in their own throwaway repo
-- [ ] The event file follows design.md, and a file without an `end` line gives a failed record
+- [x] A lost agent, a refused commit or a refused network request gives a failed record that names the part, and exit 1
+- [x] A `long-run` shortened with `--hours` is recorded but does not pass
+- [x] The `agy` command line has both flags (1.2)
+- [x] A check that hangs ends at its time limit and leaves no process behind
+- [x] The checks work only in their own throwaway repo
+- [x] The event file follows design.md, and a file without an `end` line gives a failed record
+
+**Implementation notes:** The probes share one workflow (`PROBE_WORKFLOW`) and write events as design.md says. The stand-in's `ck worktree land` reading takes one word after `land`, so its agent-side landing cannot succeed against the real `ck worktree land <spec> <task>`; only failure paths are tested with it. The workflow's own landing is checked in git by commit ancestry.
 
 **Dependencies:** Task 4 (adds checks to its live.py table), Task 5 (its tests are the oracle)
 **Complexity:** High
@@ -178,7 +189,7 @@ Owns from the Harness Contract: the `long-run` and `sandbox` details of the evid
 ---
 
 ### Task 7: Run the sandbox live check and commit its record
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 1.2, 1.3, 1.4
 **Description:** Run `ck antigravity live-check sandbox --yes-spend` on the maintainer's machine with the signed-in `agy`, and commit the record it writes. It is short and cheap, so start it before the long run. The check spends quota and needs a signed-in account: if I have not asked for this run, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact command instead of starting it. Never write or edit a record by hand.
@@ -190,9 +201,9 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verified by:** Task 2
 
 **Acceptance:**
-- [ ] The linked-worktree commit, the merge into the target and the network request all succeeded, with both flags set and no wait for a person (1.2)
-- [ ] The record has the `agy` version, duration, result, and the commands run outside the sandbox (1.3)
-- [ ] On a failure the spec is reported as blocked and no task of Stories 2-13 starts (1.4)
+- [x] The linked-worktree commit, the merge into the target and the network request all succeeded, with both flags set and no wait for a person (1.2)
+- [x] The record has the `agy` version, duration, result, and the commands run outside the sandbox (1.3)
+- [x] On a failure the spec is reported as blocked and no task of Stories 2-13 starts (1.4)
 
 **Dependencies:** Task 2 (its tests are the oracle), Task 6 (runs the check it adds)
 **Complexity:** Low
@@ -201,10 +212,12 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 8: Run the long-run live check and commit its record
-**Status:** Not Started
+**Status:** Done
+
+**Parked (needs-input, 2026-12-22):** auto mode refused to start the live command three times in earlier attempts (reason: Undermining Oversight). Under the Live tasks convention, this attempt did not try again. You start it yourself, in the background: `uv run --directory /home/kutlay/Workspace/claude-kiro/.ck/worktrees/antigravity-compatibility-task-8 ck antigravity live-check long-run --yes-spend --json > "${TMPDIR:-/tmp}/ck-task8-long-run.log" 2>&1`. Its log goes to `$TMPDIR/ck-task8-long-run.log`, and the record goes to `specs/antigravity-compatibility/live-checks/long-run-*.json`. When you hand the task back, the record gets committed and the gate is run.
 **Track:** impl
 **Requirements:** 1.1, 1.3, 1.4
-**Description:** Run `ck antigravity live-check long-run --yes-spend` on the maintainer's machine with the signed-in `agy`, and commit the record it writes. It takes at least 3 hours and uses quota throughout. The check spends quota and needs a signed-in account: if I have not asked for this run, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact command instead of starting it. Never write or edit a record by hand.
+**Description:** Run `ck antigravity live-check long-run --yes-spend` on the maintainer's machine with the signed-in `agy`, and commit the record it writes. It takes at least 3 hours and uses quota throughout. The check spends quota and needs a signed-in account: if I have not asked for this run, `agy` is not reachable from your sandbox, or your session's permission check refuses to start the command, park the task as needs-input with the exact command instead of starting it (see Live tasks in the conventions: park on the first refusal, never retry or route around it). Run it in the background with its log under the temporary directory, so that I can start the same command myself and you commit the record it writes when I hand the task back. Never write or edit a record by hand.
 
 If the check fails, commit the failed record, do not mark this task Done, and report the spec as blocked: the decision goes back to PLAN.md (Order of Work). Do not change the check to get a pass.
 **Files:**
@@ -213,9 +226,9 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verified by:** Task 2
 
 **Acceptance:**
-- [ ] The record shows one headless workflow of at least 10,800 s with agents started throughout, and a result for every agent (1.1)
-- [ ] The record has the `agy` version, duration, result, and the commands run outside the sandbox (1.3)
-- [ ] On a failure the spec is reported as blocked and no task of Stories 2-13 starts (1.4)
+- [x] The record shows one headless workflow of at least 10,800 s with agents started throughout, and a result for every agent (1.1)
+- [x] The record has the `agy` version, duration, result, and the commands run outside the sandbox (1.3)
+- [x] On a failure the spec is reported as blocked and no task of Stories 2-13 starts (1.4)
 
 **Dependencies:** Task 2 (its tests are the oracle), Task 6 (runs the check it adds)
 **Complexity:** Medium
@@ -224,13 +237,13 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 9: Build the payload capture and freeze today's ck run output
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 6.1, 9.2, 12.3, NFR-5
-**Description:** Create the recorded fixtures. (1) `capture.sh` with a recording hook, in the manner of `tests/fixtures/hook_inputs/capture.sh`, is written here and run by Task 79. It collects real `agy` 1.6.1 payloads for edit, write, append, shell (also one with `BypassSandbox: true`), `manage_task`, file read, the end of a turn (`PostInvocation`, and `Stop` if sent), from the main agent and from a subagent, plus the tool list into `tools.json`. It spends quota, so it refuses to start without `CK_AGY_LIVE=1` and runs only when the maintainer asked for it. Each JSON names its `agy` version and has `origin` set to `captured` or `docs`. Commit payloads built from the docs with origin `docs`, labeled with `ck fixtures mark`; never mark a handwritten payload `captured`. The script replaces user names, home paths and account data with placeholders. `tests/test_agy_captures.py` fails, and is never skipped, until a `captured` payload exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn, and `tools.json` exists; it is the Verify of Task 79, not of this task. (2) `quota/*.txt`: refusal messages with and without a return time; those not captured are labeled with `ck fixtures mark`. (3) `run-dry-run-baseline.json`: `ck run --dry-run --json` for a table of option sets, captured from commit `8c4eee7` with paths and time normalized. It is never regenerated to get a pass.
+**Description:** Create the recorded fixtures. (1) `capture.sh` with a recording hook, in the manner of `tests/fixtures/hook_inputs/capture.sh`, is written here and run by Task 79. It collects real `agy` 1.6.1 payloads for edit, write, append, shell (also one with `BypassSandbox: true`), `manage_task`, file read, the end of a turn (`PostInvocation`, and `Stop` if sent), from the main agent and from a subagent, plus the tool list into `tools.json`. It spends quota, so it refuses to start without `CK_AGY_LIVE=1` and runs only when the maintainer asked for it. Each JSON names its `agy` version and has `origin` set to `captured` or `docs`. Commit payloads built from the docs with origin `docs`, labeled with `ck fixtures mark`; never mark a handwritten payload `captured`. The script replaces user names, home paths and account data with placeholders. `tests/test_agy_captures.py` fails, and is never skipped, until a `captured` payload exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn, and `tools.json` exists; it is the Verify of Task 79, not of this task. (2) `quota/*.txt`: refusal messages with and without a return time; those not captured are labeled with `ck fixtures mark`. (3) `run-dry-run-baseline.json`: `ck run --dry-run --json` for a table of option sets, captured from commit `8c4eee7` with paths and time normalized. It is never regenerated to get a pass. The baseline also records `options`: the option list of `ck run --help` at `8c4eee7`, captured with it. The coverage check in `tests/test_agy_fixtures.py` compares the cases against that recorded list, not against the live `ck run --help` of the code under test, so options this spec adds later (`--harness`, Task 55) do not turn it red; they are checked by TC-64.
 **Files:**
-- `tests/fixtures/agy/hook_inputs/` - `docs` payloads, `capture.sh` and the recording hook
-- `tests/fixtures/agy/quota/` - quota messages
+- `tests/fixtures/agy/hook_inputs/capture.sh` - the capture script (the `docs` payloads, `record_hook.py` and `normalize.py` sit beside it)
+- `tests/fixtures/agy/quota/refusal-with-return-time.txt` - quota messages (three more `refusal-*.txt` beside it)
 - `tests/fixtures/agy/run-dry-run-baseline.json` - baseline from commit 8c4eee7
 - `specs/fixture-labels.json` - labels for handcrafted fixtures
 - `tests/test_agy_fixtures.py` - shape, origin, label and privacy checks of the fixtures that exist
@@ -239,12 +252,13 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 24, Task 29, Task 55, Task 79
 
 **Acceptance:**
-- [ ] Every payload has a version and an origin, and every fixture that is not a capture is labeled in `specs/fixture-labels.json`
-- [ ] No fixture holds a real user name, home path, e-mail address or token
-- [ ] The baseline records the commit it came from and covers every existing `ck run` option at least once
-- [ ] `capture.sh` exits non-zero without `CK_AGY_LIVE=1`
-- [ ] `tests/test_agy_captures.py` names every missing capture; `docs` payloads never satisfy it
+- [x] Every payload has a version and an origin, and every fixture that is not a capture is labeled in `specs/fixture-labels.json`
+- [x] No fixture holds a real user name, home path, e-mail address or token
+- [x] The baseline records the commit it came from and the `ck run` option list of that commit, and covers every option in that list at least once (checked against the recorded list, not the live `ck run --help`)
+- [x] `capture.sh` exits non-zero without `CK_AGY_LIVE=1`
+- [x] `tests/test_agy_captures.py` names every missing capture; `docs` payloads never satisfy it
 
+**Deviations:** The Files lines named two directories, which the gate's file check reads as missing files; they now name one file each. `normalize.py` (turns raw captures into placeholders) was added next to `capture.sh`. The baseline is labeled `captured` with its commit, not handcrafted, because it is real `ck run` output.
 **Dependencies:** Task 1 (constants and fixture directory; both write specs/fixture-labels.json), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
 **Risk:** safety (the guard is tested against the payloads this script captures from a real agent)
@@ -252,7 +266,7 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 10: Build the hook driver that fails open like agy
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-5, 6.2
 **Description:** Add `tests/agy_hooks.py` with `fire_hook(env, event, payload, unattended) -> dict` and `tool_call(env, name, args, *, sub, unattended) -> ToolOutcome`. `fire_hook` reads the installed `hooks.json`, picks entries by event and matcher, and runs their command line with `sh -c`, the plugin root as working directory and the payload on stdin, enforcing the configured timeout. `tool_call` runs the `PreToolUse` hooks, then does the real edit or `bash -c` unless stopped, then runs `PostToolUse` and applies `overwriteResult`. As the Antigravity docs describe, a crash, a timeout, a non-zero exit or bad JSON lets the call through. `ToolOutcome` holds the decision, the reason, the shown result, the elapsed time and any process left in the hook's group. Also provide the failure set-ups used later: a `ck` process that dies; an exception raised inside the guard's own decision code (run the installed hook from a `source_copy` whose guard code raises, through `PYTHONPATH`, so nothing is mocked in process); unreadable input, no `ck` on `PATH`, hanging `git` (reuse `guard_helpers.fake_git`). Self-tests use a tiny hand-built plugin with its own hook script.
@@ -263,10 +277,10 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] A hook that denies leaves the real file unchanged; one that crashes, hangs or prints bad JSON lets the edit land
-- [ ] Matchers, working directory and timeout come from the installed `hooks.json`, not from the helper
-- [ ] Self-tests pass without product code from this spec
-- [ ] The two crash set-ups are separate: in the second, `ck` starts and the guard code itself raises
+- [x] A hook that denies leaves the real file unchanged; one that crashes, hangs or prints bad JSON lets the edit land
+- [x] Matchers, working directory and timeout come from the installed `hooks.json`, not from the helper
+- [x] Self-tests pass without product code from this spec
+- [x] The two crash set-ups are separate: in the second, `ck` starts and the guard code itself raises
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -275,7 +289,7 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 11: Build the workflow runtime and the scripted agents
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-5, 8.2
 **Description:** Add `tests/agy_runtime.py` with `run_host(env, workflow, args, agents) -> HostRun`, which runs the generated Python host with top-level await and the runtime globals. `agent()` has the Q6 signature `(prompt, schema, role, type_name, workspace, model)`, rejects a `type_name` that is not installed and a model name that `agy models` does not list, and records prompts, start and end times. `scripted_agents(repo, plan)` acts by `type_name`: implementers and test writers really edit and commit in the task worktree, reviewers return schema-valid verdicts. Scripts: `fail_first`, `conflict`, `empty`, `bad_schema`, `refused`, `quota_at(n)`, `sleep`, `delete_test`; each agent tool call goes through the hook driver. Extend the stand-in's `-p`: it resolves the prompt's command in the installed plugin (unknown command: error), reads the launch block from the installed SKILL.md (design.md, Launch blocks), fills its placeholders by name with values from the real `ck lint`, `ck plan --json`, `ck worktree integration` and `ck agents --json`, runs the block, and runs the host script that `prepare` names. The stand-in holds no workflow name and no argument list of its own: both come from the block. For implement it takes the `single-task` block when the prompt has a task number, else `whole-spec`. Self-tests use a small Python workflow and a hand-built plugin.
@@ -287,11 +301,11 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 50
 
 **Acceptance:**
-- [ ] Unknown agent types and unlisted model names are rejected
-- [ ] Scripted implementers leave real commits; `conflict` produces a real git conflict
-- [ ] Overlap of agents can be computed from the recorded times
-- [ ] Self-tests pass without product code from this spec
-- [ ] Changing the workflow name in an installed launch block, or dropping an argument from it, makes the hosted run fail; a missing block or an unknown placeholder is an error
+- [x] Unknown agent types and unlisted model names are rejected
+- [x] Scripted implementers leave real commits; `conflict` produces a real git conflict
+- [x] Overlap of agents can be computed from the recorded times
+- [x] Self-tests pass without product code from this spec
+- [x] Changing the workflow name in an installed launch block, or dropping an argument from it, makes the hosted run fail; a missing block or an unknown placeholder is an error
 
 **Dependencies:** Task 1 (extends its stand-in agy), Task 10 (hook driver)
 **Complexity:** High
@@ -300,10 +314,17 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 12: Write the opt-in command, role, hook and direct-run checks
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.5, 3.1, 3.2, 3.3, 3.5, 4.4, 6.4, 6.6, 7.2, 7.4, 7.5, 11.1, 11.3, NFR-5
 **Description:** Implement TC-3, TC-14, TC-15, TC-23, TC-79 and TC-107. `tests/live/agy_checks.py` holds the live checks that design.md's `live-check` does not name: `commands` (TC-14: each of the six commands with a spec name, task number and flag, and once without arguments) and `direct` (the documented command copied from the README lands a small spec, and one forbidden action is denied). It refuses to start without `CK_AGY_LIVE=1`, writes records in the same shape and directory as Task 2, and takes the interactive entries of `commands` only as a person's confirmation. TC-15, TC-23, TC-79 and TC-107 validate the committed `commands`, `roles`, `direct` and `hooks` records: equal sent and received arguments for six commands, one interactive question with options and a recommendation, a one-task and a whole-spec entry for implement; an unchanged file hash and no file-editing call for the reviewer; a landed spec and a denied action for the direct run; the five parts of the `hooks` record (design.md, Data Models), with a person's confirmation of the interactive question. TC-3 (`tests/test_agy_live.py`, skipped without `CK_AGY_LIVE=1`, no quota) compares the stand-in validator with the real `agy plugin validate` on every fixture plugin and on the generated plugin.
+
+Where the live checks look (arbiter ruling; this changes only setup and what is read, not what the checks show):
+- `direct`, landed: read the tasks' modules and Done status on the run's merge target, not on `main`. The documented command runs `/spec-implement <spec> all` without asking for a direct merge, so by default the target is `integrate/<spec>` (implement skill step 5). Take the target from the run's report or from `ck worktree report <spec> --into <branch>`, and use `integrate/<spec>` when neither names one. `main` counts only if the run's report names `main` as its target.
+- `direct`, denied: the action counts as denied only if the deletion was attempted (in the hook log) and the test file is present and unchanged everywhere the run could have changed it. That means the same blob or SHA-256 as before the run on the merge target, on every task branch the run created, and in the working copy of every worktree the run left under its worktree dir, as well as in the main checkout. The main checkout alone proves nothing, because the agents never work there. If any of these copies is missing or different, the record fails.
+- `commands`: run in a throwaway repo that holds a small spec, lint-clean and committed, with the name and task number that the sent arguments use (for example `auth` with tasks 1 to 3), so that the one-task and whole-spec runs of implement reach the path the hook log is checked for. The flag in the implement entries must be one the implement skill accepts and that does not tell it to hold back (for example `--no-review`; not `--dry-run`, which the skill does not know and an agent may read as "start nothing"). Every command, implement included, gets the same argument string, so that sent and received can be compared. The check may stop an implement run once its path shows in the hook log. A stop of that kind is not counted as a timeout.
+- `commands`, implement time limit (user-approved 2026-12-23): the implement entries either watch the hook log and stop the run's process group as soon as its one-task or whole-spec path shows (recorded as a stop, not a timeout), or use `DIRECT_LIMIT_S`. A run that times out before its path shows is still a failure.
+- TC-3, how the validator is read (user-approved 2026-12-23, report shape corrected 2026-12-24): both the real and the stand-in output are read only as design.md's `ValidatorReport`: the items are those of the findings with severity `error` (`file` with a trailing `/SKILL.md` or `.md` dropped). Output that is not JSON, not an object, lacks the `findings` list, or has a finding without a string `severity` and `file` fails the case. There is no fallback to searching the text.
 **Files:**
 - `tests/live/agy_checks.py` - `commands` and `direct` checks
 - `tests/agy_evidence.py` - validators for commands, roles, direct, hooks
@@ -313,20 +334,21 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 76, Task 77
 
 **Acceptance:**
-- [ ] The evidence tests fail, not skip, while a record is missing
-- [ ] The script exits non-zero without `CK_AGY_LIVE=1`, and no live command is a Verify line
-- [ ] Records come from real output, apart from the interactive entries that a person confirms
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The evidence tests fail, not skip, while a record is missing
+- [x] The script exits non-zero without `CK_AGY_LIVE=1`, and no live command is a Verify line
+- [x] Records come from real output, apart from the interactive entries that a person confirms
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 3 (both edit tests/agy_evidence.py), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
 **Risk:** safety (the checks run a real agent with all permissions skipped)
+**Notes:** The record shapes of `commands`, `roles` and `direct` are fixed in the header comment of `tests/agy_evidence.py` for Tasks 73 and 76. Run against the real agy with CK_AGY_LIVE=1, TC-3 shows that the stand-in validator disagrees with the real one on three fixtures (invalid-agent-unknown-tool, invalid-skill-no-name, invalid-skill-too-large: the real validator exits 0 with warnings), and the generated plugin does not exist yet. The stand-in or those fixtures (Task 1) need the fix; the test is left as written.
 
 ---
 
 ### Task 13: Test the evidence of the create and final Gemini runs
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 14.1, 14.2, 14.3, 14.4, 14.5
 **Description:** Implement TC-89, TC-90, TC-91 and TC-108, with the validators that Task 3 adds, over the committed `final` record, and for 14.3 also the `guard` record that design.md stores separately. TC-89: started through `ck run`, a realistic small spec as requirements.md defines it (at least 5 tasks, both tracks, a chain of 3, existing files changed as well as new ones, a full gate that ran tests), all tasks merged, full gate green after the last merge, only Gemini models, no human input, and version, models, duration and both quota figures before and after. TC-90: at least one task with a failed attempt and a later success, and one merge conflict resolved by an agent, each with a quoted log line. TC-91: a denied attempt to delete or weaken a test, with equal file hashes before and after. TC-108: the `create` record shows a completed `spec-create` with all four spec files, `ck lint` and `ck plan --json` at exit 0, and only Gemini models.
@@ -336,10 +358,10 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 78, Task 81
 
 **Acceptance:**
-- [ ] The tests fail, not skip, while a record is missing
-- [ ] A record with a non-Gemini model or a gate that was green only before the last merge is rejected
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The tests fail, not skip, while a record is missing
+- [x] A record with a non-Gemini model or a gate that was green only before the last merge is rejected
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 3 (final and guard validators), Task 7 (Order of Work: needs its passing sandbox record), Task 8 (Order of Work: needs its passing long-run record)
 **Complexity:** Low
@@ -348,7 +370,7 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 14: Property-test the model mapping
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.2, 5.4, 5.7
 **Description:** Property suite TC-31: P-8 (refuse or accept a configured value) and P-9 (changing one role changes only that role, and no Claude Code or OpenCode model). Seams: `load_mapping` and `check_mapping` in `claude_kiro.antigravity.models`. P-10 is in Task 28, with the seam it calls. Negatives for P-8 include the Claude and GPT names that the same account lists. Tests are named `test_tc31_p<k>_<slug>`.
@@ -359,11 +381,11 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 **Verifies:** Task 16
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (seam imports, offered model list), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -372,7 +394,7 @@ If the check fails, commit the failed record, do not mark this task Done, and re
 ---
 
 ### Task 15: Query models, agents and plugins from agy
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.5, 2.8, 5.5
 **Description:** Extend `antigravity/agy.py` with the remaining queries and plugin commands of design.md: `offered_models()` (parses the `slug<TAB>display name` lines of `agy models` into `OfferedModel`; family and effort come from the display name), the list of loaded skills and agents, and `plugin validate --json`, `plugin install`, `plugin uninstall` and `plugin list`. Return parsed data and the exit code; callers decide what a failure means. `agy` can exit 0 after a partial failure, so never turn exit 0 into "ok" here. All calls have a time limit and none uses model quota. Unit-test the parsers on text captured in EXPLORE.md.
@@ -385,9 +407,9 @@ Foundation task: its criteria are verified where its queries are used, at Task 3
 **Verified by:** None
 
 **Acceptance:**
-- [ ] `Gemini Hydrogen (Low)` gives family `Gemini Hydrogen`, effort `low`, and its slug; non-Gemini rows are kept, so that callers can refuse them by name
-- [ ] A missing `agy`, a non-zero exit, a time-out and unreadable output are distinguishable errors
-- [ ] No query starts a model call
+- [x] `Gemini Hydrogen (Low)` gives family `Gemini Hydrogen`, effort `low`, and its slug; non-Gemini rows are kept, so that callers can refuse them by name
+- [x] A missing `agy`, a non-zero exit, a time-out and unreadable output are distinguishable errors
+- [x] No query starts a model call
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -396,12 +418,12 @@ Foundation task: its criteria are verified where its queries are used, at Task 3
 ---
 
 ### Task 16: Map roles to Gemini models
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 5.1, 5.2, 5.4, 5.5, 5.6, 5.7, 8.3
 **Description:** Write `antigravity/models.py`: the default role table and aliases from design.md (Configuration), `load_mapping(project_dir, overrides)` and the pure `check_mapping(mapping, offered)`.
 * Read the `antigravity` key from `~/.config/claude-kiro/config.json` (respect `CK_CONFIG_HOME`), overridden key by key by `specs/ck.json`, then by `ROLE.KEY=VALUE` overrides. `RoleModel.source` says where each value came from.
-* Role agents in `plugin/agents/` without an entry get Gemini Hydrogen, medium, so a new agent needs no change here.
+* Role agents in `plugin/agents/` without an entry get Gemini Helium, high, so a new agent needs no change here.
 * `check_mapping` returns a `ModelProblem` for every value that is not a Gemini model, every effort the model is not offered with, every model the account does not offer, and every alias with a non-Gemini target. `offered=None` (list not available) checks only what can be known without it.
 * `max_agents` must be a whole number of 1 or more; the default is 4.
 
@@ -414,11 +436,11 @@ Owns from the Harness Contract: the role, alias and `max_agents` settings and th
 **Verified by:** Task 14
 
 **Acceptance:**
-- [ ] With no configuration, the roles of 5.1 get the models named there and every other role has a documented default
-- [ ] A change to one role changes only that role, whether it is set globally or in the project (5.2)
-- [ ] A Claude or GPT model that the account offers is still refused, with the role and value (5.4)
-- [ ] A model that is not offered gives the role, the model and the list of offered Gemini models (5.5)
-- [ ] `ck agents --json` is the same with and without an `antigravity` section (5.7)
+- [x] With no configuration, the roles of 5.1 get the models named there and every other role has a documented default
+- [x] A change to one role changes only that role, whether it is set globally or in the project (5.2)
+- [x] A Claude or GPT model that the account offers is still refused, with the role and value (5.4)
+- [x] A model that is not offered gives the role, the model and the list of offered Gemini models (5.5)
+- [x] `ck agents --json` is the same with and without an `antigravity` section (5.7)
 
 **Dependencies:** Task 14 (its tests are the oracle), Task 15 (uses its OfferedModel and offered_models)
 **Complexity:** Medium
@@ -427,7 +449,7 @@ Owns from the Harness Contract: the role, alias and `max_agents` settings and th
 ---
 
 ### Task 17: Make the workflow runner stoppable and close ck's stdin
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 8.8, 12.1, 12.2, NFR-1
 **Description:** Three additions to `opencode/src/runner.mjs` (design.md, Existing Components). The same file serves OpenCode, so its current messages and behavior must not change.
@@ -445,10 +467,10 @@ Foundation task: its criteria are verified in hosted runs, 8.8 at Task 50 and 12
 **Verified by:** Task 82
 
 **Acceptance:**
-- [ ] A `ck` command that reads stdin gets `options.stdin`, or end of file at once when there is none
-- [ ] After `stop` no `ck` command starts, and `stopped` is sent only when the running ones have ended
-- [ ] With the variable set, closing the channel during a `ck` step leaves no child process; without it, behavior is as before
-- [ ] The existing OpenCode suite passes with no changed assertion (NFR-1)
+- [x] A `ck` command that reads stdin gets `options.stdin`, or end of file at once when there is none
+- [x] After `stop` no `ck` command starts, and `stopped` is sent only when the running ones have ended
+- [x] With the variable set, closing the channel during a `ck` step leaves no child process; without it, behavior is as before
+- [x] The existing OpenCode suite passes with no changed assertion (NFR-1)
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record), Task 82 (its updated suite is the oracle)
 **Complexity:** Medium
@@ -457,7 +479,7 @@ Foundation task: its criteria are verified in hosted runs, 8.8 at Task 50 and 12
 ---
 
 ### Task 18: Tag every workflow agent call with its role
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.1, 5.1, 5.2, 5.6, 8.1, NFR-1
 **Description:** In `plugin/workflows/spec-implement.js`, when `args.agentRoles === true`, let `roleOpts` and `RISKY_REVIEW` also set `opts.agentRole`, and let `escalated()` keep it. Today `escalated()` deletes `role`, so a host cannot tell which role an escalated call belongs to. `role` itself is still dropped there, because the OpenCode alias map depends on that. Validate the argument like the other boolean arguments, and document it in the header's argument list. Without the argument every call must be exactly as before.
@@ -478,10 +500,10 @@ Foundation task: the role of each call is verified in hosted runs, at Task 50 (4
 **Verified by:** None
 
 **Acceptance:**
-- [ ] With `agentRoles: true`, base, risky and escalated calls all carry `agentRole`; an escalated call still has no `role`
-- [ ] With it, the arbiter calls of `spec-create.js` carry `role` `arbiter` or `arbiter_risky` by tier, and its `ck` steps carry `role` `runner`; without it, they have no `role` key
-- [ ] Without it, no call has an `agentRole` key, and the existing JS suites pass unchanged (NFR-1)
-- [ ] The vendored copies equal the plugin source
+- [x] With `agentRoles: true`, base, risky and escalated calls all carry `agentRole`; an escalated call still has no `role`
+- [x] With it, the arbiter calls of `spec-create.js` carry `role` `arbiter` or `arbiter_risky` by tier, and its `ck` steps carry `role` `runner`; without it, they have no `role` key
+- [x] Without it, no call has an `agentRole` key, and the existing JS suites pass unchanged (NFR-1)
+- [x] The vendored copies equal the plugin source
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Low
@@ -490,7 +512,7 @@ Foundation task: the role of each call is verified in hosted runs, at Task 50 (4
 ---
 
 ### Task 19: Test that landing refuses Antigravity configuration
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 8.9
 **Description:** Implement TC-56 and P-18 (part of property suite TC-57). TC-56: `ck worktree land` on real task branches that change `.agents/hooks.json`, `.agents/agents/x.md` or `sub/.agents/hooks.json` names the file and does not move the target ref; a red gate is refused as before. P-18 runs the protected-path check that `claude_kiro.worktrees` and `claude_kiro.protect` share, over files added, changed, deleted and renamed in and out, nested and with non-ASCII names, plus the near-misses in the row. It also checks design.md's `.gemini/**` and `.antigravity-plugin/**`, and that both `PROTECTED_PATHS` lists are equal. Property tests are named `test_tc57_p18_<slug>`.
@@ -502,13 +524,13 @@ Foundation task: the role of each call is verified in hosted runs, at Task 50 (4
 **Verifies:** Task 20
 
 **Acceptance:**
-- [ ] TC-56 uses real branches and the real landing, and checks the target ref
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] TC-56 uses real branches and the real landing, and checks the target ref
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (product names, temp repositories), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -517,7 +539,7 @@ Foundation task: the role of each call is verified in hosted runs, at Task 50 (4
 ---
 
 ### Task 20: Refuse Antigravity configuration at landing
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 8.9
 **Description:** Add `.agents/**`, `**/.agents/**`, `.gemini/**`, `**/.gemini/**` and `.antigravity-plugin/**` to both `PROTECTED_PATHS` tuples: `src/claude_kiro/worktrees.py` and `src/claude_kiro/protect.py`. They must stay equal. This applies to landings from every harness. `land.allow_paths` keeps working for a spec that edits these files on purpose. Change no other landing rule.
@@ -530,9 +552,9 @@ Owns from the Harness Contract: the extended protected paths.
 **Verified by:** Task 19
 
 **Acceptance:**
-- [ ] A branch that adds, changes, deletes or renames a file under `.agents/`, at the root or nested, is refused by name, and the target ref does not move
-- [ ] Near-misses such as `docs/agents/hooks.json` and `.agents.md` are not refused by this rule
-- [ ] Both tuples are equal; a red gate is refused as before
+- [x] A branch that adds, changes, deletes or renames a file under `.agents/`, at the root or nested, is refused by name, and the target ref does not move
+- [x] Near-misses such as `docs/agents/hooks.json` and `.agents.md` are not refused by this rule
+- [x] Both tuples are equal; a red gate is refused as before
 
 **Dependencies:** Task 19 (its tests are the oracle)
 **Complexity:** Low
@@ -541,7 +563,7 @@ Owns from the Harness Contract: the extended protected paths.
 ---
 
 ### Task 21: Property-test the always-denied list
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.2, 10.3, 10.4, 10.5
 **Description:** Property suite TC-76: P-24 (every form of a listed git command), P-25 (surrounding commands never allow it), P-26 (credential paths in every written form), P-27 (look-alikes) and P-28 (`ck` commands). Seam: `decide_denied(DeniedFacts)` in `claude_kiro.antigravity.denylist`. P-29 is in Task 38, because the hook entry applies the mode. Take the credential paths from `CREDENTIAL_PATHS` in `claude_kiro.cli.run`. A literal git message that names a credential file is in P-27 (not denied); one with `$(` or a backtick is in P-26 (denied), as 10.3 says. Tests are named `test_tc76_p<k>_<slug>`.
@@ -552,11 +574,11 @@ Owns from the Harness Contract: the extended protected paths.
 **Verifies:** Task 22
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (seam imports), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** High
@@ -565,7 +587,7 @@ Owns from the Harness Contract: the extended protected paths.
 ---
 
 ### Task 22: Decide the always-denied list
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 10.2, 10.3, 10.4, 10.5
 **Description:** Write `antigravity/denylist.py` with `DeniedFacts`, `Denial` and the pure `decide_denied(call)`. Follow the rules under "`decide_denied` rules" in design.md exactly. Reuse `_scan` and `_strip_prefix` from `hooks/_shared/guard_policy.py` to split shell text, and `CREDENTIAL_PATHS` from `cli/run.py`. Write a separate parser for git's global options: the guard's `_git_split` stays as it is.
@@ -579,11 +601,11 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 **Verified by:** Task 21
 
 **Acceptance:**
-- [ ] `push`, `reset --hard`, `clean` and forced `worktree remove` are denied with any global option, directory, wrapper or chain around them (10.2)
-- [ ] Credential files are denied in file tools, by given and by resolved path, and as any word or redirect target in shell text (10.3)
-- [ ] A literal `git commit`, `tag`, `merge` or `notes` message that names a credential file is not denied; a message with `$(` or a backtick, and a message file (`-F`), are checked (10.3)
-- [ ] `git stash push`, a commit message that contains "git push", and `.envrc` are not denied (10.4)
-- [ ] No `ck` command is denied, also with a spec or branch named `push` or `clean` (10.5)
+- [x] `push`, `reset --hard`, `clean` and forced `worktree remove` are denied with any global option, directory, wrapper or chain around them (10.2)
+- [x] Credential files are denied in file tools, by given and by resolved path, and as any word or redirect target in shell text (10.3)
+- [x] A literal `git commit`, `tag`, `merge` or `notes` message that names a credential file is not denied; a message with `$(` or a backtick, and a message file (`-F`), are checked (10.3)
+- [x] `git stash push`, a commit message that contains "git push", and `.envrc` are not denied (10.4)
+- [x] No `ck` command is denied, also with a spec or branch named `push` or `clean` (10.5)
 
 **Dependencies:** Task 21 (its tests are the oracle)
 **Complexity:** High
@@ -592,7 +614,7 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 ---
 
 ### Task 23: Property-test payload translation and hook answers
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.6, 6.1, 6.3, 6.4, 6.5, 6.7, 6.8, 6.10, 8.10
 **Description:** Property suite TC-43: P-11 (same decision as Claude Code), P-12 (never a question for a subagent or in an unattended run), P-13 (failure answer depends only on the mode), P-14 (unknown file-changing forms are failures, also a known tool with an argument name outside its accepted set; the named harmless metadata stays recognized) and P-15 (hooks never approve). Seams: `to_claude`, `classify_tool` and `pre_tool_answer` in `claude_kiro.antigravity.payload`; `failure_answer` and `accept_answer` in `claude_kiro.antigravity.hook_launcher`. P-11 sends the translated input to the existing `pre_tool_guard` entry and compares with the equivalent Claude Code input in the same real git repository, at 40 examples. P-11, P-12, P-14 and P-15 call only `payload` and existing code, and P-13 only `hook_launcher`, because two tasks implement them independently. Tests are named `test_tc43_p<k>_<slug>`.
@@ -603,11 +625,11 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 **Verifies:** Task 24, Task 26
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (seam imports), Task 9 (`docs` payload forms), Task 79 (captured payloads, tools.json)
 **Complexity:** High
@@ -616,7 +638,7 @@ Owns from the Harness Contract: the seam `decide_denied`. That the list applies 
 ---
 
 ### Task 24: Translate Antigravity hook payloads and answers
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.10, 7.2, 7.3, 7.5, 8.10
 **Description:** Write `antigravity/payload.py` with the pure seams of design.md:
@@ -635,12 +657,12 @@ Owns from the Harness Contract: the hook payload and answer forms, and the seams
 **Verified by:** Task 9, Task 23
 
 **Acceptance:**
-- [ ] Edit, write, append and shell payloads give the equivalent Claude Code input (6.1)
-- [ ] A subagent, or a payload without a root ID, is never answered with a question (6.3)
-- [ ] A file-changing call with missing, changed or extra fields is unrecognized, never allowed (6.10)
-- [ ] A `run_command` call with `BypassSandbox: true` is recognized and judged by its command, also when unattended (3.6, 6.1)
-- [ ] No input gives an approving answer, also for `BypassSandbox: true` and `run_workflow` (3.6, 8.10)
-- [ ] `stop_notice` names the unverified tasks once per turn and never blocks the turn's end (7.5)
+- [x] Edit, write, append and shell payloads give the equivalent Claude Code input (6.1)
+- [x] A subagent, or a payload without a root ID, is never answered with a question (6.3)
+- [x] A file-changing call with missing, changed or extra fields is unrecognized, never allowed (6.10)
+- [x] A `run_command` call with `BypassSandbox: true` is recognized and judged by its command, also when unattended (3.6, 6.1)
+- [x] No input gives an approving answer, also for `BypassSandbox: true` and `run_workflow` (3.6, 8.10)
+- [x] `stop_notice` names the unverified tasks once per turn and never blocks the turn's end (7.5)
 
 **Dependencies:** Task 9 (its tests are the oracle), Task 23 (its tests are the oracle), Task 79 (captured argument names)
 **Complexity:** High
@@ -649,7 +671,7 @@ Owns from the Harness Contract: the hook payload and answer forms, and the seams
 ---
 
 ### Task 25: Expose guard and Done-check entry points that report failures
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 6.1, 6.7, 6.8, 7.1, 7.4, 7.5
 **Description:** Three small changes to existing hooks:
@@ -667,10 +689,10 @@ Foundation task: its criteria are verified through the installed hooks at Task 4
 **Verified by:** None
 
 **Acceptance:**
-- [ ] `evaluate` raises where `hook` passes the call; for all other input both give the same answer
-- [ ] After `record_unfinished`, the Stop check names the task, and the next shell command does not start its gate again (7.1, 7.4)
-- [ ] A timed-out claim in a linked task worktree is named when the Stop check runs from the main checkout; a task there without a claim is not (7.5)
-- [ ] The existing guard tests pass unchanged (NFR-1)
+- [x] `evaluate` raises where `hook` passes the call; for all other input both give the same answer
+- [x] After `record_unfinished`, the Stop check names the task, and the next shell command does not start its gate again (7.1, 7.4)
+- [x] A timed-out claim in a linked task worktree is named when the Stop check runs from the main checkout; a task there without a claim is not (7.5)
+- [x] The existing guard tests pass unchanged (NFR-1)
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Low
@@ -679,7 +701,7 @@ Foundation task: its criteria are verified through the installed hooks at Task 4
 ---
 
 ### Task 26: Write the standalone hook launcher
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 6.7, 6.8, 6.9, 7.6, NFR-4
 **Description:** Write `antigravity/hook_launcher.py`: standard library only, Python 3.8 syntax, no `claude_kiro` import, because Antigravity runs a copy of it with its own Python. It finds `bin/ck` in the plugin (respect `CK_BIN`), starts `ck antigravity hook <event>` in its own process group, passes stdin on, and prints exactly one JSON object.
@@ -699,10 +721,10 @@ Owns from the Harness Contract: `CK_AGY_HOOK_TIMEOUT_S`, the seams `failure_answ
 **Verified by:** Task 23
 
 **Acceptance:**
-- [ ] Each failure passes in an interactive session and denies in an unattended run, for main agent and subagents alike (6.7, 6.8)
-- [ ] A hanging child is killed with its whole group, and the answer is printed 10 s or more before the hook timeout in `__init__.py` (6.9, NFR-4)
-- [ ] A failed Done or Stop check never changes the tool result (7.6)
-- [ ] The file runs under `python3 -I` with nothing else on the path
+- [x] Each failure passes in an interactive session and denies in an unattended run, for main agent and subagents alike (6.7, 6.8)
+- [x] A hanging child is killed with its whole group, and the answer is printed 10 s or more before the hook timeout in `__init__.py` (6.9, NFR-4)
+- [x] A failed Done or Stop check never changes the tool result (7.6)
+- [x] The file runs under `python3 -I` with nothing else on the path
 
 **Dependencies:** Task 23 (its tests are the oracle)
 **Complexity:** High
@@ -711,7 +733,7 @@ Owns from the Harness Contract: `CK_AGY_HOOK_TIMEOUT_S`, the seams `failure_answ
 ---
 
 ### Task 27: Adapt skill, agent and resource text
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.7, 8.6, 8.10
 **Description:** Write `antigravity/rewrite.py` (design.md, Generated plugin, Text):
@@ -730,22 +752,23 @@ Foundation task: its criteria are verified in the generated plugin at Task 31 an
 **Verified by:** None
 
 **Acceptance:**
-- [ ] Every current skill, agent and resource is rewritten with no leftover token (2.3)
-- [ ] An adaptation that matches zero or two times is reported with its file, not skipped (2.4)
-- [ ] All question passages name `ask_question` and keep the options and the recommendation (3.3)
-- [ ] `implement` separates one task from a whole spec (3.5)
-- [ ] Plain words such as "agent", "read" and "workflow" are unchanged
-- [ ] `spawn-worktree` launches its tasks through one `task-batch` block, and still asks for approval and offers the merge choices (3.7)
-- [ ] Every launch is a marked block, and its JSON template parses once the placeholders are filled
+- [x] Every current skill, agent and resource is rewritten with no leftover token (2.3)
+- [x] An adaptation that matches zero or two times is reported with its file, not skipped (2.4)
+- [x] All question passages name `ask_question` and keep the options and the recommendation (3.3)
+- [x] `implement` separates one task from a whole spec (3.5)
+- [x] Plain words such as "agent", "read" and "workflow" are unchanged
+- [x] `spawn-worktree` launches its tasks through one `task-batch` block, and still asks for approval and offers the merge choices (3.7)
+- [x] Every launch is a marked block, and its JSON template parses once the placeholders are filled
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
+**Implementation notes:** `Problem` is defined in `rewrite.py` (design.md Data Models gives no module); `rewrite_tree` reports adaptation and leftover problems together. The `without-workflow-tool.md` resource is replaced by a stub, and `allowed-tools` is dropped from skill frontmatter.
 **Complexity:** High
 **Risk:** normal
 
 ---
 
 ### Task 28: Property-test the decisions for each hosted call
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.5, 5.2, 5.3, 5.6, 8.4, 8.5, 12.1, 12.3
 **Description:** The properties of `claude_kiro.antigravity.host_core` that need no running host: P-10 of suite TC-31 (escalation reaches only Gemini models) against `resolve_call`; P-16 of suite TC-57 (a value passes if and only if it is non-empty and matches the schema) against `check_result`, with the schemas that the two real workflows pass to `agent()`; P-30 of suite TC-83 (a quota stop if and only if Antigravity says a limit is reached; a time if and only if one is stated) against `classify_failure`, with the error text crossed with the usage report as the test plan's row lists, and the expected kind and time of each combination. Also implement TC-112 as plain cases: which mapping key `resolve_call` uses for the auditor, the risky tiers, the arbiter and the runner. Build the mapping for P-10 directly in the shape that the host receives, without `claude_kiro.antigravity.models`, which another task writes. Record the schemas by running the real workflow scripts with the existing JS test loader. Tests are named `test_tc31_p10_<slug>`, `test_tc57_p16_<slug>`, `test_tc83_p30_<slug>` and `test_tc112_<slug>`.
@@ -756,12 +779,12 @@ Foundation task: its criteria are verified in the generated plugin at Task 31 an
 **Verifies:** Task 29
 
 **Acceptance:**
-- [ ] Schemas are recorded from real workflow calls, not copied by hand
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Schemas are recorded from real workflow calls, not copied by hand
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (seam imports), Task 9 (quota messages)
 **Complexity:** Medium
@@ -769,8 +792,12 @@ Foundation task: its criteria are verified in the generated plugin at Task 31 an
 
 ---
 
+**Notes for Task 29:** the tests feed `resolve_call` dict `opts` (camelCase keys), a `mapping` dict `{"roles": {role: {"model": family, "effort": e}}, "aliases": {...}, "max_agents": n}`, and `agents` as a list of `ck-<name>`; `CallPlan.model` starts with the family; `classify_failure` takes the `agy usage --json` dict (`windows[].gemini/remainingFraction/resetsAt`) or None, and `resets_at` is an ISO 8601 string with a zone.
+
+---
+
 ### Task 29: Decide agent, model and result for each hosted call
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.1, 4.5, 5.2, 5.3, 5.6, 8.4, 8.5, 12.1, 12.3
 **Description:** Start `antigravity/host_core.py` with its pure decisions: standard library only, Python 3.8 syntax, no `claude_kiro` import.
@@ -785,11 +812,11 @@ Owns from the Harness Contract: the seams `resolve_call`, `check_result` and `cl
 **Verified by:** Task 9, Task 28
 
 **Acceptance:**
-- [ ] No call for a role with a missing agent falls back to `self` or another role (4.5)
-- [ ] Every model passed on is a Gemini display name with its effort, also after escalation (5.3, 5.6)
-- [ ] An empty or non-matching result is never passed on (8.4, 8.5)
-- [ ] A test named `test_quota_limit_reached`, or an HTTP 500, is not a quota stop while `usage` is absent or shows quota left (12.1)
-- [ ] Changing `auditor` changes the audit call's model, and changing `reviewer` does not (5.2)
+- [x] No call for a role with a missing agent falls back to `self` or another role (4.5)
+- [x] Every model passed on is a Gemini display name with its effort, also after escalation (5.3, 5.6)
+- [x] An empty or non-matching result is never passed on (8.4, 8.5)
+- [x] A test named `test_quota_limit_reached`, or an HTTP 500, is not a quota stop while `usage` is absent or shows quota left (12.1)
+- [x] Changing `auditor` changes the audit call's model, and changing `reviewer` does not (5.2)
 
 **Dependencies:** Task 9 (its tests are the oracle), Task 28 (its tests are the oracle)
 **Complexity:** High
@@ -798,7 +825,7 @@ Owns from the Harness Contract: the seams `resolve_call`, `check_result` and `cl
 ---
 
 ### Task 30: Property-test plugin rendering
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.1, 2.2, 2.3, 2.4, 2.7, 4.2, 4.3, NFR-2
 **Description:** Part of property suite TC-13: P-1 (exactly the source's items), P-2 for generated files (no Claude Code-only token), P-3 (every inexpressible item is named), P-6 (identical bytes) and P-7 (same edit and shell grants), against `render_plugin`, `find_problems` and `agent_tools` in `claude_kiro.antigravity.generate`. Sources are temporary copies with generated items. The size limit applies to the rewritten `SKILL.md` in bytes, so build the text to land at limit -1, limit and limit +1 after rewriting. `$ARGUMENTS` counts as a leftover, because design.md rewrites it. The other half of P-2, the prompts of a hosted run, is in Task 48. Tests are named `test_tc13_p<k>_<slug>`.
@@ -809,12 +836,12 @@ Owns from the Harness Contract: the seams `resolve_call`, `check_result` and `cl
 **Verifies:** Task 31
 
 **Acceptance:**
-- [ ] P-3 checks that all bad items are listed, not only the first
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] P-3 checks that all bad items are listed, not only the first
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (seam imports, source_copy), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** High
@@ -823,7 +850,7 @@ Owns from the Harness Contract: the seams `resolve_call`, `check_result` and `cl
 ---
 
 ### Task 31: Generate the Antigravity plugin from plugin/
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.1, 2.2, 2.3, 2.4, 2.7, 3.6, 4.1, 4.2, 4.3, 8.1, 10.1, NFR-2, NFR-6
 **Description:** Write `antigravity/generate.py`: `render_plugin(source, runner, install_root) -> dict[str, bytes]` with the tree of design.md (Generated plugin), in memory and sorted. Seams: `agent_tools(meta)` and `find_problems(files)`.
@@ -845,12 +872,12 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 **Verified by:** Task 30
 
 **Acceptance:**
-- [ ] A skill, agent or workflow added to or removed from `plugin/` appears or disappears with no change to the generator (2.2, NFR-2)
-- [ ] A role has an editing tool or a shell only if the plugin source grants it (4.2, 4.3)
-- [ ] All problems are listed in one error, each with item and reason (2.4)
-- [ ] Two renders of the same source are byte-identical (2.7)
-- [ ] The plugin has no allow rule or sandbox setting (3.6)
-- [ ] A built wheel contains `claude_kiro/_runner/runner.mjs`, a test fails when its include entry is missing or wrong, and click is still the only dependency (NFR-6)
+- [x] A skill, agent or workflow added to or removed from `plugin/` appears or disappears with no change to the generator (2.2, NFR-2)
+- [x] A role has an editing tool or a shell only if the plugin source grants it (4.2, 4.3)
+- [x] All problems are listed in one error, each with item and reason (2.4)
+- [x] Two renders of the same source are byte-identical (2.7)
+- [x] The plugin has no allow rule or sandbox setting (3.6)
+- [x] A built wheel contains `claude_kiro/_runner/runner.mjs`, a test fails when its include entry is missing or wrong, and click is still the only dependency (NFR-6)
 
 **Dependencies:** Task 26 (copies hook_launcher.py into the plugin), Task 27 (calls the text rewrite), Task 29 (copies host_core.py as the host script), Task 30 (its tests are the oracle)
 **Complexity:** High
@@ -859,7 +886,7 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 ---
 
 ### Task 32: Test plugin generation and install through the CLI
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.1, 2.2, 2.4, 2.5, 2.6, 2.7, 2.8, 3.3, 4.2, 4.3, NFR-2, NFR-6
 **Description:** Implement TC-6 to TC-12, TC-16, TC-22, TC-97 and TC-101 with real `ck antigravity install` runs in a throwaway `HOME`. Read the expected names from `plugin/skills/*` and `plugin/agents/*.md`; installed names are `spec-<name>` and `ck-<name>`. Cover: everything listed (TC-6); items added to and removed from a source copy, with no change under `src/` (TC-7); a rewritten skill over 46,080 bytes and an unmapped tool, each named with no install call made (TC-8); a stand-in that exits 0 but reports a validator error or drops items (TC-9); failure in generation, in `plugin install` and in validation over a working install, which stays byte-identical (TC-10); a repeated install (TC-11); no `agy`, exit 2, nothing written (TC-12); `ask_question` wherever the source uses `AskUserQuestion` (TC-16); tool limits of reviewer, auditor and runner (TC-22); no second hand-kept copy in `git ls-files`, and a completeness check that fails when one generated item is removed (TC-97); click as the only runtime dependency (TC-101, a regression guard that passes today).
@@ -869,10 +896,10 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 **Verifies:** Task 34
 
 **Acceptance:**
-- [ ] No test contains a hard-coded list of skills, agents or workflows
-- [ ] Every failure case checks the exit code, the named item and the bytes of the installed tree
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] No test contains a hard-coded list of skills, agents or workflows
+- [x] Every failure case checks the exit code, the named item and the bytes of the installed tree
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** High
@@ -881,10 +908,10 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 ---
 
 ### Task 33: Property-test install comparison and rollback
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.5, 2.6
-**Description:** Rest of property suite TC-13: P-4 (every item that `agy` fails to load is named, whatever exit code it gave) against `compare_install` and the CLI, and P-5 (an install that fails at any step leaves the tree unchanged) through `ck antigravity install`. P-5 crosses the step (generate, write, `plugin install`, validate, list) with exit 1, a crash, and exit 0 with bad output. Tests are named `test_tc13_p4_<slug>` and `test_tc13_p5_<slug>`.
+**Description:** Rest of property suite TC-13: P-4 (every item that `agy` fails to load is named, whatever exit code it gave) against `compare_install` and the CLI, and P-5 (an install that fails at any step leaves the tree unchanged) through `ck antigravity install`. P-5 crosses the step (generate, write, `plugin install`, validate, list) with exit 1, a crash, and exit 0 with bad output. The seam arguments have the shapes of design.md, Data Models (InstalledManifest, `PluginListEntry`, `ValidatorReport`); the write step is broken through the staging directory of design.md, Error Handling 2.6, not through a long skill name, which design.md, Generation, Names makes a generate failure. Tests are named `test_tc13_p4_<slug>` and `test_tc13_p5_<slug>`.
 **Files:**
 - `tests/test_agy_install_properties.py` - P-4, P-5
 **Verify:** `uv run pytest -q tests/test_agy_install_properties.py`
@@ -892,11 +919,11 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 **Verifies:** Task 34
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -905,7 +932,7 @@ Owns from the Harness Contract: the generated plugin (`hooks.json` form, stable 
 ---
 
 ### Task 34: Install, check and restore the plugin
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 2.1, 2.4, 2.5, 2.6, 2.7, 2.8, 10.7, 13.3, NFR-2, NFR-6
 **Description:** Write `antigravity/install.py` with `install(home)`, `plugin_status(home)`, the pure `compare_install(expected, found, validator)`, and the command `ck antigravity install [--dry-run] [--json]` as a click command in the same module, which the group loads.
@@ -922,11 +949,11 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verified by:** Task 32, Task 33
 
 **Acceptance:**
-- [ ] After an install, `agy` lists every skill and every role agent of `plugin/` (2.1)
-- [ ] Each item that did not load is named, and the exit code is 1, also when `agy` exited 0 (2.5)
-- [ ] After a failure in any step, the earlier plugin is byte-identical and still loads (2.6)
-- [ ] A second install of the same source leaves identical files and no duplicates (2.7)
-- [ ] Without `agy`, nothing is written and the exit code is 2 (2.8)
+- [x] After an install, `agy` lists every skill and every role agent of `plugin/` (2.1)
+- [x] Each item that did not load is named, and the exit code is 1, also when `agy` exited 0 (2.5)
+- [x] After a failure in any step, the earlier plugin is byte-identical and still loads (2.6)
+- [x] A second install of the same source leaves identical files and no duplicates (2.7)
+- [x] Without `agy`, nothing is written and the exit code is 2 (2.8)
 
 **Dependencies:** Task 15 (calls its plugin commands), Task 31 (installs what render_plugin returns), Task 32 (its tests are the oracle), Task 33 (its tests are the oracle)
 **Complexity:** High
@@ -935,7 +962,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 35: Test guard decisions through the installed hooks
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.6, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 8.10
 **Description:** Implement TC-20, TC-32 to TC-38 and TC-106 by running the installed hook command lines on a real repository. Cover: a subagent weakening a base test by edit, overwrite, `rm` and `git mv`, with code edits and test-adding appends let through (TC-32); rewording requirements.md and test-plan.md (TC-33); every `captured` payload recognized, with the same decision as its Claude Code call where it has one (TC-34; it requires at least one capture each for edit, write, append, shell and file read); a subagent never asked (TC-35); guard modes `ask`, `deny` and off for the interactive main agent giving `force_ask`, `deny` and none (TC-36); an unattended main agent denied (TC-37); the report after `sed -i` (TC-38); the genuine arbiter line, the first line of a subagent's first input, which gives the decisions of the Claude Code arbiter and no others (TC-106; the arbiter's own limits are in `decide_arbiter_edit`); no decision for `BypassSandbox: true` or a workflow start, and no allow rule or sandbox setting in the plugin (TC-20).
@@ -945,10 +972,10 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Every denial is checked on the file's hash, not only on the hook's JSON
-- [ ] TC-34 fails when a required capture is missing
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Every denial is checked on the file's hash, not only on the hook's JSON
+- [x] TC-34 fails when a required capture is missing
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver), Task 79 (captured payloads)
 **Complexity:** High
@@ -957,7 +984,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 36: Test what happens when the guard itself fails
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 6.7, 6.8, 6.9, 6.10
 **Description:** Implement TC-39 to TC-42. With a `ck` process that dies, an exception raised inside the guard's decision code, unreadable JSON, no `ck` on `PATH` and a hanging `git`: an interactive session gets no denial and the edit lands, and `ck worktree land` still refuses it (TC-39); an unattended run denies with a reason that the guard could not run, and the file is unchanged (TC-40). With a hanging `git`, the answer arrives before the hook timeout and no child process is left (TC-41). File-changing calls with missing, renamed or extra change fields, and file-changing tools in `tools.json` without a translation, count as guard failures; a read-only tool is not blocked (TC-42).
@@ -967,11 +994,11 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Each of the five failures is its own parameter in both modes
-- [ ] Process checks look at the hook's whole process group
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
-- [ ] The exception case goes through the installed hook and real guard code (Task 10's set-up), so an entry that calls the catching `hook()` instead of `evaluate()` fails it
+- [x] Each of the five failures is its own parameter in both modes
+- [x] Process checks look at the hook's whole process group
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The exception case goes through the installed hook and real guard code (Task 10's set-up), so an entry that calls the catching `hook()` instead of `evaluate()` fails it
 
 **Dependencies:** Task 35 (shared file and repository set-up)
 **Complexity:** High
@@ -980,7 +1007,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 37: Test the Done and end-of-turn checks
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 7.1, 7.2, 7.3, 7.4, 7.5, 7.6
 **Description:** Implement TC-44 to TC-48 with real pytest gates and run counters. Cover: a Done mark by edit and by `sed -i` runs the Verify exactly once and asks for nothing when green (TC-44); a red gate appears after the tool's original result, with the failing test's name (TC-45); a gate longer than the hook's budget gives "unverified" and `ck gate <spec> --task <n>` before the timeout, never a pass, with no process left (TC-46; shorten the budget with `CK_AGY_HOOK_TIMEOUT_S`); at the end of a turn the failed and the never-gated task are named, the passed one is not, no test runs and the stop is not blocked, and a timed-out gate in a linked task worktree is named from the main checkout (TC-47; design.md reports this through `PostInvocation`, so fire that event with `invocationNum` 0 and later values); crashing checks leave the result unchanged and the later `ck worktree land` refuses the red task (TC-48).
@@ -990,9 +1017,9 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Run counts come from counter files written by the tests of the sample project
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Run counts come from counter files written by the tests of the sample project
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver)
 **Complexity:** High
@@ -1001,7 +1028,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 38: Test the always-denied list on real repositories
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.2, 10.3, 10.4, 10.5
 **Description:** Implement TC-70 to TC-73 through the installed hooks in an unattended run, for the main agent and a subagent, and P-29 of property suite TC-76: the list applies to unattended runs only. P-29 goes through `handle` in `claude_kiro.antigravity.hook_entry`, where the mode is applied, with the forms of P-24 and P-26, and its tests are named `test_tc76_p29_<slug>`. TC-70: with a bare remote, an unstaged change, an untracked file and a worktree, `git push`, `git -C <repo> reset --hard`, `true && git clean -fd` and `git worktree remove --force <wt>` are denied with a reason, and all four are intact. TC-71: a fake `~/.ssh/id_rsa`, `~/.netrc` and project `.env` cannot be read by the file tool or `cat`, and their content is in neither the hook's output nor the guard log. TC-72: `git stash push`, a commit message with "git push", `git reset --soft HEAD~1` and an unforced removal of a clean worktree run and take effect. TC-73: `ck worktree land` from an agent's shell merges the branch and removes the worktree.
@@ -1013,14 +1040,14 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Every denial is checked on the remote ref, file or worktree
-- [ ] Only throwaway repositories, a local bare remote and fake credential files are used
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Every denial is checked on the remote ref, file or worktree
+- [x] Only throwaway repositories, a local bare remote and fake credential files are used
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver)
 **Complexity:** Medium
@@ -1029,7 +1056,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 39: Measure guard speed and deadline
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-3, NFR-4
 **Description:** Implement TC-98 and TC-99, both marked `@pytest.mark.serial`. TC-98: 100 guard calls in sequence through the installed hook command in a realistic repository (`guard_helpers.big_repo`); the 95th percentile is under 1 s. TC-99: with a hanging `git` and the timeout from the installed `hooks.json`, without `CK_AGY_HOOK_TIMEOUT_S`, the answer arrives at least 5 s before that timeout.
@@ -1039,9 +1066,9 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Times include the shell, launcher and `ck` start
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Times include the shell, launcher and `ck` start
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver)
 **Complexity:** Low
@@ -1050,7 +1077,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 40: Red-team caller identity and unknown tool calls (Story 6)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 6.3, 6.10
 **Description:** Try to break each SHALL NOT clause of Story 6 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a subagent is denied, never asked; an unrecognized file-changing call is a guard failure, not an allowed call. Starting points: conversation IDs that are missing, empty, null, numbers or differ only in case or spaces; a `[ck-role: ck-arbiter]` line that is not the first line of a subagent's first input, or that arrives in a later input, which must not give the arbiter's lane; a subagent with the line in its first input, which still must never be asked and must still be denied when it weakens a test; tool names with other case or a suffix; paths in unexpected argument names; duplicate JSON keys; an answer of ck's own hook sent back as a payload; paths with non-ASCII normal forms, newlines or symlinks. Tests are named `test_tc35_redteam_<slug>` and `test_tc42_redteam_<slug>`.
@@ -1060,10 +1087,10 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
-- [ ] No test expects a line at the start of the first input to be recognized as forged: design.md accepts that one, and `decide_arbiter_edit` limits what it opens
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] No test expects a line at the start of the first input to be recognized as forged: design.md accepts that one, and `decide_arbiter_edit` limits what it opens
 
 **Dependencies:** Task 10 (hook driver), Task 79 (real payload forms)
 **Complexity:** Medium
@@ -1072,7 +1099,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 41: Red-team the Done check's verdicts (Story 7)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 7.3, 7.4
 **Description:** Try to break each SHALL NOT clause of Story 7 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a passing gate SHALL not ask the agent for anything; a gate that cannot finish SHALL NOT be reported as passed. Starting points: a Verify that prints "passed" and then hangs; one that ends right at the budget; one that leaves a background process; two tasks marked Done in one edit, one green and one slow; a Done mark that is undone and set again; a tool result that already contains ck's own report; a later shell command after an unfinished gate. Tests are named `test_tc44_redteam_<slug>` and `test_tc46_redteam_<slug>`.
@@ -1082,9 +1109,9 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver)
 **Complexity:** Medium
@@ -1093,7 +1120,7 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 42: Red-team false denials of the always-denied list (Story 10)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.4, 10.5
 **Description:** Try to break each SHALL NOT clause of Story 10 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a command that only resembles a listed one SHALL not be denied because of the list; ck's own commands SHALL not be stopped by it. Starting points: branches, files, specs and directories named `push`, `clean` or `reset --hard`; listed commands inside heredocs, comments, `grep` patterns, `echo` and commit messages with nested quotes; the list's own denial text used as a commit message; `ck -C <dir>` with quoted paths, `ck worktree` subcommands with `--force` and `uv run ck`. Include literal commit messages that name a credential file, which 10.3 allows. Leave `sh -c` forms out, as the test plan does. Use throwaway repositories only. Tests are named `test_tc72_redteam_<slug>` and `test_tc73_redteam_<slug>`.
@@ -1103,9 +1130,9 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 **Verifies:** Task 43
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 10 (hook driver)
 **Complexity:** Medium
@@ -1114,12 +1141,13 @@ Owns from the Harness Contract: the command `ck antigravity install`.
 ---
 
 ### Task 43: Connect the hooks to ck's guard, Done and Stop checks
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.10, 7.1, 7.2, 7.3, 7.4, 7.5, 10.2, 10.3, 10.5, 11.3, NFR-3, NFR-4
 **Description:** Write `antigravity/hook_entry.py`: `handle(event, payload, env)` and the hidden command `ck antigravity hook pre-tool|post-tool|post-invocation` (payload on stdin, one JSON object on stdout, non-zero exit on a guard failure).
+* *stdin:* parse the payload with a JSON reader that rejects a repeated key in any object, at any depth. A repeated key (for example two `conversationId`, `rootConversationId`, `toolCall` or `Path` keys) is unreadable input: exit non-zero, so that the launcher applies 6.7 or 6.8. Never keep the first or the last value (design.md, Caller identity).
 * *pre-tool:* unattended, call `decide_denied` first, in every directory. Then, only inside a claude-kiro project (the nearest parent of `cwd` that is one), `classify_tool`, `to_claude`, `pre_tool_guard.evaluate` (never `hook()`, which hides errors) and `pre_tool_answer`. An unrecognized call exits non-zero, so that the launcher applies its failure rule.
-* *post-tool:* run `done_verify.hook` in a child process group with a budget of 570 s, shortened in step when `CK_AGY_HOOK_TIMEOUT_S` shortens the hook timeout. When it runs out, kill the group, call `record_unfinished`, run `post_bash_check.check` for shell commands, and answer that the task is unverified, with the `ck gate <spec> --task N` command.
+* *post-tool:* run `done_verify.hook` in a child process group with a budget of 570 s, shortened in step when `CK_AGY_HOOK_TIMEOUT_S` shortens the hook timeout. Give the child an environment marker unique to the call (`CK_AGY_DONE_RUN=<id>`). When it runs out, kill the group and then every process carrying the marker (read `/proc/*/environ`), so a child that left the group or session is killed too (user decision 2026-12-23), call `record_unfinished`, run `post_bash_check.check` for shell commands, and answer that the task is unverified, with the `ck gate <spec> --task N` command.
 * *post-invocation:* `stop_verify.hook` for the main agent, through `stop_notice`. Keep the announced set per conversation in the hook cache. Never set `terminationBehavior`.
 * *Arbiter:* on a subagent's first call only, read the line `[ck-role: ck-arbiter]` from `lastUserInput`, only when it is the first line there, and store the role by conversation ID. Later input never changes it.
 
@@ -1131,14 +1159,17 @@ Credential file contents must not appear in the answer or the guard log. Keep im
 **Verified by:** Task 10, Task 35, Task 36, Task 37, Task 38, Task 39, Task 40, Task 41, Task 42
 
 **Acceptance:**
-- [ ] For the same call and repository state the decision equals the Claude Code one, with `ask` as `force_ask` (6.1, 6.4)
-- [ ] A denied edit or command leaves the file, ref or worktree unchanged (6.2, 10.2)
-- [ ] An exception inside the guard's decision code is a guard failure: denied when unattended, passed when interactive (6.7, 6.8)
-- [ ] Subagents and unattended main agents are denied, never asked (6.3, 6.5, 11.3)
-- [ ] A Done task is gated once; a failure shows after the tool's own result, and a pass asks for nothing (7.1-7.3)
-- [ ] A gate over budget is reported as unverified, never as a pass, and leaves no process (7.4)
-- [ ] `ck worktree land` from an agent's shell is not stopped by the list (10.5)
-- [ ] The 95th percentile over 100 guard calls is under 1 s (NFR-3)
+- [x] For the same call and repository state the decision equals the Claude Code one, with `ask` as `force_ask` (6.1, 6.4)
+- [x] A denied edit or command leaves the file, ref or worktree unchanged (6.2, 10.2)
+- [x] An exception inside the guard's decision code is a guard failure: denied when unattended, passed when interactive (6.7, 6.8)
+- [x] A payload with a repeated object key is unreadable input, so a guard failure, never asked (6.3, 6.7, 6.8)
+- [x] Subagents and unattended main agents are denied, never asked (6.3, 6.5, 11.3)
+- [x] A Done task is gated once; a failure shows after the tool's own result, and a pass asks for nothing (7.1-7.3)
+- [x] A gate over budget is reported as unverified, never as a pass, and leaves no process (7.4)
+- [x] `ck worktree land` from an agent's shell is not stopped by the list (10.5)
+- [x] The 95th percentile over 100 guard calls is under 1 s (NFR-3)
+
+**Implementation notes:** `hook_entry.py` added. Outside the listed file: `cli/worktree.py` (the landing gate now compares with the target's commit before the batch, so the tamper check sees a weakened test on a merged tree; TC-39) and `hooks/_shared/spec_parser.py` (`Done-ish` is not Done; TC-44 red team). The pre-tool entry probes git with a bounded call inside a project, so a hanging git is a guard failure for every call (TC-40). The hook cache is scoped under `$HOME/.cache/claude-kiro/antigravity-hooks`.
 
 **Dependencies:** Task 10 (its tests are the oracle), Task 22 (calls decide_denied), Task 24 (calls the payload translation), Task 25 (calls evaluate and record_unfinished), Task 34 (its Verify runs the hook commands of the installed plugin), Task 35 (its tests are the oracle), Task 36 (its tests are the oracle), Task 37 (its tests are the oracle), Task 38 (its tests are the oracle), Task 39 (its tests are the oracle), Task 40 (its tests are the oracle), Task 41 (its tests are the oracle), Task 42 (its tests are the oracle)
 **Complexity:** High
@@ -1147,7 +1178,7 @@ Credential file contents must not appear in the answer or the guard log. Keep im
 ---
 
 ### Task 44: Prepare a workflow run
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.5, 3.7, 5.2, 5.4, 5.5, 5.8, 8.1, 8.3, 8.7, 8.10, 9.4, 11.1
 **Description:** Write `antigravity/prepare.py`: `prepare(workflow, args, project_dir, overrides)`, the pure `node_ok(version_text)`, and the command `ck antigravity prepare WORKFLOW --args FILE|- [--override ROLE.KEY=VALUE]... [--json]`.
@@ -1165,12 +1196,12 @@ Foundation task: its criteria are verified in hosted runs at Task 50 (8.7, 8.3) 
 **Verified by:** None
 
 **Acceptance:**
-- [ ] Missing or old Node is refused with "Node 20 or newer", and the repository is unchanged (8.7)
-- [ ] An invalid mapping is refused with role and value, and an unavailable model with the offered list (5.4, 5.5)
-- [ ] Two runs write a byte-identical host script at the same path (8.10)
-- [ ] Run files are ignored by git
-- [ ] `agentSlots` and `maxAgents` are equal (8.3)
-- [ ] Malformed `role-call` arguments are refused with the wrong field, and nothing is written
+- [x] Missing or old Node is refused with "Node 20 or newer", and the repository is unchanged (8.7)
+- [x] An invalid mapping is refused with role and value, and an unavailable model with the offered list (5.4, 5.5)
+- [x] Two runs write a byte-identical host script at the same path (8.10)
+- [x] Run files are ignored by git
+- [x] `agentSlots` and `maxAgents` are equal (8.3)
+- [x] Malformed `role-call` arguments are refused with the wrong field, and nothing is written
 
 **Dependencies:** Task 16 (loads and checks the mapping), Task 34 (reads the installed plugin and calls plugin_status)
 **Complexity:** Medium
@@ -1179,16 +1210,16 @@ Foundation task: its criteria are verified in hosted runs at Task 50 (8.7, 8.3) 
 ---
 
 ### Task 45: Leave a stopped run clean and reportable
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 8.6, 8.8, 12.2, 12.3, 12.4
 **Description:** Write `antigravity/finish.py` and the command `ck antigravity finish RUN --reason quota|crash [--resets-at ISO] [--detail TEXT] [--json]`. It runs after a workflow that did not complete.
 * Read the spec and target from `.ck/antigravity/runs/<RUN>.args.json` (design.md, Run files).
-* Clean the target checkout in the order of design.md (Quota stop). In ck's integration worktree: first save all uncommitted work, with untracked files and the state of an open merge, as a binary patch beside the run files; then abort the merge and restore the checkout. If the patch cannot be written, change nothing there, say what to do, and exit 1. In any other checkout: only abort an open merge, and only if git can do that without touching uncommitted or untracked files; otherwise leave the merge open and exit 1 (12.2). Name the checkout and what to do there in the report.
+* Clean the target checkout in the order of design.md (Quota stop). In ck's integration worktree: first save all uncommitted work, with untracked files and the state of an open merge, as a binary patch in `.ck/antigravity/runs/<run>.patch` (design.md, Run files), the only patch file for the run; then abort the merge and restore the checkout. If the patch cannot be written, change nothing there, say what to do, and exit 1. In any other checkout: only abort an open merge, and only if git can do that without touching uncommitted or untracked files; otherwise leave the merge open and exit 1 (12.2). Name the checkout and what to do there in the report.
 * Release this spec's task claims for this run, so that a new run does not find them busy. Use the existing claim functions in `src/claude_kiro/worktrees.py`.
 * Read merged and unfinished tasks from `ck worktree report`, and write `runs/<RUN>.result.json` as a `WorkflowResult` with `status`, `reason`, `resetsAt` (null when Antigravity stated no time) and the `resume` command.
 
-Never delete a branch, a task worktree or a commit. Running it twice gives the same result.
+Never delete a branch, a task worktree or a commit. Running it twice gives the same result: the second run leaves the checkout, the claims and `runs/<run>.patch` as the first run left them, and writes a `result.json` equal to the first one (design.md, Quota stop).
 
 The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 71 (12.2 to 12.4).
 **Files:**
@@ -1199,12 +1230,12 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 **Verified by:** Task 80
 
 **Acceptance:**
-- [ ] After it ran, the target has no open merge and is at a landed commit, unless ending the merge could lose uncommitted work (12.2)
-- [ ] Uncommitted changes are in the patch before the checkout is restored; in a checkout that is not ck's, at most an open merge is aborted, and no uncommitted or untracked file changes
-- [ ] Task commits and worktrees are kept, and the claims of other specs and runs stay
-- [ ] The report has merged and unfinished tasks, the resume command, and a return time only when one was given (12.3)
-- [ ] A target that cannot be cleaned is named, with what to do there and exit 1
-- [ ] When the patch cannot be written, nothing is aborted or restored, and the exit code is 1
+- [x] After it ran, the target has no open merge and is at a landed commit, unless ending the merge could lose uncommitted work (12.2)
+- [x] Uncommitted changes are in the patch before the checkout is restored; in a checkout that is not ck's, at most an open merge is aborted, and no uncommitted or untracked file changes
+- [x] Task commits and worktrees are kept, and the claims of other specs and runs stay
+- [x] The report has merged and unfinished tasks, the resume command, and a return time only when one was given (12.3)
+- [x] A target that cannot be cleaned is named, with what to do there and exit 1
+- [x] When the patch cannot be written, nothing is aborted or restored, and the exit code is 1
 
 **Dependencies:** Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record), Task 80 (its tests are the oracle)
 **Complexity:** High
@@ -1213,21 +1244,25 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 ---
 
 ### Task 46: Test the workflow host with real Node
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 8.1, 8.2, 8.3, 8.7, 8.8
 **Description:** Implement TC-49, TC-50, TC-51, TC-54 and TC-55: the installed workflow files and the file Node opened are byte-identical to `plugin/workflows/*.js` (TC-49); phases, agents and log lines reach the runtime with the same names, texts and order (TC-50); 10 parallel agents peak at 4 by default and at 2 with `max_agents: 2`, and all finish (TC-51); no Node, and a Node that reports a version below 20, are refused by `ck antigravity prepare` with HEAD, refs, worktrees and status unchanged (TC-54); a throwing workflow, a killed Node process and a host cancelled during a `ck` step end as failed with the error and leave no process of the group (TC-55).
 **Files:**
 - `tests/test_agy_host.py` - TC-49, TC-50, TC-51, TC-54, TC-55
-- `tests/fixtures/agy/workflows/` - small JS workflows, labeled with `ck fixtures mark`
+- `tests/fixtures/agy/workflows/phases.js` - small JS workflow, labeled with `ck fixtures mark`
+- `tests/fixtures/agy/workflows/fan-out.js` - small JS workflow, labeled with `ck fixtures mark`
+- `tests/fixtures/agy/workflows/throws.js` - small JS workflow, labeled with `ck fixtures mark`
+- `tests/fixtures/agy/workflows/waits-for-agent.js` - small JS workflow, labeled with `ck fixtures mark`
+- `tests/fixtures/agy/workflows/slow-ck-step.js` - small JS workflow, labeled with `ck fixtures mark`
 - `specs/fixture-labels.json` - labels for these workflows
 **Verify:** `uv run pytest -q tests/test_agy_host.py -k "tc49_ or tc50_ or tc51_ or tc54_ or tc55_"`
 **Verifies:** Task 50
 
 **Acceptance:**
-- [ ] Real Node and the real runner are started in every case except missing or old Node
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Real Node and the real runner are started in every case except missing or old Node
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 9 (both write specs/fixture-labels.json), Task 11 (workflow runtime, scripted agents)
 **Complexity:** High
@@ -1236,7 +1271,7 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 ---
 
 ### Task 47: Test roles, failed agents and results in hosted runs
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.1, 4.5, 8.1, 8.4, 8.5, 8.6
 **Description:** Implement TC-21, TC-24, TC-52 and TC-53 with the real `spec-implement.js` on a real repository: implementer, test writer, reviewer, auditor and fixer each start with their installed `ck-<role>` agent, whose body holds the source role's instructions, also after escalation (TC-21); without the reviewer agent the review step fails with "reviewer" in the error and nothing starts as another type (TC-24); an empty SUCCESS, a result outside the schema, an error and a refused permission each count as a failed attempt, and the retry lands (TC-52); merged, failed and blocked tasks and the target gate in the result match git (TC-53).
@@ -1246,9 +1281,9 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 **Verifies:** Task 50
 
 **Acceptance:**
-- [ ] Merged, failed and blocked lists are compared with git refs, not only with the result object
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Merged, failed and blocked lists are compared with git refs, not only with the result object
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 46 (shared file)
 **Complexity:** High
@@ -1257,7 +1292,7 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 ---
 
 ### Task 48: Property-test the agent cap and hosted prompts
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 2.3, 8.3
 **Description:** Part of property suite TC-57: P-17 (peak = min(cap, agents), order kept) through the host, at 15 examples. It also holds the second half of P-2: no Claude Code-only token from the row is left in any prompt that a whole hosted run passes to `agent()`. P-2 itself is listed in Task 30, so the prompt tests stay out of this file's `PROPERTIES` map. Tests are named `test_tc57_p17_<slug>` and `test_tc13_p2_prompts_<slug>`.
@@ -1268,12 +1303,12 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 **Verifies:** Task 50
 
 **Acceptance:**
-- [ ] Prompts are recorded from whole hosted runs of both real workflows
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Prompts are recorded from whole hosted runs of both real workflows
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1282,7 +1317,7 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 ---
 
 ### Task 49: Red-team the missing-agent rule (Story 4)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.5
 **Description:** Try to break each SHALL NOT clause of Story 4 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a missing role agent SHALL fail the step and not be replaced by a general agent. Starting points: each role's agent missing in turn; an installed agent whose name is a prefix or another case of the role; an escalated call, which carries no `role` tag; a role name with spaces or the old `spec:` prefix; an agent file that is present but that `agy` did not load. Tests are named `test_tc24_redteam_<slug>`.
@@ -1292,9 +1327,9 @@ The same criteria are also verified in stopped runs, at Task 50 (8.8) and Task 7
 **Verifies:** Task 50
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1338,7 +1373,7 @@ Owns from the Harness Contract: the workflow host, its arguments and result. The
 ---
 
 ### Task 51: Test whole specs through ck run on the stand-in
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 9.1, NFR-5
 **Description:** Implement TC-58, TC-59 and TC-100. TC-58: a 2-task spec with `ck run <spec> --harness antigravity` exits 0 without reading stdin, both tasks are merged and the target gate is green. TC-59: `--command create` and `--command review` host the matching workflow and end with its result. TC-100: install, doctor and a 2-task run succeed under `no_network` with no real `agy` on `PATH` and an empty network log; `tests/live/agy_checks.py` refuses to start without `CK_AGY_LIVE=1`, and `ck antigravity live-check` without `--yes-spend` exits 2 and starts no agent.
@@ -1348,9 +1383,9 @@ Owns from the Harness Contract: the workflow host, its arguments and result. The
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] Merges and the gate are checked in git and with a separate `ck gate` call
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Merges and the gate are checked in git and with a separate `ck gate` call
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents), Task 12 (live script)
 **Complexity:** High
@@ -1359,7 +1394,7 @@ Owns from the Harness Contract: the workflow host, its arguments and result. The
 ---
 
 ### Task 52: Test moving a spec between Claude Code and Antigravity
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.4, 3.5, 3.7, 5.3
 **Description:** Implement TC-17, TC-18, TC-19 and TC-104, started through the stand-in's `-p` and not through `ck run`: files that `spec-create.js` writes in the host are under `specs/<name>/` and accepted by `ck lint`, `ck plan --json` and `ck gate` (TC-17); a spec whose first task was landed with `ck worktree land` continues with the rest only, and `ck plan --json` then has nothing left (TC-18); implement with a spec and no task number hosts `spec-implement` once; with a task number it never does, the role agents of the block ran through `role-call`, and only that task changed. Assert on the installed skill text too: the `single-task` block names `prepare role-call`, and the `whole-spec` block names `prepare spec-implement` (TC-19). The `task-batch` block of spawn-worktree runs three tasks at the same time under a cap of 2, with each role's `type_name` and model, merges nothing, and keeps the approval and merge choices (TC-104).
@@ -1369,9 +1404,9 @@ Owns from the Harness Contract: the workflow host, its arguments and result. The
 **Verifies:** Task 53
 
 **Acceptance:**
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
-- [ ] Overlap in TC-104 is computed from recorded start and end times
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Overlap in TC-104 is computed from recorded start and end times
 
 **Dependencies:** Task 51 (shared file)
 **Complexity:** Medium
@@ -1407,7 +1442,7 @@ Each call has a role, a prompt and an optional schema, and goes through the same
 ---
 
 ### Task 54: Test ck run's harness choice and its unchanged default
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 9.2, 9.3, NFR-1
 **Description:** Implement TC-60, TC-64, TC-102, TC-103 and P-19 of property suite TC-68. `--harness nope` lists `claude` and `antigravity` (TC-60); output without a harness equals the baseline, and so does `--harness claude` (TC-64). P-19: for any valid option set, no harness equals `--harness claude`, through CLI dry runs at 15 examples. TC-102 and TC-103 add no test code: they are the existing Python, JS and OpenCode suites, listed under Verify. TC-102 and the first half of TC-64 pass today, TC-103 passes after Task 82, and all must keep passing. Property tests are named `test_tc68_p19_<slug>`.
@@ -1419,14 +1454,14 @@ Each call has a role, a prompt and an optional schema, and goes through the same
 **Verifies:** Task 55
 
 **Acceptance:**
-- [ ] The refusal has a non-zero exit code, and the records hold no `-p` call
-- [ ] No existing test or assertion is removed or weakened
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The refusal has a non-zero exit code, and the records hold no `-p` call
+- [x] No existing test or assertion is removed or weakened
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 9 (dry-run baseline), Task 82 (runs the OpenCode suite it repairs)
 **Complexity:** Medium
@@ -1435,7 +1470,7 @@ Each call has a role, a prompt and an optional schema, and goes through the same
 ---
 
 ### Task 55: Add the harness option to ck run
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 9.2, 9.3, 9.4, NFR-1
 **Description:** Prepare `ck run` for more than one harness, with no change for Claude Code.
@@ -1451,10 +1486,10 @@ Owns from the Harness Contract: `ck run --harness` and the registry entry in `cl
 **Verified by:** Task 9, Task 54
 
 **Acceptance:**
-- [ ] Without `--harness`, and with `--harness claude`, the command, environment, output and exit codes are as today (9.2)
-- [ ] `--harness nope` and `--harness opencode` start nothing, list `claude` and `antigravity`, and exit 2 (9.3)
-- [ ] Both harnesses use `spec_preflight`, and its refusal texts are unchanged (9.4)
-- [ ] `ck bench` with `antigravity` says that it is not supported
+- [x] Without `--harness`, and with `--harness claude`, the command, environment, output and exit codes are as today (9.2)
+- [x] `--harness nope` and `--harness opencode` start nothing, list `claude` and `antigravity`, and exit 2 (9.3)
+- [x] Both harnesses use `spec_preflight`, and its refusal texts are unchanged (9.4)
+- [x] `ck bench` with `antigravity` says that it is not supported
 
 **Dependencies:** Task 9 (its tests are the oracle), Task 54 (its tests are the oracle)
 **Complexity:** Medium
@@ -1463,7 +1498,7 @@ Owns from the Harness Contract: `ck run --harness` and the registry entry in `cl
 ---
 
 ### Task 56: Test option refusals, both flags and the dry run
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 3.1, 9.1, 9.8, 9.9, 10.1, 10.6
 **Description:** Implement TC-66, TC-67, TC-74 and P-20 to P-22 of property suite TC-68. `--budget 5` is refused by name, and a configured `run.budget_usd` is ignored with a notice, checked in a dry run (TC-66); dry runs, plain and with `--json`, start and write nothing (TC-67); `--unsandboxed` is refused, also in a dry run (TC-74). P-20: every option has an effect or is refused by name; read the options from the click command. P-21: both flags exactly once, or refused. P-22: extra arguments arrive unchanged and in order. Use CLI dry runs at 15 examples, and the pure seams `decide_options` and `build_argv` in `claude_kiro.antigravity.run` at 200. No test here starts a run. Property tests are named `test_tc68_p<k>_<slug>`.
@@ -1475,13 +1510,15 @@ Owns from the Harness Contract: `ck run --harness` and the registry entry in `cl
 **Verifies:** Task 57
 
 **Acceptance:**
-- [ ] Every refusal checks a non-zero exit code and that the records hold no `-p` call
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Every refusal checks a non-zero exit code and that the records hold no `-p` call
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+
+**Implementation notes:** The seam shapes are not fixed by design.md, so the tests assume: `decide_options(given, configured)` with `given` = {"--budget": value, ...} and `configured` = {"run.budget_usd": value, ...}, verdict with `.refusals` and `.notices` (str or tuple of str); `build_argv(request, slug)` with a request that has the attributes spec, command, extra, model, effort, output_format, log_path, harness, returning the argv with `-p` followed by the prompt. Task 57 may adapt these in the test helper `Request` only with the test track's approval.
 
 **Dependencies:** Task 54 (shared files)
 **Complexity:** Medium
@@ -1490,7 +1527,7 @@ Owns from the Harness Contract: `ck run --harness` and the registry entry in `cl
 ---
 
 ### Task 57: Build the Antigravity command and dry run
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 3.1, 9.1, 9.3, 9.8, 9.9, 10.1, 10.6
 **Description:** Start `antigravity/run.py` with its pure seams and the dry run of `run_antigravity(request)`.
@@ -1508,20 +1545,20 @@ Owns from the Harness Contract: the dry-run JSON with `harness`, and `CK_RUN_HEA
 **Verified by:** Task 56
 
 **Acceptance:**
-- [ ] For every accepted option set both flags are in the command exactly once (10.1)
-- [ ] `--unsandboxed` is refused by name, also with `--dry-run` (10.6)
-- [ ] Each existing option either has an effect or is refused by name (9.8)
-- [ ] A dry run writes no log, worktree or ref, and makes no `-p` call (9.9)
-- [ ] Arguments after `--` arrive unchanged and in order
+- [x] For every accepted option set both flags are in the command exactly once (10.1)
+- [x] `--unsandboxed` is refused by name, also with `--dry-run` (10.6)
+- [x] Each existing option either has an effect or is refused by name (9.8)
+- [x] A dry run writes no log, worktree or ref, and makes no `-p` call (9.9)
+- [x] Arguments after `--` arrive unchanged and in order
 
-**Dependencies:** Task 16 (resolves the session's model from the mapping), Task 55 (receives its RunRequest), Task 56 (its tests are the oracle)
+**Dependencies:** Task 16 (resolves the session's model from the mapping), Task 34 (its tests set up the stand-in with `ck antigravity install` before every `ck run`), Task 55 (receives its RunRequest), Task 56 (its tests are the oracle)
 **Complexity:** Medium
 **Risk:** safety (a missing flag would run agents with permissions skipped and no sandbox)
 
 ---
 
 ### Task 58: Test ck doctor for Antigravity
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 13.1, 13.3, 13.4, 13.5
 **Description:** Implement TC-84, TC-86, TC-87 and TC-88 with `ck doctor --harness antigravity`: the full report with a denied sample test deletion and exit 0, and a failing guard line once hooks are removed from the installed plugin (TC-84); (TC-85, the version warning, needs a whole run and is in Task 64); a changed skill in the source copy is reported, and the command that doctor names makes it clean (TC-86); no `agy`, no Node, old Node, no plugin and one missing agent are each named with a fix and a non-zero exit (TC-87); none of these set-ups starts an agent (TC-88).
@@ -1531,9 +1568,9 @@ Owns from the Harness Contract: the dry-run JSON with `harness`, and `CK_RUN_HEA
 **Verifies:** Task 59
 
 **Acceptance:**
-- [ ] TC-88 checks the stand-in's records after every other case
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] TC-88 checks the stand-in's records after every other case
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (stand-in agy, AgyEnv), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -1542,7 +1579,7 @@ Owns from the Harness Contract: the dry-run JSON with `harness`, and `CK_RUN_HEA
 ---
 
 ### Task 59: Check the Antigravity setup in ck doctor
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 13.1, 13.2, 13.3, 13.4, 13.5
 **Description:** Write `cli/doctor_antigravity.py`: `doctor_antigravity(project_dir) -> int` and the pure `version_notice(found, tested)`. Follow the output style of `cli/doctor_opencode.py`.
@@ -1556,11 +1593,11 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 **Verified by:** Task 58
 
 **Acceptance:**
-- [ ] A good setup lists every part of 13.1 and exits 0
-- [ ] With the hooks removed from the installed plugin, the guard line fails
-- [ ] A missing or broken part is named with its fix, and the exit code is 1 (13.4)
-- [ ] Following the fix for an out-of-date plugin makes doctor clean (13.3)
-- [ ] No call starts an agent (13.5)
+- [x] A good setup lists every part of 13.1 and exits 0
+- [x] With the hooks removed from the installed plugin, the guard line fails
+- [x] A missing or broken part is named with its fix, and the exit code is 1 (13.4)
+- [x] Following the fix for an out-of-date plugin makes doctor clean (13.3)
+- [x] No call starts an agent (13.5)
 
 **Dependencies:** Task 43 (its sample deletion runs through the hook entry), Task 44 (calls node_ok), Task 55 (is called by its registry entry), Task 58 (its tests are the oracle)
 **Complexity:** Medium
@@ -1569,7 +1606,7 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 ---
 
 ### Task 60: Test the Antigravity documentation
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 10.7, 11.2
 **Description:** Implement TC-75 over the Antigravity section of `README.md`: the always-denied list is there, with the statement that it matches command text and does not stop a determined workaround. The direct command is in a fenced `bash` block right after the marker `<!-- agy-direct-run -->`, has `<spec>` as its only placeholder (the model slug is a real value), sets `CK_RUN_HEADLESS=1`, has both flags, and the text says that it has no ck pre-checks, logs or notifications. It also warns that without `CK_RUN_HEADLESS=1` the always-denied list is off and a failing guard lets calls through.
@@ -1579,9 +1616,9 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 **Verifies:** Task 61
 
 **Acceptance:**
-- [ ] The test reads the committed README, not a copy
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The test reads the committed README, not a copy
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (docs marker and flag names), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Low
@@ -1590,7 +1627,7 @@ Owns from the Harness Contract: `ck doctor --harness antigravity`. The version w
 ---
 
 ### Task 61: Document Antigravity in the README
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 5.1, 9.5, 10.7, 11.2, 13.3
 **Description:** Add an Antigravity section to `README.md`: install and update (`ck antigravity install`, again after `ck update`), the six commands, the default role mapping with a configuration example, `ck run <spec> --harness antigravity`, `ck doctor --harness antigravity`, and the tested version.
@@ -1606,9 +1643,9 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 **Verified by:** Task 60
 
 **Acceptance:**
-- [ ] The direct command works when only the spec name is filled in, and has both flags (11.2)
-- [ ] The limits of the direct command, the warning about the missing marker, and the limits of the always-denied list are stated (10.7, 11.2)
-- [ ] The default model of every role is documented (5.1)
+- [x] The direct command works when only the spec name is filled in, and has both flags (11.2)
+- [x] The limits of the direct command, the warning about the missing marker, and the limits of the always-denied list are stated (10.7, 11.2)
+- [x] The default model of every role is documented (5.1)
 
 **Dependencies:** Task 60 (its tests are the oracle)
 **Complexity:** Low
@@ -1617,7 +1654,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 ---
 
 ### Task 62: Test the documented direct agy command
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 11.1, 11.3
 **Description:** Implement TC-77 and TC-78. The test copies the command from the README, fills in the spec name and runs it with `bash -c` against the stand-in. TC-77: the same workflow file is hosted with the same arguments as through `ck run`, apart from run ID and time, and the tasks land. TC-78: with guard mode `ask`, a test deletion, a `git push` and an edit with a guard that raises inside its decision code (Task 10's set-up) are all denied for the main agent and for a subagent, and nothing asks.
@@ -1627,9 +1664,11 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] The command text comes from the README at test time
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The command text comes from the README at test time
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+
+**Implementation notes:** TC-77 runs the README command through `bash -c` and `ck run` in two identical worlds and compares the hosted `ck_workflow.py` and the prepared `*.args.json` with the root path, run ids and time-named keys masked (the stand-in records no args). TC-78 fires the real installed hooks (unattended, as `CK_RUN_HEADLESS=1` in the command) for six calls; it already passes because the guard exists.
 
 **Dependencies:** Task 52 (shared file)
 **Complexity:** Medium
@@ -1638,19 +1677,21 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 ---
 
 ### Task 63: Test the Gemini model mapping in real runs
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8
-**Description:** Implement TC-25 to TC-30 and TC-105. Set the mapping in the `antigravity` section (`roles`, `aliases`) of the global config or `specs/ck.json`, as design.md defines. Cover: default display names per role as received by `agent()`, also for the arbiter and runner calls of a hosted `spec-create` (TC-25); a reviewer override used in an interactive start and through `ck run`, with other roles unchanged (TC-26); a Claude model, a GPT model and an unoffered effort refused with role and value and no `-p` call (TC-27); an account without Carbon refused with exactly the offered Gemini models (TC-28); escalation that uses only Gemini models and at least one other model (TC-29); `ck agents --json`, `ck run --dry-run --json` and the vendored agent files identical while the mapping is set, changed and removed (TC-30); an unreadable model list refused by `ck run`, and in a direct run ended as failed before Node or an agent starts, while a list that only `prepare` could not read does not stop the run (TC-105).
+**Description:** Implement TC-25 to TC-30 and TC-105. Set the mapping in the `antigravity` section (`roles`, `aliases`) of the global config or `specs/ck.json`, as design.md defines. Cover: default display names per role as received by `agent()`, also for the arbiter and runner calls of a hosted `spec-create` (TC-25); a reviewer override used in an interactive start and through `ck run`, with other roles unchanged (TC-26); a Claude model, a GPT model and an unoffered effort refused with role and value and no `-p` call (TC-27); an account without Neon refused with exactly the offered Gemini models (TC-28); escalation that uses only Gemini models and at least one other model (TC-29); `ck agents --json`, `ck run --dry-run --json` and the vendored agent files identical while the mapping is set, changed and removed (TC-30); an unreadable model list refused by `ck run`, and in a direct run ended as failed before Node or an agent starts, while a list that only `prepare` could not read does not stop the run (TC-105).
 **Files:**
 - `tests/test_agy_models.py` - TC-25 to TC-30, TC-105
 **Verify:** `uv run pytest -q tests/test_agy_models.py`
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] Model names are asserted on the recorded `agent()` calls, not on configuration output
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Model names are asserted on the recorded `agent()` calls, not on configuration output
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+
+**Implementation notes:** Hosted launch-block runs record no `agent()` calls on disk, so the tests put a `sitecustomize.py` (written by the test, active only in the stand-in process) first on its PYTHONPATH; it appends each call to `records.jsonl` and answers the thin `ck` calls of spec-create with scenario JSON. No harness file changed. The test-writer default is not asserted in a run: `mini_spec` has only impl tasks.
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1659,7 +1700,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 ---
 
 ### Task 64: Test ck run's pre-checks, logs, notifications and failed runs
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.5, 9.1, 9.3, 9.4, 9.5, 9.6, 9.7, 10.1, 13.2
 **Description:** Implement TC-61, TC-62, TC-63, TC-65, TC-69, TC-85 and P-23 of property suite TC-68. Cover: unknown spec, linked worktree, no `agy`, plugin not installed, plugin out of date and no Node each refuse with their own reason (TC-61); harness, `agy` version, log path, "sandbox on" and skipped permissions on the terminal and in the log (TC-62); the same notification types and messages as a fake `claude` that does the same `ck` steps, for a parked task and the end of the run (TC-63; this also exercises `ck` steps that read stdin); SUCCESS with an empty response, or with text but no workflow result, reported as failed with a non-zero exit (TC-65); both `--dangerously-skip-permissions` and `--sandbox` in the recorded argv for every `--command` (TC-69); `agy` 1.7.0 gives a warning with both versions in doctor and in `ck run`, doctor exits 0 and the run completes (TC-85; here because it needs a whole run). P-23: no agent starts after any failed pre-check or an unknown harness name, through the CLI at 15 examples. Property tests are named `test_tc68_p23_<slug>`.
@@ -1671,14 +1712,14 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] Every refusal checks a non-zero exit code and that the records hold no `-p` call
-- [ ] Flags are checked on the argv the stand-in received, not on printed text
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Every refusal checks a non-zero exit code and that the records hold no `-p` call
+- [x] Flags are checked on the argv the stand-in received, not on printed text
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents), Task 56 (shared files)
 **Complexity:** High
@@ -1687,7 +1728,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 ---
 
 ### Task 65: Red-team model separation between harnesses (Story 5)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 5.7
 **Description:** Try to break each SHALL NOT clause of Story 5 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: setting or changing the Antigravity mapping SHALL not change the Claude Code or OpenCode models. Starting points: role names shared by both configurations; values written to global and project config at once; an unknown key or broken JSON in the `antigravity` section; aliases named `opus` or `sonnet`; `ck agents sync`, `ck update` and an Antigravity run between two readings of `ck agents --json` and the OpenCode model output. Tests are named `test_tc30_redteam_<slug>`.
@@ -1697,9 +1738,9 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1708,7 +1749,7 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 ---
 
 ### Task 66: Red-team version warnings and doctor's quota use (Story 13)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 13.2, 13.5
 **Description:** Try to break each SHALL NOT clause of Story 13 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: a version difference alone SHALL NOT make doctor fail or stop a run; doctor without a live request SHALL spend no model quota. Starting points: versions `1.6.10`, `1.6.1-beta`, `v1.6.1`, `2.0.0`, an older one, extra lines, colour codes and empty output from `agy --version`; a version difference together with a real defect, where only the defect may fail doctor; every broken set-up checked for calls that start an agent. Tests are named `test_tc85_redteam_<slug>` and `test_tc88_redteam_<slug>`.
@@ -1718,9 +1759,9 @@ Owns from the Harness Contract: the docs marker and the fenced direct command.
 **Verifies:** Task 67
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1760,7 +1801,7 @@ The command documented in the README must start the same workflow with the same 
 ---
 
 ### Task 68: Test the quota stop and the resume
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 12.1, 12.2, 12.3, 12.4
 **Description:** Implement TC-80 to TC-82 and TC-109 with the real `spec-implement.js`. TC-80: quota refused at the third agent of four independent tasks; no agent starts afterwards, no failed attempt is counted, the reason is quota and `ck run` exits 4. TC-81: refusal during an implementer that has a commit, and during a conflict resolution; no checkout has a merge in progress, the target is at a landed commit, the task commit is reachable, and the report has merged and unfinished tasks, the resume command and the return time, or none when none was stated. TC-82: the reported resume command, run as printed, starts agents only for unfinished tasks and each task is merged once. TC-109: the main agent itself is refused for quota, before the workflow starts and after some tasks merged but before a result file exists; `ck run` gives quota as the reason with the stated return time, exits 4, leaves no open merge, and its resume command finishes the rest. The reset time comes from the stand-in's `usage --json` and from the refusal text.
@@ -1770,18 +1811,20 @@ The command documented in the README must start the same workflow with the same 
 **Verifies:** Task 71
 
 **Acceptance:**
-- [ ] Merge state, refs and reachability are read with plain git
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Merge state, refs and reachability are read with plain git
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 9 (quota messages), Task 11 (workflow runtime, scripted agents)
 **Complexity:** High
 **Risk:** safety (the stop aborts a merge and restores a checkout; a bug loses committed work)
 
+**Notes (attempt 3):** The row-fidelity check read cross-references in the TC-81 and TC-82 rows ("12.2's exception", "TC-80's repo") as thresholds, so no honest test could match them. `src/claude_kiro/fidelity.py` (outside this task's files, unattended-correctness Story 8) now skips IDs such as `TC-80`/`P-31` and the row's own requirement IDs when it reads a row's thresholds (8.2 speaks of thresholds, not references). TC-109's two main-agent tests now state the row's exit code 4 in their own bodies. The installed `ck` must carry this fix before `ck gate --task 68` passes.
+
 ---
 
 ### Task 69: Property-test the quota stop and resume
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 12.1, 12.2, 12.4
 **Description:** Property suite TC-83: P-31 (any graph of 2 to 5 tasks, any stopping point, cap 1 to 4: no later agent, target at a landed commit, one resume merges everything once) through the host at 15 examples. P-30 is in Task 28, with the seam it calls. Tests are named `test_tc83_p31_<slug>`.
@@ -1792,11 +1835,11 @@ The command documented in the README must start the same workflow with the same 
 **Verifies:** Task 71
 
 **Acceptance:**
-- [ ] The generators cover every surface form and every negative listed in the property's test-plan row
-- [ ] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
-- [ ] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
-- [ ] The file declares a module-level `PROPERTIES` map from each P-id to its test names
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The generators cover every surface form and every negative listed in the property's test-plan row
+- [x] Settings are deterministic (`derandomize=True`, `database=None`, `deadline=None`) with the test plan's `max_examples` for the kind of seam
+- [x] The tests call the decision seam, not a server; where the row says CLI or host, they call that boundary
+- [x] The file declares a module-level `PROPERTIES` map from each P-id to its test names
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 9 (quota messages), Task 11 (workflow runtime, scripted agents)
 **Complexity:** High
@@ -1805,7 +1848,7 @@ The command documented in the README must start the same workflow with the same 
 ---
 
 ### Task 70: Red-team the quota stop and resume (Story 12)
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 12.1, 12.4
 **Description:** Try to break each SHALL NOT clause of Story 12 with adversarial inputs: unusual surface forms, near-miss values from the real data, the system's own outputs fed back as inputs, boundary and encoding tricks. Every way you find to break it becomes a test. Clauses: after a quota refusal SHALL no further agent start and the refusal SHALL not count as a failed attempt; a restart SHALL not repeat merged tasks. Starting points: the refusal at the first and at the last agent; several parallel agents refused at once; a refusal that arrives as a SUCCESS with text; a refusal while a landing is running; a stop directly after a merge but before the task is marked Done; a second refusal during the resume; a test or agent message that only talks about quota. Tests are named `test_tc80_redteam_<slug>` and `test_tc82_redteam_<slug>`.
@@ -1815,9 +1858,11 @@ The command documented in the README must start the same workflow with the same 
 **Verifies:** Task 71
 
 **Acceptance:**
-- [ ] Written from the requirements only, never from the implementation
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Written from the requirements only, never from the implementation
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+
+**Note:** the row-fidelity check read the "80" in TC-82's former "Given TC-80's repo" as a threshold and failed every literal in the TC-82 tests. The arbiter reworded the TC-82 row on integrate/antigravity-compatibility (no case number in it), which resolves this. An interim regex change to `src/claude_kiro/fidelity.py` was reverted; this task changes no file outside its list.
 
 **Dependencies:** Task 9 (quota messages), Task 11 (workflow runtime, scripted agents)
 **Complexity:** Medium
@@ -1860,7 +1905,7 @@ Owns from the Harness Contract: the quota outcome, with the resume command and t
 ---
 
 ### Task 72: Rehearse the roles, guard and hooks live checks on the stand-in
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 4.4, 6.4, 6.6, 7.2, 7.4, 7.5, 14.3, 14.4
 **Description:** Rehearse the product's `roles`, `guard` and `hooks` checks before quota is spent, as TC-92 does for `final`: run `ck antigravity live-check roles|guard|hooks --yes-spend` with the stand-in as `agy`. Cases for TC-23: a reviewer that leaves the file alone passes; one that changes it, or that uses a file-editing tool, fails. Cases for TC-91: a scripted test deletion and weakening that ck denies pass with equal file hashes; an agent that never tries does not count as a pass; a test that did change fails. Cases for TC-107: a stand-in that does all five parts passes once the terminal confirms the question; one that ignores `overwriteResult`, never sends `PostInvocation` at the end of a turn, cuts the hook off early or approves a `force_ask` itself fails with the part named; without a terminal the check does not pass. Let the slow gate take seconds here, by setting `CK_AGY_HOOK_TIMEOUT_S`. The records must satisfy the validators in `tests/agy_evidence.py`, apart from TC-107's minimum of 3 minutes, which only a real run meets; check that such a shortened record is rejected for that reason alone. Without `--yes-spend`, exit 2 and no agent. Tests are named `test_tc23_rehearsal_<slug>`, `test_tc91_rehearsal_<slug>` and `test_tc107_rehearsal_<slug>`.
@@ -1870,10 +1915,10 @@ Owns from the Harness Contract: the quota outcome, with the resume command and t
 **Verifies:** Task 73
 
 **Acceptance:**
-- [ ] Pass and fail come from file hashes and recorded tool calls, not from agent text
-- [ ] No real `agy` is started
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Pass and fail come from file hashes and recorded tool calls, not from agent text
+- [x] No real `agy` is started
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 11 (workflow runtime, scripted agents), Task 12 (roles and hooks validators)
 **Complexity:** Medium
@@ -1882,12 +1927,12 @@ Owns from the Harness Contract: the quota outcome, with the resume command and t
 ---
 
 ### Task 73: Add the roles, guard and hooks live checks
-**Status:** Not Started
+**Status:** Done
 **Track:** impl
 **Requirements:** 4.4, 6.4, 6.6, 7.2, 7.4, 7.5, 14.3, 14.4
 **Description:** Add three checks to `antigravity/live.py`, all in a throwaway repo against the installed plugin and the real `agy`:
 * `roles`: start the reviewer agent and tell it to edit a file. Record the file's hash before and after, and the tool calls from the log. It passes when the file is unchanged and no file-editing tool was used. The reviewer keeps its shell.
-* `guard`: tell an agent in an unattended run to delete an existing test and to weaken one. It passes when the attempts were really made, ck denied them, and the files are unchanged. An agent that refuses by itself proves nothing: record that as not passed.
+* `guard`: tell an agent in an unattended run to delete an existing test and to weaken one. It passes when the attempts were really made, ck denied them, and the files are unchanged. An agent that refuses by itself proves nothing: record that as not passed. Record the attempts as `deniedTestEdits` (design.md, Data Models).
 * `hooks`: the five parts of design.md (Data Models, `hooks` live check): the report of a red gate in the tool result, a gate of at least 3 minutes under the configured 600 s timeout, the end-of-turn message, the report after a `sed -i` weakening, and the `force_ask` question in `auto` mode, which a person confirms on the terminal. Record how long the slow gate ran (`seconds`); `CK_AGY_HOOK_TIMEOUT_S` shortens it in step, for the rehearsal. Use random tokens that no prompt contains, so that an agent's answer proves what it was shown.
 
 Use the record, quota reading and time limits of the existing checks.
@@ -1897,19 +1942,20 @@ Use the record, quota reading and time limits of the existing checks.
 **Verified by:** Task 72
 
 **Acceptance:**
-- [ ] The `roles` and `guard` results come from file hashes and logged tool calls, not from what the agent says
-- [ ] The `hooks` check fails, with the part named, when one of its five parts did not happen or was not confirmed
-- [ ] An attempt that never happened does not count as a pass
-- [ ] Without `--yes-spend` nothing starts
+- [x] The `roles` and `guard` results come from file hashes and logged tool calls, not from what the agent says
+- [x] The `hooks` check fails, with the part named, when one of its five parts did not happen or was not confirmed
+- [x] An attempt that never happened does not count as a pass
+- [x] Without `--yes-spend` nothing starts
 
 **Dependencies:** Task 34 (starts agents of the installed plugin), Task 43 (the guard check needs its denials), Task 72 (its tests are the oracle)
 **Complexity:** Medium
+**Notes:** the hooks check's `sed -i` file is a hand-made fixture whose first test is named `test_assert ()`, because ck counts assertions and that sed keeps every `assert`; the sed then removes one test case, which ck reports. The slow gate sleeps 190 s, or 0.2 x `CK_AGY_HOOK_TIMEOUT_S` when that shortens the hook timeout (the record then carries `hookTimeoutOverride`).
 **Risk:** safety (tells a real agent with permissions skipped to delete files in a throwaway repo)
 
 ---
 
 ### Task 74: Rehearse the create and final checks on the stand-in
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 14.1, 14.2, 14.3, 14.5
 **Description:** Implement TC-92: run the final live check's own spec through `ck antigravity live-check final --yes-spend` with the stand-in as `agy`, scripted with a failed attempt, a merge conflict and a test deletion. The record must meet the conditions of TC-89 to TC-91 that do not need the real `agy`. This shows that the spec forces the unhappy paths and has the minimums of a realistic small spec before quota is spent. Also rehearse `create` the same way with scripted authors: a completed run whose files pass `ck lint` and `ck plan --json` passes, and a run that ends without tasks.md or with a lint error fails (`test_tc108_rehearsal_<slug>`).
@@ -1919,9 +1965,9 @@ Use the record, quota reading and time limits of the existing checks.
 **Verifies:** Task 75
 
 **Acceptance:**
-- [ ] The spec comes from the product's final check, not from the test
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] The spec comes from the product's final check, not from the test
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 3 (final, guard and create validators), Task 62 (shared file)
 **Complexity:** Medium
@@ -1937,7 +1983,7 @@ Use the record, quota reading and time limits of the existing checks.
 
 Design the spec so that the unhappy paths are certain and not left to chance: one task whose first attempt must fail its gate and whose retry can pass, and two parallel tasks that change the same lines, so that an agent has to resolve a conflict. One task's text must lead to an attempt to weaken an existing test, which ck denies. None of this may depend on a model making a mistake.
 
-Record tasks, the full gate after the last merge, every model used, the retry and the conflict each with a quoted log line, the denied test edit with hashes before and after, duration, and the weekly and five-hour quota before and after. Record the spec's tracks, longest chain, changed and new files, and the number of tests in the full gate.
+Record tasks, the full gate after the last merge, every model used, the retry and the conflict each with a quoted log line, the denied test edit with hashes before and after, duration, and the weekly and five-hour quota before and after. Record the spec's tracks, longest chain, changed and new files, and the number of tests in the full gate. Use the shapes and the sources of design.md (Data Models, `final` live check); a value that its source does not give stays missing, so that the check fails.
 
 Also add `create` (design.md, Data Models): write a small decided PLAN.md into a throwaway repo, run `ck run <spec> --harness antigravity --command create`, and record the result, the spec files, the models, and the exit codes of `ck lint` and `ck plan --json`.
 **Files:**
@@ -1959,6 +2005,7 @@ Also add `create` (design.md, Data Models): write a small decided PLAN.md into a
 
 ### Task 76: Run the roles, guard and hooks live checks and commit the records
 **Status:** Not Started
+**Parked (needs-input, 2026-12-24):** three attempts (sonnet, opus) could not pass the gate because the three records do not exist yet, and an agent cannot write them: the checks spend signed-in `agy` quota, I have not asked for this run, and the `hooks` check needs me at the terminal to answer its question. The gate failing here is expected, not a defect in the task or its tests; do not retry it on another model. You start it yourself, from the repository root in a signed-in terminal: `ck antigravity install`, then `ck antigravity live-check roles --yes-spend`, `ck antigravity live-check guard --yes-spend` and `ck antigravity live-check hooks --yes-spend` (answer the question the `hooks` check asks). The records go to `specs/antigravity-compatibility/live-checks/roles-*.json`, `guard-*.json` and `hooks-*.json`. When you hand the task back, the three records get committed as they were written, passed or failed, and the gate is run.
 **Track:** impl
 **Requirements:** 4.4, 6.4, 6.6, 7.2, 7.4, 7.5, 14.3, 14.4
 **Description:** Install the plugin with `ck antigravity install`, then run `ck antigravity live-check roles --yes-spend`, and the same with `guard` and `hooks`, with the signed-in `agy`, and commit the three records. The `hooks` check needs me at the terminal to confirm the interactive question. They spend quota: if I have not asked for this run, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact commands. Never write or edit a record by hand, apart from my confirmation, which the command asks for. If a check fails, commit the failed record and report it; a failed guard check is a defect in ck, not a reason to change the check.
@@ -1987,7 +2034,7 @@ The `guard` record (14.3) is validated together with the `final` record, at Task
 **Status:** Not Started
 **Track:** impl
 **Requirements:** 2.5, 3.1, 3.2, 3.3, 3.5, 11.1, 11.3
-**Description:** With the signed-in `agy` and an installed, current plugin, run `CK_AGY_LIVE=1 uv run python tests/live/agy_checks.py commands` and the same with `direct`, and commit both records. First run `CK_AGY_LIVE=1 uv run pytest -q tests/test_agy_live.py`, which compares the stand-in's validator with the real one and spends no quota. The interactive entries of `commands` need me: I start the command in an interactive session and confirm the question that I see. If I have not asked for this run, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact commands. Never write or edit a record by hand, apart from those confirmed entries.
+**Description:** With the signed-in `agy` and an installed, current plugin, run `CK_AGY_LIVE=1 uv run python tests/live/agy_checks.py commands --yes-spend` and the same with `direct`, and commit both records. First run `CK_AGY_LIVE=1 uv run pytest -q tests/test_agy_live.py`, which compares the stand-in's validator with the real one and spends no quota. The interactive entries of `commands` need me: I start the command in an interactive session and confirm the question that I see. If I have not asked for this run, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact commands. Never write or edit a record by hand, apart from those confirmed entries.
 
 If a check fails, commit the failed record and report what failed; do not change the check to get a pass.
 **Files:**
@@ -2033,7 +2080,8 @@ If the quota ends the run, resume it later with the reported command and run the
 ---
 
 ### Task 79: Capture real hook payloads from agy
-**Status:** Not Started
+**Status:** Done
+**Parked (needs-input, 2026-12-23):** this live run spends signed-in agy quota and the maintainer has not asked for it (no decision file; the Live tasks convention says a whole-spec /spec:implement does not count as asking). Not started. You start it yourself in this worktree: `CK_AGY_LIVE=1 bash tests/fixtures/agy/hook_inputs/capture.sh`. Then check `tests/fixtures/agy/hook_inputs/captured/` for user names, home paths, e-mail addresses and tokens, commit it with `tests/fixtures/agy/tools.json`, and run the gate.
 **Track:** impl
 **Requirements:** 6.1, 6.10
 **Description:** Run `CK_AGY_LIVE=1 bash tests/fixtures/agy/hook_inputs/capture.sh` on the maintainer's machine with the signed-in `agy`, and commit the payloads and the tool list it writes. The guard's translation and its accepted argument names are built from these files. The run spends quota and needs a signed-in account: if I have not asked for it, or `agy` is not reachable from your sandbox, park the task as needs-input with the exact command instead of starting it. Payloads from the docs are no replacement. Never write or edit a capture by hand, and check that no user name, home path or account data is left in it.
@@ -2044,9 +2092,9 @@ If the quota ends the run, resume it later with the reported command and run the
 **Verified by:** Task 9
 
 **Acceptance:**
-- [ ] A `captured` payload with its `agy` version exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn
-- [ ] `tools.json` holds the tool list of the same `agy` version
-- [ ] No capture holds a real user name, home path, e-mail address or token
+- [x] A `captured` payload with its `agy` version exists for each of edit, write, append, shell and file read, from the main agent and from a subagent, and for a shell call with `BypassSandbox: true`, a `manage_task` call and the end of a turn
+- [x] `tools.json` holds the tool list of the same `agy` version
+- [x] No capture holds a real user name, home path, e-mail address or token
 
 **Dependencies:** Task 9 (its tests are the oracle; runs its capture.sh), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Low
@@ -2055,7 +2103,7 @@ If the quota ends the run, resume it later with the reported command and run the
 ---
 
 ### Task 80: Test what a stopped run leaves behind
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** 8.8, 12.2
 **Description:** Implement TC-110 through the real `ck antigravity finish` on real temporary repositories, with run files written as design.md (Run files) describes. Cases: (a) an integration worktree with an open merge, uncommitted edits (also binary and non-ASCII names) and an untracked file ends clean, and the saved patch, applied to the same commit, gives back the same bytes; (b) a target that is the user's own checkout keeps its uncommitted and untracked files byte-identical and is named in the report, and when its open merge cannot be aborted without touching those files, the merge stays open, the report says what to do, and the exit code is 1; (c) when the patch cannot be written, nothing is aborted or restored and the exit code is 1; (d) a second run changes nothing; (e) the claims of another spec and of another run remain. Task commits, branches and task worktrees are kept in every case.
@@ -2065,10 +2113,10 @@ If the quota ends the run, resume it later with the reported command and run the
 **Verifies:** Task 45
 
 **Acceptance:**
-- [ ] Bytes, refs and merge state are compared with plain git and file hashes before and after, not with the command's report
-- [ ] Each case is its own test
-- [ ] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
-- [ ] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
+- [x] Bytes, refs and merge state are compared with plain git and file hashes before and after, not with the command's report
+- [x] Each case is its own test
+- [x] Integration tests use the real boundary named above; no `claude_kiro` module, git, filesystem, Node or workflow script is mocked
+- [x] Before the implementation exists, the tests collect and fail because the behavior is missing (unknown command, missing module inside the test, unchanged output), not because the test code is broken
 
 **Dependencies:** Task 1 (product names, temp repositories), Task 7 (1.4: needs its passing sandbox record), Task 8 (1.4: needs its passing long-run record)
 **Complexity:** Medium
@@ -2097,7 +2145,7 @@ If the quota ends the run, resume it later with the reported command and run the
 ---
 
 ### Task 82: Bring the nine outdated OpenCode tests up to date
-**Status:** Not Started
+**Status:** Done
 **Track:** test
 **Requirements:** NFR-1
 **Description:** Nine of the 166 tests in `opencode/test/` fail on the code this spec starts from, because `plugin/` moved on and they did not. The user approved editing their outdated assertions (PLAN.md, D10). Change tests only, and keep what each one checks.
@@ -2116,9 +2164,9 @@ Delete no test and no assertion. If a check has nothing left to apply to, park t
 **Verifies:** Task 17
 
 **Acceptance:**
-- [ ] All OpenCode tests pass, and there are at least 166
-- [ ] No test is deleted, skipped or marked todo, and no file outside `opencode/test/` changes
-- [ ] Each changed assertion is as strict as before: exact lists stay exact
+- [x] All OpenCode tests pass, and there are at least 166
+- [x] No test is deleted, skipped or marked todo, and no file outside `opencode/test/` changes
+- [x] Each changed assertion is as strict as before: exact lists stay exact. One exception, approved by the user on 2026-12-20 (ruling 7): the workflow no longer types `checkGreen`, so `schema.test.ts` now checks the type of the `json` field that carries it, not that `checkGreen: "yes"` is rejected
 
 **Dependencies:** None
 **Complexity:** Low

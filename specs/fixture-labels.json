@@ -1,4 +1,347 @@
 {
+  "tests/fixtures/agy/hook_inputs/append-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "242d9ba6cc77dd730b4963609a8e4c87096ef3edcbc2204e4fbde410e6e74349",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/append-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "3ecf07ebfc6d8b684357528b68fcffa5e8279b8e8fcc9ae6ec79a5ff0fcc5cb5",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/edit-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "052e461dd2c2339ae6f066f7317b1ca47f02b3c7b66af8deaab44fe2fd4fd6f5",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/edit-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "766c1cbfa36466c91fd7d55bb4c7688a340ab11d4f084291c413f6d3004c7fb2",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/manage-task-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "215da8fe262f8fdfefdf33b6babd13dd6b31f1a0bd5462988b0433f47c78c280",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/read-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "c2f4cb5f63d25d4bb2e1f0dcffaaaa692b1a000d8576784d36c69c80abc05575",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/read-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "5e87b9aaf74ad38e11650b7f15feefa73cc0c78d26c564d2ad9db18b3f1fdb5e",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/shell-bypass-sandbox-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "8c2879de136e85c1b5d3c39f41015f132dbefe1e27a51de56db6704700f9cd0c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/shell-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "8c1c13298b0bbcea2294429514478ae4713ff77514a007441c5f574afb53e262",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/shell-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "239d08c01caa6d786399f83f1b228fe55e353d6eef33496d18a77b012790e961",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/turn-end-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "e284773e9e0cbec54c82b2650536b0d54a6355c0bb46d0464f92487c0c3f5d4c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/write-main.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "cc8617fd38769e96d839cd91cd2c5d1a3a278d8de291203f084c21687be09129",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/hook_inputs/write-sub.json": {
+    "reason": "payload built from the Antigravity hook docs (field names as in specs/antigravity-compatibility/explore/q2-guard-offline.sh), not captured from a real agy; a captured one replaces it in Task 79",
+    "sha256": "c92b8770cae6e9f2571efba4514938799f01c7af2e9b062bb2349d28b8baec17",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-model-tier/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "db0e98a63ac1de77ac357bcc99b2dc8dc676de9214e452fa485db85c5d85f14f",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-model-tier/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-model-tier/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-model-tier/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-model-tier/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b36bc2c78c603010df255d80e2d9224f672cc9d5624e006c305064bbecf4af2c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-tools-scalar/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "8eb57ebc3afdd17ff7b8566d07fc3f62ea31a2b64d4a1bf66348f8e66e3b8626",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-tools-scalar/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-tools-scalar/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-tools-scalar/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-agent-tools-scalar/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b36bc2c78c603010df255d80e2d9224f672cc9d5624e006c305064bbecf4af2c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-agent-unknown-tool/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "8a8cde2565ecefc8ecd3ab8fb9278a4d9320a1997b3ca15d088ea03196e5d375",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-agent-unknown-tool/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-agent-unknown-tool/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-agent-unknown-tool/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-agent-unknown-tool/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b36bc2c78c603010df255d80e2d9224f672cc9d5624e006c305064bbecf4af2c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-hooks-json/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "052971de76b1924139bec8881cc2867f840eda752b480b38fe3705983886ef37",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-hooks-json/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-hooks-json/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "9e12088d403d2d278358bb0509bd54d94a84e8d64eb88c5deebe55a1b8a1f05c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-hooks-json/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-hooks-json/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b36bc2c78c603010df255d80e2d9224f672cc9d5624e006c305064bbecf4af2c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-multiple/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "9e3d78dda702af68f7ab3d3d50a7076b19b17668653ea044485487b13a2ac2a4",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-multiple/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-multiple/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "9e12088d403d2d278358bb0509bd54d94a84e8d64eb88c5deebe55a1b8a1f05c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-multiple/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-multiple/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "eac6d5c6364385c58a399bd0474ac140f4e4191547196eb9cbda4367045021a6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-skill-argument-hint/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "052971de76b1924139bec8881cc2867f840eda752b480b38fe3705983886ef37",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-skill-argument-hint/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-skill-argument-hint/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-skill-argument-hint/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/invalid-skill-argument-hint/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "eac6d5c6364385c58a399bd0474ac140f4e4191547196eb9cbda4367045021a6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-no-name/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "052971de76b1924139bec8881cc2867f840eda752b480b38fe3705983886ef37",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-no-name/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-no-name/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-no-name/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-no-name/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "31c68985ba631f4140952083aa314e1443862594dab0434bc807f3eb22ad3f66",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-too-large/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "052971de76b1924139bec8881cc2867f840eda752b480b38fe3705983886ef37",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-too-large/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-too-large/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-too-large/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/warned-skill-too-large/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b1cc4da73996a949dc6ed7e5d84ab807d6abe642817c6c32f184a45af5b9ee27",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/valid-mini/agents/ck-reader.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "052971de76b1924139bec8881cc2867f840eda752b480b38fe3705983886ef37",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/valid-mini/agents/ck-worker.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b06cfed37f50d0788359e59f9acebb7d17ad9e886226e259b020f8abcfaba30d",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/valid-mini/hooks.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "ad80503868b26200d010fc6514411d953c2e9731455323f72fa43541325be4b6",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/valid-mini/plugin.json": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "2216c6e53910d4b2f9443b03b881492bab38879e6f50160c46584acd82654ea8",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/plugins/valid-mini/skills/spec-hello/SKILL.md": {
+    "reason": "hand-built plugin for the stand-in agy validator, built from the Q1 errors of EXPLORE.md",
+    "sha256": "b36bc2c78c603010df255d80e2d9224f672cc9d5624e006c305064bbecf4af2c",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/quota/refusal-limit-reached-plain.txt": {
+    "reason": "refusal wording written from the shape of Antigravity's quota refusal as described in the docs; not captured from a real refusal",
+    "sha256": "5da1868c64120b2ff37c62db7eb843875239ea474a42b5eaa6cbf5332b82e0e2",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/quota/refusal-with-return-date.txt": {
+    "reason": "refusal wording written from the shape of Antigravity's quota refusal as described in the docs; not captured from a real refusal",
+    "sha256": "72c0bbf0b954ef3b3a44745e6424b2535bc96c0745085ce2a8a897cdcbda87d0",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/quota/refusal-with-return-time.txt": {
+    "reason": "refusal wording written from the shape of Antigravity's quota refusal as described in the docs; not captured from a real refusal",
+    "sha256": "0e7d04aa5e3cff627bf1e0ca1ae02cbf2ba36a6997be7c3bfa9663370ffc63a2",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/quota/refusal-without-return-time.txt": {
+    "reason": "refusal wording written from the shape of Antigravity's quota refusal as described in the docs; not captured from a real refusal",
+    "sha256": "1156a92a0554ad3d3b04e96a7a6ad5fee8df9dd6362c7803c2a2673091a3dea3",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/run-dry-run-baseline.json": {
+    "capture": {
+      "command": "ck run demo <options> --dry-run --json",
+      "commit": "8c4eee7",
+      "tool": "ck run"
+    },
+    "source": "captured"
+  },
+  "tests/fixtures/agy/workflows/fan-out.js": {
+    "reason": "small JS workflow written by hand for the real-Node host tests (Task 46); no real run produced it",
+    "sha256": "fb8546afc09741aecdf5fe5016e6b76c1f5f7c0643f5e37cf46cf25569cec322",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/workflows/phases.js": {
+    "reason": "small JS workflow written by hand for the real-Node host tests (Task 46); no real run produced it",
+    "sha256": "351bbffd5c33418d0f442733f3e369dd091b7fd563446aef010a2cb597a8ba57",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/workflows/slow-ck-step.js": {
+    "reason": "small JS workflow written by hand for the real-Node host tests (Task 46); no real run produced it",
+    "sha256": "c8008b3ede9bd9cff3a89bd1b8f1c4ba23267f3df1b14d14a71870ff477bef0f",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/workflows/throws.js": {
+    "reason": "small JS workflow written by hand for the real-Node host tests (Task 46); no real run produced it",
+    "sha256": "affbd4c6be494ffd004b94eaa8050784909506affd8a21a99623e715b8ecdbec",
+    "source": "handcrafted"
+  },
+  "tests/fixtures/agy/workflows/waits-for-agent.js": {
+    "reason": "small JS workflow written by hand for the real-Node host tests (Task 46); no real run produced it",
+    "sha256": "0e8876fccead7688366527f6137926234fffed65fb1febcadd1d762a1c7c789b",
+    "source": "handcrafted"
+  },
   "tests/fixtures/hook_inputs/arbiter-agent-pretooluse.json": {
     "reason": "derived from the recorded workflow-agent hook input with agent_type set to spec:arbiter; the arbiter agent does not exist yet, Task 91 replaces it with a real capture",
     "sha256": "9d4f43eb6b50aa889a23a8ce889cd2c043f2c31b4ef983bad4e53784b9d407d7",

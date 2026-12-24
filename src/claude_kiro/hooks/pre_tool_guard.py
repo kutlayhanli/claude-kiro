@@ -352,6 +352,14 @@ def _research_write_block(tool_name: str, tool_input: Mapping[str, Any], input_d
     return _Block(guard_policy.GuardDecision(True, "deny", (target,), ("research",), "research_write"), reason)
 
 
+def evaluate(input_data: dict) -> Optional[dict]:
+    """The guard's decision for one call. Unlike `hook`, an internal error is raised, not turned into a pass."""
+    try:
+        return _hook(input_data)
+    finally:
+        git_utils.set_deadline(None)
+
+
 def _hook(input_data: dict) -> Optional[dict]:
     if not isinstance(input_data, dict):
         return None
@@ -409,7 +417,7 @@ def _hook(input_data: dict) -> Optional[dict]:
 def hook(input_data: dict) -> Optional[dict]:
     """The hook entry point. Odd input never fails it: an error here passes the call (the gate re-checks)."""
     try:
-        return _hook(input_data)
+        return evaluate(input_data)
     except Exception:
         if guard_policy.is_arbiter_caller(input_data):
             return _decision("deny", guard_policy.arbiter_block_reason("(unresolved)"))

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh ./hooks/ck-hook.sh pre-tool",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

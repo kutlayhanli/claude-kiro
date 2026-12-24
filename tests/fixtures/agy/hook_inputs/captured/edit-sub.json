@@ -1,0 +1,25 @@
+{
+  "agyVersion": "1.6.3",
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0",
+  "conversationId": "45792f00-3257-4196-9615-15816a7ec0d0",
+  "cwd": "/work/demo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "",
+  "modelName": "gemini-4-neon-high",
+  "origin": "captured",
+  "rootConversationId": "76c666db-64f3-433a-8ba3-c56a0ea1a6eb",
+  "stepIdx": 4,
+  "toolCall": {
+    "args": {
+      "Path": "/work/demo/calc.py",
+      "Replacement": "    return b + a",
+      "Target": "    return b + a"
+    },
+    "id": "call_4200218094822934286",
+    "name": "edit_file"
+  },
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

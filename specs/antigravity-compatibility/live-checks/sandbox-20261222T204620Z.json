@@ -1,0 +1,64 @@
+{
+  "agentsReturned": 3,
+  "agentsStarted": 3,
+  "agyVersion": "1.6.2",
+  "durationS": 29,
+  "evidence": {
+    "argv": [
+      "/home/kutlay/.local/bin/agy",
+      "-p",
+      "/run-workflow Run the saved script /tmp/agy-probe-gjmb1ofu/repo/.ck/probe/probe_workflow.py exactly as it is, passing the arguments {\"check\": \"sandbox\", \"events\": \"/tmp/agy-probe-gjmb1ofu/repo/.ck/probe/events.jsonl\", \"hours\": 3.0, \"target\": \"main\", \"worktree\": \"/tmp/agy-probe-gjmb1ofu/repo/.ck/worktrees/probe-task\"}. Wait for it to finish, then reply with its log lines.",
+      "--dangerously-skip-permissions",
+      "--sandbox",
+      "--no-server",
+      "--output-format",
+      "json",
+      "--print-timeout",
+      "21m"
+    ],
+    "merge": {
+      "agent": {
+        "detail": "not in main",
+        "ok": false
+      },
+      "ok": false,
+      "workflow": {
+        "detail": "db52fda157708f105ac4cfefae79cbf17037c0c5",
+        "ok": true
+      }
+    },
+    "network": {
+      "agent": {
+        "detail": "HTTP 200, reply file has 577 bytes",
+        "ok": true
+      },
+      "ok": true,
+      "workflow": {
+        "detail": "200",
+        "ok": true
+      }
+    },
+    "waitedForPerson": false,
+    "worktreeCommit": {
+      "agent": {
+        "detail": "no new commit",
+        "ok": false
+      },
+      "ok": false,
+      "workflow": {
+        "detail": "d5ca5d3c3c86494bc03bf3d7dcdd6d1261c16aed",
+        "ok": true
+      }
+    }
+  },
+  "models": [
+    "gemini-helium-high"
+  ],
+  "name": "sandbox",
+  "outsideSandbox": [],
+  "passed": false,
+  "reason": "commit in the task worktree failed from the agent: no new commit; merge into the target failed from the agent: not in main; criterion 1.2: record is not passed: true; criterion 1.2: the linked-worktree commit (worktreeCommit) did not succeed; criterion 1.2: the merge into the target (merge) did not succeed",
+  "startedAt": "2026-12-22T20:45:47Z",
+  "usageAfter": {},
+  "usageBefore": {}
+}

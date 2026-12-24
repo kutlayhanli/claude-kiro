@@ -32,6 +32,7 @@ from .fixtures import fixtures
 from .testfix import testfix
 from .githooks import git_hook
 from .arbiter import arbiter, principles
+from .antigravity import antigravity
 from .runner import HOOK_SETTINGS, ck_hook_name, configured_hooks, execute_hook, install_hook_settings
 
 
@@ -1351,6 +1352,7 @@ cli.add_command(progress_group)
 cli.add_command(status_line)
 cli.add_command(principles)
 cli.add_command(arbiter)
+cli.add_command(antigravity)
 
 
 if __name__ == "__main__":

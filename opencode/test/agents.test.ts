@@ -16,7 +16,7 @@ test("the five role agents plus the generic worker are generated", () => {
   const specs = agentSpecs(PACKAGE_ROOT);
   assert.deepEqual(
     specs.map((spec) => spec.id),
-    ["ck-fixer", "ck-implementer", "ck-resolver", "ck-reviewer", "ck-test-writer", "ck-worker"],
+    ["ck-arbiter", "ck-auditor", "ck-fixer", "ck-implementer", "ck-resolver", "ck-reviewer", "ck-runner", "ck-test-writer", "ck-worker"],
   );
   for (const spec of specs) {
     assert.doesNotMatch(spec.id, /\//, "agent ids must be flat for OpenCode");
@@ -51,7 +51,7 @@ test("materialization is idempotent and preserves an edited file", () => {
   const dir = mkdtempSync(join(tmpdir(), "ck-agents-"));
   try {
     const first = materializeAgents(dir, PACKAGE_ROOT);
-    assert.equal(first.written.length, 6);
+    assert.equal(first.written.length, 9);
     assert.deepEqual(first.unchanged, []);
     assert.deepEqual(first.conflicts, []);
 
@@ -61,7 +61,7 @@ test("materialization is idempotent and preserves an edited file", () => {
 
     const second = materializeAgents(dir, PACKAGE_ROOT);
     assert.deepEqual(second.written, []);
-    assert.equal(second.unchanged.length, 6);
+    assert.equal(second.unchanged.length, 9);
     assert.deepEqual(second.conflicts, []);
     assert.equal(readFileSync(worker, "utf8"), generated);
 

@@ -1,0 +1,20 @@
+{
+  "agyVersion": "1.6.1",
+  "conversationId": "00000000-0000-4000-8000-000000000002",
+  "cwd": "/work/demo",
+  "hookEventName": "PreToolUse",
+  "origin": "docs",
+  "rootConversationId": "00000000-0000-4000-8000-000000000001",
+  "stepIdx": 3,
+  "toolCall": {
+    "args": {
+      "CommandLine": "ls",
+      "WaitMsBeforeAsync": 500
+    },
+    "id": "call-1",
+    "name": "run_command"
+  },
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

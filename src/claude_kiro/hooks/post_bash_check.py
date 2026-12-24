@@ -348,6 +348,13 @@ def _check_checkout(checkout: str, snap: Mapping[str, Any], caller: str, command
         for rel in git_utils.changed_since(root, old_head) or []:
             if is_test_file(rel, config):
                 candidates.add(rel)
+    if not moved:
+        # A candidate that was clean before the command and is clean now still matches HEAD: skip it without a
+        # `git show` per file, so a command naming no test path (every test file a candidate) fits the budget.
+        now_dirty = git_utils.status_paths(root)
+        if now_dirty is not None:
+            changed = set(now_dirty)
+            candidates = {rel for rel in candidates if rel in dirty or rel in changed}
     if not candidates:
         return None
     base = git_utils.base_ref(root, config.get("base"), fallback_head=False)

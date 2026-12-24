@@ -1,0 +1,13 @@
+{
+  "agyVersion": "1.6.1",
+  "conversationId": "00000000-0000-4000-8000-000000000001",
+  "cwd": "/work/demo",
+  "hookEventName": "PostInvocation",
+  "invocationNum": 0,
+  "origin": "docs",
+  "rootConversationId": "00000000-0000-4000-8000-000000000001",
+  "stepIdx": 3,
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

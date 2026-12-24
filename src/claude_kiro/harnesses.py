@@ -39,6 +39,7 @@ class Harness:
     doctor: Callable[[Path], int]
     available: Callable[[], Optional[str]] = lambda: None
     check_options: Callable[[Dict[str, Any], Optional[str]], None] = _no_option_checks
+    run: Optional[Callable[[Any], int]] = None  # `ck run --harness NAME`: takes a RunRequest; None cannot run a spec
 
 
 _REGISTRY: Dict[str, Harness] = {}
@@ -147,6 +148,43 @@ def _opencode_check_options(cfg: Dict[str, Any], runner: Optional[str]) -> None:
         raise _bench.BenchError("opencode arms need opencode.plugin in the bench config (or CK_OPENCODE_PLUGIN)")
 
 
-register(Harness(name="claude", run_arm=_claude_run_arm, doctor=_claude_doctor))
+def _claude_run(request: Any) -> int:
+    from .cli.run import run_claude
+
+    return run_claude(request)
+
+
+def _antigravity_run(request: Any) -> int:
+    from .antigravity.run import run_antigravity
+
+    return run_antigravity(request)
+
+
+def _antigravity_doctor(project_dir: Path) -> int:
+    try:
+        from .cli.doctor_antigravity import doctor_antigravity
+    except ModuleNotFoundError as exc:
+        # Until cli/doctor_antigravity.py exists (Task 59), the harness is still registered: say the check is
+        # missing and fail, rather than crash. Only the module's own absence is caught, never a broken import in it.
+        if exc.name != f"{__package__}.cli.doctor_antigravity":
+            raise
+        print("[FAIL] ck doctor --harness antigravity: the Antigravity checks are not installed in this ck "
+              "(cli/doctor_antigravity.py is missing)")
+        return 1
+
+    return doctor_antigravity(project_dir)
+
+
+def _antigravity_run_arm(cfg: Dict[str, Any], arm: Dict[str, Any], echo: Callable[[str], None] = print) -> Dict[str, Any]:
+    raise _bench.BenchError("ck bench does not support the antigravity harness")
+
+
+def _antigravity_check_options(cfg: Dict[str, Any], runner: Optional[str]) -> None:
+    raise _bench.BenchError("ck bench does not support the antigravity harness")
+
+
+register(Harness(name="claude", run_arm=_claude_run_arm, doctor=_claude_doctor, run=_claude_run))
 register(Harness(name="opencode", run_arm=_opencode_run_arm, doctor=_opencode_doctor,
                  check_options=_opencode_check_options))
+register(Harness(name="antigravity", run_arm=_antigravity_run_arm, doctor=_antigravity_doctor,
+                 check_options=_antigravity_check_options, run=_antigravity_run))

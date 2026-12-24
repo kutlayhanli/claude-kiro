@@ -37,13 +37,14 @@ build-backend = "hatchling.build"
 # at it) is the one source of the commands, workflows and agents. The wheel
 # carries it as package data (claude_kiro/_plugin) so `ck vendor` works offline.
 [tool.hatch.build.targets.sdist]
-include = ["src", "plugin", ".claude-plugin", "README.md", "UPGRADING.md"]
+include = ["src", "plugin", ".claude-plugin", "opencode/src/runner.mjs", "README.md", "UPGRADING.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/claude_kiro"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "plugin" = "claude_kiro/_plugin"
+"opencode/src/runner.mjs" = "claude_kiro/_runner/runner.mjs"
 
 [dependency-groups]
 dev = [

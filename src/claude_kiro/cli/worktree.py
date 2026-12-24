@@ -723,6 +723,27 @@ def _testfix_changed(target: Path, num: str) -> list:
     return [f for f in run("diff", "--name-only", "--no-renames", f"{found}^1", found).stdout.splitlines() if f]
 
 
+def _pre_batch_commit(target: Path, nums) -> "str | None":
+    """The target's commit before the oldest `Merge ... (task N)` of this batch: the base the tamper check compares with,
+    since the gate runs on the merged tree and the target's own branch would show no change."""
+    import subprocess
+
+    log = subprocess.run(["git", "-C", str(target), "log", "--first-parent", "-50", "--format=%H %s"],
+                         capture_output=True, text=True).stdout.splitlines()
+    wanted = {f"(task {n})" for n in nums if not str(n).startswith("testfix")}
+    oldest = None
+    for line in log:
+        sha, _, subject = line.partition(" ")
+        if subject.startswith("Merge ") and any(subject.endswith(w) for w in wanted):
+            oldest = sha
+        elif oldest is not None:
+            break
+    if oldest is None:
+        return None
+    parent = subprocess.run(["git", "-C", str(target), "rev-parse", f"{oldest}^1"], capture_output=True, text=True)
+    return parent.stdout.strip() or None
+
+
 def _gate_fn(spec: str, scopes: dict = None):
     """Run the task gate in-process in the target checkout: (green, failing part of the report, failure entries).
 
@@ -746,7 +767,14 @@ def _gate_fn(spec: str, scopes: dict = None):
             if not scope:
                 return False, f"✗ test fix {num} changes no file a test task owns", []
             tasks.extend(scope)
-        result = run_gate(target, spec_dir, list(dict.fromkeys(tasks)), escalate_complete=whole)
+        config = None
+        if tasks:
+            before = _pre_batch_commit(target, nums)
+            if before:
+                from ..config import load_config
+
+                config = {**load_config(target), "base": before}
+        result = run_gate(target, spec_dir, list(dict.fromkeys(tasks)), config, escalate_complete=whole)
         if result.ok:
             return True, "", []
         lines = []

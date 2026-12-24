@@ -1,0 +1,27 @@
+{
+  "agyVersion": "1.6.3",
+  "artifactDirectoryPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0",
+  "conversationId": "45792f00-3257-4196-9615-15816a7ec0d0",
+  "cwd": "/work/demo",
+  "error": "",
+  "hookEventName": "PostToolUse",
+  "lastUserInput": "",
+  "modelName": "gemini-4-neon-high",
+  "origin": "captured",
+  "result": "Command exited with code 0.\n\nCommand output:\ncalc.py  notes.txt  tests\r\n",
+  "rootConversationId": "76c666db-64f3-433a-8ba3-c56a0ea1a6eb",
+  "stepIdx": 10,
+  "toolCall": {
+    "args": {
+      "CommandLine": "ls",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "List workspace files"
+    },
+    "id": "call_2751484773636167003",
+    "name": "run_command"
+  },
+  "transcriptPath": "/home/user/.gemini/antigravity-cli/brain/45792f00-3257-4196-9615-15816a7ec0d0/.system_generated/logs/transcript_full.jsonl",
+  "workspacePaths": [
+    "/work/demo"
+  ]
+}

@@ -442,8 +442,37 @@ def _find_spec_dir(cwd: Path, spec: str, command: str) -> Optional[Path]:
     return None
 
 
-def preflight(cwd: Path, spec: str, command: str, unsandboxed: bool) -> RunPlan:
-    """Every check before a run starts. Raises RunRefused(reason); trust and path problems stay warnings."""
+@dataclass
+class SpecTarget:
+    name: str
+    command: str
+    spec_dir: Path
+
+
+@dataclass
+class RunRequest:
+    """The options of one `ck run`. `given` names the options typed on the command line (not defaults), so that a
+    harness can refuse an option by name."""
+    cwd: Path
+    spec: str
+    extra: tuple
+    model: Optional[str]
+    effort: Optional[str]
+    budget: Optional[float]
+    max_turns: int
+    unsandboxed: bool
+    command: str
+    dry_run: bool
+    as_json: bool
+    output_format: str
+    session_id: Optional[str]
+    log_path: Optional[str]
+    harness: str = "claude"
+    given: frozenset = frozenset()
+
+
+def spec_preflight(cwd: Path, spec: str, command: str) -> SpecTarget:
+    """The command, main-checkout and spec checks shared by every harness. Raises RunRefused(reason)."""
     if command not in COMMAND_PROMPTS:
         raise RunRefused(f"unknown command {command!r}: use implement, create or review")
     if _linked_worktree(cwd):
@@ -453,6 +482,13 @@ def preflight(cwd: Path, spec: str, command: str, unsandboxed: bool) -> RunPlan:
     if spec_dir is None:
         need = "a spec directory" if command == "create" else "tasks.md"
         raise RunRefused(f"No {need} found for '{spec}' (looked in {SPECS_DIR}/ and {LEGACY_SPECS_DIR}/)")
+    return SpecTarget(spec_dir.name, command, spec_dir)
+
+
+def preflight(cwd: Path, spec: str, command: str, unsandboxed: bool) -> RunPlan:
+    """Every check before a run starts. Raises RunRefused(reason); trust and path problems stay warnings."""
+    target = spec_preflight(cwd, spec, command)
+    spec_dir = target.spec_dir
     warnings: List[str] = []
     missing = missing_sandbox_tools()
     if missing and not unsandboxed:
@@ -509,8 +545,12 @@ def session_model(cwd: Path, command: str, model: Optional[str], effort: Optiona
               help="claude -p output format; json/stream-json write stdout to the log and stderr to <log>.stderr (used by ck bench)")
 @click.option("--session-id", default=None, help="Session UUID for the claude session (used by ck bench to find its transcripts)")
 @click.option("--log", "log_path", type=click.Path(dir_okay=False), default=None, help="Log file (default .claude/ck-runs/<spec>-<time>.log)")
-def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_turns: int, unsandboxed: bool,
-        command: str, dry_run: bool, as_json: bool, output_format: str, session_id: str, log_path: str):
+@click.option("--harness", "harness_name", default="claude", show_default=True,
+              help="Which agent harness runs the spec (only harnesses that can run a spec are accepted)")
+@click.pass_context
+def run(ctx: click.Context, spec: str, extra: tuple, model: str, effort: str, budget: float, max_turns: int,
+        unsandboxed: bool, command: str, dry_run: bool, as_json: bool, output_format: str, session_id: str,
+        log_path: str, harness_name: str):
     """Run every task of SPEC unattended: headless, no permission prompts, sandboxed.
 
     \b
@@ -520,12 +560,32 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
     .claude/ck-runs/<spec>-<time>.log; follow it with `tail -f`.
     `ck doctor --unattended` checks this machine for unattended runs.
     """
-    cwd = Path.cwd()
+    from .. import harnesses as hs
+
+    runnable = [n for n, h in hs.registered().items() if h.run is not None]
+    harness = hs.registered().get(harness_name)
+    if harness is None or harness.run is None:
+        click.echo(f"❌ `ck run` cannot run a spec with harness {harness_name!r}: use one of {', '.join(runnable)}")
+        sys.exit(2)
+    given = frozenset(n for n in ctx.params
+                      if ctx.get_parameter_source(n) == click.core.ParameterSource.COMMANDLINE)
+    request = RunRequest(Path.cwd(), spec, extra, model, effort, budget, max_turns, unsandboxed, command, dry_run,
+                         as_json, output_format, session_id, log_path, harness_name, given)
+    sys.exit(harness.run(request) or 0)
+
+
+def run_claude(request: RunRequest) -> int:
+    """The Claude Code harness of `ck run`; `request.cwd` is the main checkout."""
+    spec, extra, model, effort, budget = request.spec, request.extra, request.model, request.effort, request.budget
+    max_turns, unsandboxed, command = request.max_turns, request.unsandboxed, request.command
+    dry_run, as_json, output_format = request.dry_run, request.as_json, request.output_format
+    session_id, log_path = request.session_id, request.log_path
+    cwd = request.cwd
     try:
         plan = preflight(cwd, spec, command, unsandboxed)
     except RunRefused as e:
         click.echo(f"❌ {e.reason}")
-        sys.exit(2)
+        return 2
     name, wt_dir, run_role, warnings, sandboxed = plan.name, plan.wt_dir, plan.run_role, plan.warnings, plan.sandboxed
     model, effort = session_model(cwd, command, model, effort)
     if budget is None:
@@ -595,10 +655,10 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
                        + " ".join(f"{k}={v}" for k, v in {**env, **gate_env}.items()) + " " + " ".join(argv[:2]) + f" {json.dumps(prompt)} "
                        + " ".join(json.dumps(a) if " " in a or "*" in a or "{" in a else a for a in argv[3:]))
             click.echo(f"log: {log}")
-        return
+        return 0
     if not shutil.which("claude"):
         click.echo("❌ `claude` is not on PATH")
-        sys.exit(2)
+        return 2
     for w in warnings:
         click.echo(f"⚠ {w}")
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -643,7 +703,7 @@ def run(spec: str, extra: tuple, model: str, effort: str, budget: float, max_tur
     for line in [*spend, *collected]:
         click.echo(line)
     click.echo(f"{'✓' if code == 0 else '❌'} claude exited {code}; log: {log}")
-    sys.exit(code)
+    return code
 
 
 def _prepare_spool(cwd: Path, name: str) -> Optional[Path]:

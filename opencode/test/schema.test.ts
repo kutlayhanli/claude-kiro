@@ -185,7 +185,7 @@ test("every schema literal in the real workflows compiles", () => {
   const schemas = workflowSchemas();
   assert.ok(schemas.length >= 12, `expected at least 12 workflow schemas, found ${schemas.length}`);
   const names = new Set(schemas.map((entry) => entry.name));
-  for (const wanted of ["WRITE_RESULT", "FINDINGS", "VERDICTS", "PLAN", "RESULT", "LAND", "REVIEW_SCHEMA", "VERIFY", "REPORT"]) {
+  for (const wanted of ["WRITE_RESULT", "FINDINGS", "VERDICTS", "CK_CALL", "RESULT", "RESOLVED", "REVIEW_SCHEMA", "VERIFY", "AUDIT"]) {
     assert.ok(names.has(wanted), `workflow schema ${wanted} was not extracted`);
   }
 
@@ -199,17 +199,22 @@ test("every schema literal in the real workflows compiles", () => {
 
 test("the real checkGreen schema accepts null", () => {
   const schemas = workflowSchemas();
-  const land = schemas.find((entry) => entry.name === "LAND");
-  assert.ok(land, "LAND schema not found");
-  const schema = land.schema as {
-    properties: { tasks: { items: { properties: { checkGreen: unknown } } } };
-  };
-  const checkGreen = schema.properties.tasks.items.properties.checkGreen;
-  const value = (green: unknown) => ({ tasks: [{ task: "1", state: "MERGED", checkGreen: green }] });
+  const call = schemas.find((entry) => entry.file === "spec-implement.js" && entry.name === "CK_CALL");
+  assert.ok(call, "CK_CALL schema not found");
+  // The land JSON is untyped inside CK_CALL (unattended-correctness 19.3), so the
+  // type boundary is `json`.
+  const value = (green: unknown) => ({
+    exitCode: 0,
+    json: { tasks: [{ task: "1", state: "MERGED", checkGreen: green }] },
+  });
 
-  assert.deepEqual(validate(land.schema, value(null)), []);
-  assert.deepEqual(validate(land.schema, value(false)), []);
-  assert.equal(validate(land.schema, value("yes")).length, 1);
+  assert.deepEqual(validate(call.schema, value(null)), []);
+  assert.deepEqual(validate(call.schema, value(false)), []);
+  assert.deepEqual(validate(call.schema, { exitCode: 0, json: null }), []);
+  const issues = validate(call.schema, { exitCode: 0, json: "yes" });
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].path, "$.json");
+  assert.match(issues[0].message, /object or null/);
 });
 
 test("formatIssues renders one line per issue", () => {

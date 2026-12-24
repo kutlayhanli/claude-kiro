@@ -1,0 +1,1 @@
+Quota exceeded: you have used all of your weekly Gemini usage. Usage resets on Dec 28, 2026 at 9:15 AM UTC.

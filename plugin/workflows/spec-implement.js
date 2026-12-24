@@ -39,6 +39,8 @@ export const meta = {
 //   brief: '/abs/plugin/resources/spec-implement-brief.md',  // the task agents' brief (the plugin passes
 //                                          //   ${CLAUDE_PLUGIN_ROOT}/resources/...); relative paths resolve against root;
 //                                          //   absent: <root>/.claude/workflows/spec-implement-brief.md (vendored projects)
+//   agentRoles: false,                     // true: every agent call also carries `agentRole` (its role name, kept on escalated
+//                                          //   calls) so a host can pick a model per role; absent: no call has the key
 //   handBuilt: false,                      // into, targetDir, agents and deps are required (a bare launch is refused);
 //                                          //   true accepts their defaults (into 'main', targetDir root, no review, plan agent)
 // }
@@ -119,6 +121,8 @@ const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 // (`role` opt), so opencode.roles can map it to a model. Escalated ladder steps drop the tag
 // (see escalated), and Claude Code, which has no ck() global, never sees a role opt.
 const ROLE_TAGS = typeof ck === 'function'
+if (A.agentRoles != null && typeof A.agentRoles !== 'boolean') throw new Error('spec-implement: agentRoles must be true or false')
+const AGENT_ROLES = A.agentRoles === true
 const ROLE_NAMES = ['implementer', 'test_writer', 'reviewer', 'reviewer_risky', 'fixer', 'orchestrator', 'resolver', 'arbiter', 'arbiter_risky']
 function roleOpts(name, role, override, tag = name) {
   const model = (override && override.model) || (role && role.model)
@@ -133,6 +137,7 @@ function roleOpts(name, role, override, tag = name) {
     opts.effort = effort
   }
   if (ROLE_TAGS && ROLE_NAMES.includes(tag)) opts.role = tag
+  if (AGENT_ROLES && ROLE_NAMES.includes(tag)) opts.agentRole = tag
   return opts
 }
 const OVERRIDE = { model: A.model || null, effort: A.effort || null }
@@ -223,6 +228,7 @@ const RISKY_REVIEW = (() => {
   const risky = roleOpts('reviewer.risky', { model: REVIEWER.risky_model || REVIEWER.model, effort: REVIEWER.risky_effort || REVIEWER.effort }, null, 'reviewer_risky')
   const opts = { ...REVIEW }
   if (ROLE_TAGS) opts.role = 'reviewer_risky'
+  if (AGENT_ROLES) opts.agentRole = 'reviewer_risky'
   if (risky.model && (!REVIEW.model || rank(risky.model) >= rank(REVIEW.model))) opts.model = risky.model
   if (risky.effort && (!REVIEW.effort || EFFORT_RANK(risky.effort) >= EFFORT_RANK(REVIEW.effort))) opts.effort = risky.effort
   return opts

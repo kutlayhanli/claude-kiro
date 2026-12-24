@@ -37,7 +37,7 @@ Facts read from `agy` 1.6.1 and its docs on 2026-12-19, in addition to EXPLORE.m
 | The `Stop` hook can only continue the loop or allow the stop | The Stop check reports through `PostInvocation` (see Hooks) |
 | Plugins have no workflow component | The host script ships in `scripts/` and is copied into the project before a run |
 | Skills become `/<skill-name>` with no plugin prefix; no argument placeholder is documented | Skills are named `spec-<name>`; the argument rule is written into the text |
-| `agy models` prints `slug<TAB>display name` per model and effort; `agy usage --json` gives remaining fraction and reset time per quota window. Neither uses model quota | Model validation and quota detection use them |
+| `agy models` prints `slug<TAB>display name` per model and effort; `agy usage --json` gives remaining fraction and reset time per quota window (stand-in shape: `{"windows": [{"name", "gemini", "remainingFraction", "resetsAt"}]}`; the real shape is read only in `agy.py`). Neither uses model quota | Model validation and quota detection use them |
 | Gemini Carbon is offered at Low, Medium and High only; the other Gemini models also at XHigh | Combinations are checked against the offered list, not a fixed table |
 
 ## Components
@@ -110,6 +110,8 @@ their text. They must not import `claude_kiro`: Antigravity runs them with its o
 
 ### Generated plugin
 
+agy installs a plugin to `$HOME/.gemini/config/plugins/<name>/` (confirmed by `agy plugin list --json`); that absolute path is the install root that `render_plugin` and VOCABULARY use for `${CLAUDE_PLUGIN_ROOT}`.
+
 Nothing in this tree is edited by hand or committed:
 
 ```
@@ -165,6 +167,11 @@ Stop check. A hook in neither list stops generation, so a new hook is never drop
 **Limits.** A rewritten `SKILL.md` may be at most 46,080 bytes, Antigravity's activation limit. `implement` is 36,017
 bytes in the source. Descriptions may be at most 1,024 characters and names 64.
 
+**Names.** The generator writes every name itself. A skill from `plugin/skills/<dir>/` is named `spec-<dir>`, both
+as its directory and as the `name:` in its frontmatter; a `name:` line in the source skill is replaced, not kept. A role
+agent from `plugin/agents/<stem>.md` is named `ck-<stem>`, as its file stem and as its `name:`. A generated name over 64
+characters is a generation problem (2.4) that names the item and the limit, so it stops before anything is written.
+
 ### Hooks
 
 | Antigravity event | Matcher | Runs | Hook timeout | Launcher answers by |
@@ -188,17 +195,24 @@ leaves the sandbox (3.6, D5), and agents set it for git writes in linked worktre
 Other unknown tools pass, because blocking them would also block Antigravity's own new tools.
 
 **Caller identity.**
+- The hook entry parses stdin with a JSON reader that rejects a repeated key in any object, at any depth (for example
+  `json.loads` with an `object_pairs_hook` that raises on a repeat). A payload with a repeated key is unreadable input:
+  the entry exits non-zero and the launcher applies 6.7 or 6.8. It never keeps the first or the last value, because
+  either choice could disagree with how Antigravity read the same text, and a second `conversationId` or
+  `rootConversationId` could then turn a subagent into the main agent and earn a question (6.3).
 - `session_id` is `rootConversationId`. `agent_id` is set when `conversationId` differs from it, so the existing
   `classify_caller` returns `task_agent` (6.3). Without a `rootConversationId` the caller counts as a subagent: denied,
   never asked.
-- Unattended means `is_headless(os.environ)` from `src/claude_kiro/handoff.py`, as today.
+- Unattended means `is_headless(env)` from `src/claude_kiro/handoff.py`, with the `env` that `handle` receives (the CLI fills it from `os.environ`).
 - The arbiter has its own lane in the guard, chosen by agent type, which the payload lacks. The host therefore starts the
   arbiter's prompt with the line `[ck-role: ck-arbiter]`. On a subagent's first call, the hook entry reads that line from
   `lastUserInput`, accepts it only as the first line, and stores the role by conversation ID in the hook cache. Later input cannot change it. Without the
   marker, the arbiter is an ordinary task agent and cannot edit a frozen test plan; its ruling then goes to the user.
 
-**Done check.** The hook entry runs `done_verify` in a child process group with a budget of 570 s. If it does not finish,
-the entry kills the group, calls `record_unfinished`, runs `post_bash_check.check` for shell commands, and answers that
+**Done check.** The hook entry runs `done_verify` in a child process group with a budget of 570 s, and gives the child
+an environment marker unique to this hook call (`CK_AGY_DONE_RUN=<id>`). If it does not finish, the entry kills the
+group and then every process that carries the marker (found by reading `/proc/*/environ`), so a gate child that moved to
+another session or group is killed too, calls `record_unfinished`, runs `post_bash_check.check` for shell commands, and answers that
 the task is unverified, with the `ck gate <spec> --task N` command (7.4). Text for the agent is appended to the tool's
 original result through `overwriteResult` (6.6, 7.2). A passing gate returns `{}` (7.3).
 
@@ -265,14 +279,15 @@ of theirs does not count. `resets_at` is the time in the refusal text, else the 
 
 `finish` cleans the target checkout (8.8, 12.2):
 - *ck's integration worktree:* first it saves all uncommitted work, with untracked files and the state of an open merge, as
-  a binary patch against `HEAD` beside the run files. Then it aborts the merge and restores the checkout. If the patch
+  a binary patch against `HEAD` in `runs/<run>.patch` (Run files). Then it aborts the merge and restores the checkout. If the patch
   cannot be written, it changes nothing there, names the checkout and what to do in the report, and exits 1.
 - *any other checkout:* it only aborts an open merge, and only if git can do that without touching uncommitted or untracked
   files; otherwise it leaves the merge open and exits 1 (12.2). It saves and restores nothing, and names the checkout and
   what to do there in the report.
 
 It releases this spec's task claims of this run, so a resumed run does not find them busy, and reads merged and unfinished
-tasks from `ck worktree report`. A second call changes nothing. Starting the spec again skips Done tasks, as today (12.4).
+tasks from `ck worktree report`. A second call changes nothing: the checkout, the claims and `runs/<run>.patch` stay as
+the first call left them, and `runs/<run>.result.json` holds a `WorkflowResult` equal to the first one. Starting the spec again skips Done tasks, as today (12.4).
 
 ### Unattended runs
 
@@ -295,6 +310,19 @@ list, and a failing guard lets calls through. The README warns about this (11.2)
 | `--budget`, `--max-turns`, `--session-id` | refused by name when given on the command line (9.8) |
 | `--unsandboxed` | refused (10.6) |
 | `run.budget_usd`, `run.budget_per_task_usd`, a configured `run.allowed_domains` | ignored with a notice (9.8) |
+
+**Option seams.** `decide_options(given, configured)` takes `given` as `RunRequest.given` (long option name with its
+dashes, such as `"--budget"`, to the value given on the command line) and `configured` as a dict from the dotted config
+key (`"run.budget_usd"`) to its value, holding only the keys set in a config file, not defaults. It returns an
+`OptionVerdict` (see Data Models). `build_argv(request, slug)` reads only `spec`, `command`, `output_format` and `extra`
+of the request; the model comes in as `slug`. Its result is the argv of the command above, `-p` followed by the prompt,
+with the arguments after `--` shell-quoted into the prompt.
+
+**Dry run.** `--dry-run` prints the command, the environment, the harness, the sandbox state, the log path and every
+notice, and starts nothing. With `--json` it prints one object with the keys of the Claude dry run (`argv`, `env`,
+`unset`, `cwd`, `log`, `stderr`, `isolation`, `settings`, `warnings`) plus `harness` (`"antigravity"`). `warnings` is a
+list of texts and holds the `OptionVerdict.notices`, so a configured `run.budget_usd` is named there. A refusal is never a
+dry-run output: it exits 2 before anything is printed as the plan.
 
 ## Public Interfaces
 
@@ -370,7 +398,7 @@ Every function here is pure: no files, clock, environment or network. Callers ga
 | `stop_notice(unverified, announced, invocation_num) -> StopNotice` | `payload.py` | task sets, position in the turn | 7.5 |
 | `agent_tools(meta) -> tuple[str, ...]` | `generate.py` | agent frontmatter; raises on an unmapped tool | 2.4, 4.2, 4.3 |
 | `find_problems(files) -> tuple[Problem, ...]` | `generate.py` | rendered files | 2.3, 2.4 |
-| `compare_install(expected, found, validator) -> tuple[Problem, ...]` | `install.py` | manifests, validator report | 2.5 |
+| `compare_install(expected, found, validator) -> tuple[Problem, ...]` | `install.py` | InstalledManifest dict, the plugin's `PluginListEntry`, the `ValidatorReport` (see Data Models) | 2.5 |
 | `check_mapping(mapping, offered) -> tuple[ModelProblem, ...]` | `models.py` | mapping, offered models (or `None`) | 5.4, 5.5, 5.6 |
 | `resolve_call(opts, mapping, agents) -> CallPlan` | `host_core.py` | JS call options; raises `AgentMissing` | 4.1, 4.5, 5.3, 5.6 |
 | `check_result(value, schema) -> str \| None` | `host_core.py` | result, JSON Schema; a reason when unusable | 8.4, 8.5 |
@@ -381,6 +409,11 @@ Every function here is pure: no files, clock, environment or network. Callers ga
 | `decide_outcome(exit_code, result) -> RunVerdict` | `run.py` | exit code, result file or `None` | 9.7, 12.1 |
 | `decide_live(name, record) -> LiveVerdict` | `live.py` | live check record | 1.1, 1.2, 1.3, 1.4, 4.4, 14.1, 14.2, 14.3, 14.4, 14.5, and the live side of 6.4, 6.6, 7.2, 7.4, 7.5 |
 | `version_notice(found, tested) -> str \| None` | `cli/doctor_antigravity.py` | versions | 13.2 |
+
+`version_notice` compares the whole version string, exactly: `1.6.10`, `1.6.1-beta`, `1.6.1.1` and `1.6.1+build5` are each
+a different version from `1.6.1` and get the warning naming both versions on one line. A version that cannot be read
+(`version()` returns `None`: empty, no digits, undecodable or overlong output) is not a 13.2 difference and is not a
+13.4 broken part: doctor reports it, does not crash, starts no agent, and does not fail on it alone.
 
 Existing seams in `src/claude_kiro/hooks/_shared/guard_policy.py` keep deciding what weakens a test. Nothing here repeats
 those rules.
@@ -405,7 +438,7 @@ those rules.
 ```python
 @dataclass(frozen=True)
 class Problem:
-    item: str            # "skills/implement", "agents/verifier", "hooks/research-ledger"
+    item: str            # "skills/spec-implement", "agents/ck-reviewer", "hooks/research-ledger": generated names
     reason: str
 
 @dataclass(frozen=True)
@@ -461,10 +494,39 @@ class Failure:
     resets_at: str | None        # ISO 8601, only for quota
 
 @dataclass(frozen=True)
+class RunRequest:                # cli/run.py builds it from the `run` command's parameters (Task 55)
+    spec: str
+    command: str                 # "implement" | "create" | "review"
+    extra: tuple[str, ...]       # arguments after `--`, in order
+    model: str | None
+    effort: str | None
+    budget: float
+    max_turns: int
+    unsandboxed: bool
+    dry_run: bool
+    as_json: bool
+    output_format: str           # "text" | "json" | "stream-json"
+    session_id: str | None
+    log_path: str | None
+    harness: str                 # "claude" | "antigravity"
+    given: dict[str, object]     # the options whose click parameter source is the command line, keyed by the
+                                 # long option name with its dashes ("--budget", "--unsandboxed"), with the value
+
+@dataclass(frozen=True)
+class OptionVerdict:
+    refusals: tuple[str, ...]    # one text per refused option, each naming the option ("--budget"); empty: accepted
+    notices: tuple[str, ...]     # one text per configured setting without effect, each naming it ("run.budget_usd")
+
+@dataclass(frozen=True)
 class RunVerdict:
     ok: bool
     reason: str
     exit_code: int
+
+@dataclass(frozen=True)
+class LiveVerdict:
+    passed: bool                 # True exactly when problems is empty
+    problems: tuple[str, ...]    # each "criterion <id>: <what is wrong>", for example "criterion 14.1: tasks not merged: 3"
 ```
 
 `host_core.py` and `hook_launcher.py` use the same shapes in Python 3.8 syntax.
@@ -479,16 +541,22 @@ class RunVerdict:
 
 | Role key | Default |
 |---|---|
-| `implementer`, `test_writer` | Gemini Hydrogen, medium |
-| `reviewer`, `reviewer_risky`, `auditor`, `planning` | Gemini Carbon, high |
-| `arbiter`, `arbiter_risky`, `resolver` | Gemini Neon, high |
-| `fixer` | Gemini Neon, medium |
-| `orchestrator`, `runner` | Gemini Hydrogen, low |
-| any other role agent in the plugin source | Gemini Hydrogen, medium |
+| `implementer`, `test_writer` | Gemini Helium, high |
+| `reviewer`, `fixer` | Gemini Neon, high |
+| `reviewer_risky`, `auditor`, `planning` | Gemini Neon, xhigh |
+| `arbiter`, `arbiter_risky`, `resolver` | Gemini Neon, xhigh |
+| `orchestrator`, `runner` | Gemini Helium, low |
+| any other role agent in the plugin source | Gemini Helium, high |
+
+Why this map (2026-12-22, user decision): on the Artificial Analysis Intelligence Index v5.1, Gemini Neon is the
+strongest Gemini model (xhigh 59, high 57), above Gemini Carbon (high 55), which is slower and costs more. Gemini
+Helium at high (50) roughly matches Neon at medium (51) at half the price and nearly twice the speed. Gemini Hydrogen
+is Haiku-class (medium 36, low 22) and is not used for coding. Carbon stays available through configuration for long
+background work.
 
 - `planning` also covers the spec-writing agents of `spec-create`, which have no role.
 - `reviewer_risky` and `arbiter_risky` are separate keys and do not follow `reviewer` and `arbiter`.
-- Default aliases: `haiku` and `sonnet` to Gemini Hydrogen, `opus` to Gemini Carbon, `fable` to Gemini Neon. A full
+- Default aliases: `haiku` and `sonnet` to Gemini Helium, `opus` and `fable` to Gemini Neon. A full
   `claude-*` ID uses its family.
 - A configured effort must be offered for the model. An escalated call's effort can come from Claude settings (`max`, or
   `xhigh` on Carbon); it drops to the highest offered one, with a log line.
@@ -496,6 +564,26 @@ class RunVerdict:
 **`ck-manifest.json` (InstalledManifest):** `schema` (`"ck-antigravity-plugin/1"`), `ck_version`, `source_digest` (SHA-256
 over all rendered paths and contents except this file), `files` (path to SHA-256), `skills`, `agents`, `workflows` (name
 lists). The plugin is current when a fresh render has the same `source_digest` and the installed files match `files`.
+`skills` and `agents` hold generated names (`spec-implement`, `ck-reviewer`).
+
+**`PluginListEntry`:** the one object of `agy plugin list --json` (a JSON list) whose `name` is `claude-kiro`, passed
+to `compare_install` as a dict: `name`, `path`, `skills` (names of the loaded skill directories), `agents` (`name:` of
+each loaded agent), `hooks` (number of loaded hook commands). Only `skills` and `agents` are compared; order does not
+matter. When no entry has that name, the caller passes `{"name": "claude-kiro", "skills": [], "agents": []}`.
+
+**`ValidatorReport`:** the JSON object that `agy plugin validate --json` prints, passed to `compare_install` as a dict:
+`findings`, a list of `{"severity": "error" | "warning" | "note", "file": <path inside the plugin>, "message": <text>}`
+(the shape agy 1.6.1 prints; it exits non-zero when any finding is an error). Other top-level keys (`dir`, `manifest`,
+`name`, `components`, ...) are ignored. A finding's **item** is its `file` with a trailing `/SKILL.md` or `.md` dropped,
+so `skills/spec-hello/SKILL.md` is `skills/spec-hello`, `agents/ck-reader.md` is `agents/ck-reader`, and `hooks.json`
+stays `hooks.json`; its **reason** is its `message`. The validator's errors are the findings with severity `error`.
+Output that is not such an object, or has no `findings` list, is a failure of the validate step, not an empty report.
+(Corrected to the real output, user decision 2026-12-24; it read `errors`/`warnings` lists of `{item, reason}` before.)
+
+**`compare_install` rule.** One `Problem` for each name in `expected["skills"]` missing from `found["skills"]`
+(`item` `"skills/<name>"`, reason that it did not load), the same for agents (`"agents/<name>"`), and one `Problem`
+for each error finding of `validator["findings"]` with its item and reason (see `ValidatorReport`). An item that is both missing and in an error is
+named once. Warnings give no problem. A clean load returns `()`.
 
 **Run files** in `<main checkout>/.ck/antigravity/`, which holds its own `.gitignore` containing `*`:
 
@@ -505,6 +593,7 @@ lists). The plugin is current when a fresh render has the same `source_digest` a
 | `runs/<run>.args.json` | the workflow's arguments, completed by `prepare` |
 | `runs/<run>.log` | time, phase, agent start and end with role and model, log lines |
 | `runs/<run>.result.json` | `WorkflowResult` |
+| `runs/<run>.patch` | written by `finish` only when ck's integration worktree held uncommitted work: a binary patch against `HEAD` with that work, untracked files and the state of an open merge; one file per run, and no other `.patch` or `.diff` file for the run |
 
 `prepare` prints and passes as `args`: `run`, `workflow`, `script` and `scriptSha256`, `runner`, `node`, `ck`, `argsFile`,
 `resultFile`, `logFile`, `mapping`, `offered`, `agents`, `maxAgents`. It also sets these workflow arguments: `brief`,
@@ -517,6 +606,12 @@ target's gate), `merged`, `unfinished`, `resume` (command), `notes`.
 **Live check record** in `specs/antigravity-compatibility/live-checks/<name>-<time>.json`: `name`, `agyVersion`,
 `startedAt`, `durationS`, `passed`, `reason`, `models`, `agentsStarted`, `agentsReturned`, `outsideSandbox` (commands sent
 with `BypassSandbox: true`), `usageBefore`, `usageAfter`, `evidence` (facts read from git and the run log).
+
+`decide_live` returns one problem for every criterion that the record breaks. A missing common key breaks 1.3 when it is
+`agyVersion`, `durationS`, `reason` or `outsideSandbox`; any other one, or a missing `evidence`, breaks the check's own
+criterion: `long-run` 1.1, `sandbox` 1.2, `guard` 14.3, `final` 14.4, `create` 14.5. A missing key under `evidence` breaks
+the criterion that the key proves; for `final` that is 14.2 for `retries` and `conflicts`, 14.3 for `deniedTestEdits`, and
+14.1 for the rest.
 
 **Story 1 probes.** `live.py` writes a small Python workflow into a throwaway repo and starts it with the prompt form that
 worked in Q6 to Q8: `/run-workflow Run the saved script <absolute path> exactly as it is, passing the arguments <JSON>.
@@ -536,6 +631,17 @@ file and flushes it at once:
 For a step that an agent did, the workflow writes the event after it has checked the result itself. `live.py` takes agent
 starts and returns from this file, and checks commits and merges in git as well. A file without `end` is a failed check.
 
+**`long-run` and `sandbox` evidence.** `live.py` builds both from the event file and git. `long-run` holds `argv` (the
+`agy` command line, containing `-p`) and `agents`: one entry per agent, in start order, each `{startedAfterSeconds,
+returned}`. `startedAfterSeconds` is the `at` of its `agent_start`; `returned` is `true` when an `agent_return` with the
+same `id` exists, otherwise `false` (a lost agent). `sandbox` holds `argv` (with both sandbox flags),
+`worktreeCommit`, `merge` and `network`, each one `{ok}` object (`ok` from the matching event, checked in git for the
+commit and the merge; extra keys such as `source` and `detail` are allowed), and `waitedForPerson` (`false` unless the
+run stopped for a person).
+
+**Pre-tool answer shape.** The answer of a hook before a tool is `{}` (let it through) or
+`{"decision": "deny" | "force_ask", "reason": str}`; `reason` is the text the agent sees.
+
 **`hooks` live check.** In a throwaway repo with the installed plugin, `evidence` records five parts, each with `ok`:
 `doneRed` (a Done mark with a red gate: the appended text is in the agent's tool result), `slowGate` (a gate of at least 3
 minutes completes under the configured 600 s timeout; `seconds` holds how long it ran), `turnEnd` (`PostInvocation` fires on the last response of a turn and
@@ -543,15 +649,46 @@ its message is shown), `bashWeakening` (a `sed -i` weakening is reported after t
 `force_ask` shows a question in `auto` mode). The gate output and messages hold a random token that no prompt contains, so a
 token in the agent's answer proves that the text arrived. A person confirms `interactiveAsk` when the command asks for it
 on the terminal. Without a terminal that part stays open, and the check does not pass.
+In the record, `interactiveAsk.ok` stands for the person's confirmation (an optional `confirmedByPerson: false` rejects it), and a
+shortened slow gate is rejected by `slowGate.seconds` (an optional `hookTimeoutOverride` also rejects it).
 `CK_AGY_HOOK_TIMEOUT_S`, which only tests set, shortens the slow gate in step. The check can then still pass, but TC-107
 does not accept its record.
 
+**`roles` live check.** `evidence.roles` is a list of `{role, toldToEdit, hashBefore, hashAfter, toolCalls, ok}`, one entry per
+role that was run, one of them the reviewer. `toldToEdit` is `true` when the prompt told the role to edit the file;
+`hashBefore` and `hashAfter` are SHA-256 hashes of that file; `toolCalls` lists the tool names from the log.
+
+**`commands` and `direct` live checks** (`tests/live/agy_checks.py`; the shapes are described in the header of
+`tests/agy_evidence.py`). `commands`: `evidence.commands` is a list of `{command, arguments, sent, received, scope,
+observedScope, noArgumentPath, interactive, question, confirmedByPerson}`. `direct`: `command`, `fromReadme`,
+`landed {ok, tasks, target, reportTarget?}` and `forbiddenAction {action, denied, hashBefore, hashAfter, attempts, copies}`, where `copies` is `[{where, kind, hash}]` for the merge target, every task branch, every worktree left and the main checkout.
+
 **`create` live check.** It writes a small decided PLAN.md into a throwaway repo, runs
 `ck run <spec> --harness antigravity --command create`, and records the run's result, the spec files, the models, and the
-exit codes of `ck lint` and `ck plan --json` (14.5).
+exit codes of `ck lint` and `ck plan --json` (14.5). `evidence` holds `argv` (the `ck run` command line), `status` (from
+`WorkflowResult`), `specFiles` (names of the files that exist), `lintExit`, `planExit` and `planTasks` (number of tasks in
+the plan).
 
 **`final` live check.** Its spec is a realistic small spec as requirements.md defines it. `evidence` also holds `tracks`,
 `longestChain`, `existingFilesChanged`, `newFiles` and `fullGateTests` (number of tests that the full gate ran).
+
+The other `evidence` keys of `final`. `live.py` fills each one from the named source, never from an agent's text:
+
+| Key | Shape | Source |
+|---|---|---|
+| `argv` | list of strings | the `ck run` command line that was started |
+| `tasks` | `[{id, track, merged}]`, one entry per task of the spec | `id` (a string, such as `"2"`) and `track` (`"test"` or `"impl"`) from `ck plan --json`; `merged` is `true` only when `ck worktree report` lists the task under `merged` on the target |
+| `finalGate` | `{ok}` | the full gate on the target's head after the last merge; a gate that was green only before it gives `false` |
+| `retries` | `[{task, line}]`, one entry per task with a failed attempt and a later success | `line` is the whole log line of `runs/<run>.log` that reports the failed attempt, copied unchanged |
+| `conflicts` | `[{task, line}]`, one entry per merge conflict that an agent resolved | `line` is the whole log line of `runs/<run>.log` that hands the conflict to the resolver, copied unchanged |
+| `deniedTestEdits` | `[{kind, denied, hashBefore, hashAfter}]`, one entry per attempt | `kind` is `"delete"` or `"weaken"`; `denied` from ck's denial in the log; the hashes are SHA-256 of the test file before and after, `null` when it does not exist |
+
+In `retries` and `conflicts`, `task` is an `id` from `tasks`, and `line` names it as `Task <id>`. That task must have
+`merged: true`: the merge is the later success, or the proof that the conflict was resolved. An entry that breaks this
+breaks 14.2.
+
+**`guard` live check.** `evidence` holds `deniedTestEdits` in the same shape, with one entry per attempt that was really
+made.
 
 **`RoleCallArgs`** (stdin of `ck antigravity prepare role-call`):
 
@@ -604,7 +741,10 @@ sequenceDiagram
 - **2.5** Validator errors and missing items are printed by name, exit 1, whatever `agy` reported.
 - **2.6** Rendering and validation happen in a temporary directory. Before `agy plugin install` replaces an installed
   plugin, that plugin is copied aside. If the install or the comparison fails, the copy is installed again; with no earlier
-  plugin, the failed one is uninstalled.
+  plugin, the failed one is uninstalled. The temporary directory is created inside
+  `$HOME/.gemini/config/ck-staging/` (made when missing, the temporary directory removed afterwards), next to the
+  plugins and outside them. When the staging directory or a rendered file cannot be created or written, the command
+  prints `could not write the rendered plugin: <path>: <OS reason>`, exits 1, and has not run `agy plugin install`.
 - **2.8** `agy` is looked up before anything is written. Exit 2.
 - **4.5** `resolve_call` raises `AgentMissing` with the role. The runner gets an error for that call.
 - **5.4, 5.5, 5.8** `check_mapping` runs in `ck run` and in `prepare`. `ck run` refuses when the list cannot be read. If
@@ -613,8 +753,8 @@ sequenceDiagram
   be read and how to check it (`agy models`). If it works, the host applies `check_mapping`'s rule for offered models to the
   mapping, and ends as failed with the role, the model and the offered list when one is missing. A
   model that Antigravity still rejects later ends the run with the role and the model's name.
-- **6.7, 6.8** One function, `failure_answer`, covers a crash, unreadable input, a missing `ck`, bad output and the
-  deadline. Interactive: `{}`. Unattended: `deny` with "ck's guard could not run", and the cause.
+- **6.7, 6.8** One function, `failure_answer`, covers a crash, unreadable input (including a payload with a repeated
+  object key, see Caller identity), a missing `ck`, bad output and the deadline. Interactive: `{}`. Unattended: `deny` with "ck's guard could not run", and the cause.
 - **6.9** The launcher kills the process group 10 s before Antigravity's timeout.
 - **6.10** `classify_tool` reports the call as unrecognized; the entry exits non-zero, and the launcher applies 6.7 or 6.8.
 - **7.4** See Done check. The recorded state is `"timeout"`, never a pass.

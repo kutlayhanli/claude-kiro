@@ -27,6 +27,10 @@ export const meta = {
 //   date: 'YYYY-MM-DD'
 // }
 const A = args || {}
+// agentRoles: true makes the arbiter and runner calls carry `role` (arbiter, arbiter_risky, runner) so a host can pick
+// their model. Without it no call has a `role` key.
+if (A.agentRoles != null && typeof A.agentRoles !== 'boolean') throw new Error('spec-create: agentRoles must be true or false')
+const AGENT_ROLES = A.agentRoles === true
 const MODE = A.mode === 'review' ? 'review' : A.mode === 'apply-cuts' ? 'apply-cuts' : 'create'
 const ROOT = A.projectRoot
 const DIR = A.specDir
@@ -127,7 +131,7 @@ Run this command on its own line, with no other command:
 ${doc}
 A non-zero exit is an answer, not a failure: still return its exit code and JSON.
 Return exitCode (the command's exit code) and json (its JSON output, copied exactly as printed; json must be an object, or null if it printed none). Put a message in error only if the command could not run or printed no JSON; no notes or remarks anywhere.`
-  const opts = { label, phase: 'Arbiter', schema: CK_CALL, effort: 'low', ...(RUNNER_AGENT ? { agentType: RUNNER_AGENT } : {}) }
+  const opts = { label, phase: 'Arbiter', schema: CK_CALL, effort: 'low', ...(RUNNER_AGENT ? { agentType: RUNNER_AGENT } : {}), ...(AGENT_ROLES ? { role: 'runner' } : {}) }
   let a = null
   try {
     a = await agent(prompt, opts)
@@ -861,7 +865,7 @@ async function arbiterAsk(step, tier, subjects, ctx) {
   try {
     const prompt = step === 'drift' ? driftPrompt(ctx) : arbiterPrompt(step, subjects, ctx)
     const schema = step === 'drift' ? DRIFT_RULINGS : ARBITER_RULINGS
-    const out = await agent(prompt, { label, phase: 'Arbiter', schema, ...(ARBITER_AGENT ? { agentType: ARBITER_AGENT } : {}), ...arbiterTierOpts(tier) })
+    const out = await agent(prompt, { label, phase: 'Arbiter', schema, ...(ARBITER_AGENT ? { agentType: ARBITER_AGENT } : {}), ...(AGENT_ROLES ? { role: tier === 'risky' ? 'arbiter_risky' : 'arbiter' } : {}), ...arbiterTierOpts(tier) })
     return out === undefined ? null : out
   } catch (e) {
     log(`${label} failed: ${String(e && e.message)}`)

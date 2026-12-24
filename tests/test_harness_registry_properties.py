@@ -116,6 +116,15 @@ def test_tc175_p29_cli_bench_dry_run_accepts_same_set(name):
     _check_cli(name, out, names)
 
 
+def _agy_standin_env(tmp):
+    """`ck doctor --harness antigravity` probes `agy`: point it at the stand-in, never a real binary (NFR-5)."""
+    from agy_helpers import ENV_AGY_BIN, agy_env
+
+    standin = agy_env(tmp)
+    keep = (ENV_AGY_BIN, "FAKE_AGY_STATE", "FAKE_AGY_PLUGINS")
+    return {k: standin.env[k] for k in keep}
+
+
 @settings(**CLI)
 @given(harness_names())
 def test_tc175_p29_cli_doctor_accepts_same_set(name):
@@ -126,7 +135,7 @@ def test_tc175_p29_cli_doctor_accepts_same_set(name):
     with tempfile.TemporaryDirectory(prefix="p29-doctor-") as tmp:
         os.chdir(tmp)
         try:
-            out = invoke("doctor", "--harness", name)
+            out = invoke("doctor", "--harness", name, env=_agy_standin_env(Path(tmp)))
         finally:
             os.chdir(old)
     _check_cli(name, out, names)

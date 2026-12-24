@@ -118,8 +118,8 @@ work; the longest workflow tried so far took under two minutes (PLAN.md, Order o
 run on one model.
 
 **Acceptance Criteria:**
-- 5.1 WHEN no mapping is configured, THE SYSTEM SHALL use Gemini Hydrogen for implementer and test writer, Gemini
-  Carbon for reviewer, Gemini Neon for arbiter and fixer, and a documented Gemini default for every other role.
+- 5.1 WHEN no mapping is configured, THE SYSTEM SHALL use Gemini Helium for implementer and test writer, Gemini
+  Neon for reviewer, arbiter and fixer, and a documented Gemini default for every other role.
 - 5.2 WHEN I configure a model or effort for a role, THE SYSTEM SHALL use it for that role's agents in both
   interactive and unattended workflow runs, and leave the other roles unchanged.
 - 5.3 WHEN an agent starts, THE SYSTEM SHALL pass the role's model and effort in the form Antigravity accepts.
