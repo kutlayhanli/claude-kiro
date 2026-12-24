@@ -44,7 +44,14 @@ HOOK_MAP = {
     "done-verify": "post-tool",
     "stop-verify": "post-invocation",
     "post-file-ops": None,
+    "research-ledger": None,   # the research workflow is not part of the Antigravity plugin (see OMITTED_SKILLS)
 }
+
+#: Items of plugin/ that the Antigravity plugin leaves out on purpose. The research workflow (skill `research`, agents
+#: `researcher` and `verifier`, hook `research-ledger`) came after this port was specified; it relies on WebFetch and the
+#: Workflow tool, so it is not generated. Anything else new still stops generation.
+OMITTED_SKILLS = frozenset({"research"})
+OMITTED_AGENTS = frozenset({"researcher", "verifier"})
 
 # Antigravity event, matcher (None: no matcher), launcher event.
 HOOK_EVENTS = (
@@ -247,7 +254,8 @@ def _skill_dirs(source):
     root = source / "skills"
     if not root.is_dir():
         return []
-    return sorted(d for d in root.iterdir() if d.is_dir() and (d / "SKILL.md").is_file())
+    return sorted(d for d in root.iterdir()
+                  if d.is_dir() and (d / "SKILL.md").is_file() and d.name not in OMITTED_SKILLS)
 
 
 def _agent_files(source):
@@ -256,7 +264,7 @@ def _agent_files(source):
         return []
     out = []
     for p in sorted(root.glob("*.md")):
-        if p.is_file() and p.name.lower() != "readme.md":
+        if p.is_file() and p.name.lower() != "readme.md" and p.stem not in OMITTED_AGENTS:
             out.append(p)
     return out
 

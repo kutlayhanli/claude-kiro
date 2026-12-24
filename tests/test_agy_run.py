@@ -66,6 +66,8 @@ def apply_baseline_env(monkeypatch, tmp_path: Path) -> Path:
     stub.chmod(0o755)
     monkeypatch.setenv("PATH", str(stubs) + os.pathsep + os.environ["PATH"])
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)       # the data directory is then <HOME>/.local/share
+    for name in ("BASH_MAX_TIMEOUT_MS", "BASH_DEFAULT_TIMEOUT_MS"):  # the session's Bash ceiling would leak into gateEnv
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("CLAUDE_CODE_MESSAGING_TOKEN", "x")
     monkeypatch.setenv("SSH_AUTH_SOCK", "/nonexistent/agent.sock")
     real_which = shutil.which

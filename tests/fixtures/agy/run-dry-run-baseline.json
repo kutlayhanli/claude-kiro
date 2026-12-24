@@ -170,7 +170,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -327,7 +330,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -482,7 +488,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -637,7 +646,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -685,7 +697,10 @@
         "warnings": [
           "UNSANDBOXED run (--unsandboxed): shell commands can read every file this user can, see every environment variable (API keys, tokens), and reach any host. Only the auto-mode classifier and a few deny rules stand in the way.",
           "2 credential-shaped environment variable(s) are visible to shell commands (sandbox.credentials only applies inside the sandbox)."
-        ]
+        ],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -840,7 +855,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -995,7 +1013,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1150,7 +1171,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1307,7 +1331,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1465,7 +1492,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1622,7 +1652,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1777,7 +1810,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -1933,7 +1969,10 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     },
     {
@@ -2110,9 +2149,13 @@
             }
           }
         },
-        "warnings": []
+        "warnings": [],
+        "gateEnv": {
+          "BASH_MAX_TIMEOUT_MS": "2220000"
+        }
       }
     }
   ],
-  "setup": "Reconstructed from the recorded output, not from a kept script: `ck run demo <args> --dry-run --json` run at commit 8c4eee7 in a temporary git project (<PROJECT>, one commit, a spec named demo), with a temporary HOME (<HOME>) holding no user config, so every setting is the built-in default; the recorded env block shows only CK_RUN_HEADLESS and CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS, and no CK_* variable was set. The `cases` ids and args are the option table. Task 55 must rebuild this environment (clean HOME, git project, spec demo, no CK_* variables) before it compares."
+  "setup": "Reconstructed from the recorded output, not from a kept script: `ck run demo <args> --dry-run --json` run at commit 8c4eee7 in a temporary git project (<PROJECT>, one commit, a spec named demo), with a temporary HOME (<HOME>) holding no user config, so every setting is the built-in default; the recorded env block shows only CK_RUN_HEADLESS and CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS, and no CK_* variable was set. The `cases` ids and args are the option table. Task 55 must rebuild this environment (clean HOME, git project, spec demo, no CK_* variables) before it compares.",
+  "refreshed": "gateEnv added to each dry-run output: master 933a571f made ck run set the Bash ceiling a whole gate needs (merge of antigravity-compatibility onto master, 2026-12-24)"
 }
