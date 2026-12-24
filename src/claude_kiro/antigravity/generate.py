@@ -33,8 +33,16 @@ TOOL_MAP = {
     "Read": ("read_file",), "Grep": ("read_file",), "Glob": ("read_file",),
     "Edit": ("edit_file",), "MultiEdit": ("edit_file",), "Write": ("write_file",),
     "Bash": ("run_command", "manage_task"), "WebSearch": ("search_web",),
+    # Antigravity 1.6.1 lists read_url_content but does not let the model call it (checked live 2026-12-24): a page is
+    # fetched with curl through run_command, in the one form FETCH_SENTENCE gives, which the research hook counts.
+    "WebFetch": ("run_command",),
 }
 NO_SEARCH_SENTENCE = ("You have no search tool here: open the files that your prompt names, by name.")
+#: Appended to an agent whose source tools include WebFetch. The form is the one antigravity/fetch.py recognizes.
+FETCH_SENTENCE = ("To fetch a web page, run exactly `curl -sL --max-time 60 -w '\\nck-fetch: %{http_code} "
+                  "%{url_effective}\\n' '<url>'` with run_command: one URL per command, nothing before or after it, "
+                  "no pipe or redirect. That is one fetch, counted like any other; any other way to reach the web is "
+                  "refused while a research run is active.")
 
 #: How each hook of `plugin/hooks/hooks.json` is expressed: the launcher event, or None for "omitted on purpose".
 #: `post-file-ops` is omitted because PLAN.md's scope names only the guard, the Done check and the Stop check. A hook in
@@ -44,14 +52,8 @@ HOOK_MAP = {
     "done-verify": "post-tool",
     "stop-verify": "post-invocation",
     "post-file-ops": None,
-    "research-ledger": None,   # the research workflow is not part of the Antigravity plugin (see OMITTED_SKILLS)
+    "research-ledger": "pre-tool",   # also post-tool: the launcher runs it after the guard (antigravity/fetch.py)
 }
-
-#: Items of plugin/ that the Antigravity plugin leaves out on purpose. The research workflow (skill `research`, agents
-#: `researcher` and `verifier`, hook `research-ledger`) came after this port was specified; it relies on WebFetch and the
-#: Workflow tool, so it is not generated. Anything else new still stops generation.
-OMITTED_SKILLS = frozenset({"research"})
-OMITTED_AGENTS = frozenset({"researcher", "verifier"})
 
 # Antigravity event, matcher (None: no matcher), launcher event.
 HOOK_EVENTS = (
@@ -164,12 +166,23 @@ def agent_tools(meta: Mapping) -> tuple:
     return tuple(t for t in FULL_TOOLS if t in granted)
 
 
+def _source_tools(meta):
+    raw = meta.get("tools")
+    if raw is None:
+        return []
+    return [str(t).strip() for t in raw] if isinstance(raw, (list, tuple)) else [t.strip() for t in str(raw).split(",")]
+
+
+def _needs_fetch_note(meta):
+    return "WebFetch" in _source_tools(meta)
+
+
 def _needs_search_note(meta):
     raw = meta.get("tools")
     if raw is None:
         return False
     names = [str(t).strip() for t in raw] if isinstance(raw, (list, tuple)) else [t.strip() for t in str(raw).split(",")]
-    return any(n in ("Grep", "Glob") for n in names) and "Bash" not in names
+    return any(n in ("Grep", "Glob") for n in names) and "Bash" not in names and "WebFetch" not in names
 
 
 # --------------------------------------------------------------------------- problems in rendered files
@@ -255,7 +268,7 @@ def _skill_dirs(source):
     if not root.is_dir():
         return []
     return sorted(d for d in root.iterdir()
-                  if d.is_dir() and (d / "SKILL.md").is_file() and d.name not in OMITTED_SKILLS)
+                  if d.is_dir() and (d / "SKILL.md").is_file())
 
 
 def _agent_files(source):
@@ -264,7 +277,7 @@ def _agent_files(source):
         return []
     out = []
     for p in sorted(root.glob("*.md")):
-        if p.is_file() and p.name.lower() != "readme.md" and p.stem not in OMITTED_AGENTS:
+        if p.is_file() and p.name.lower() != "readme.md":
             out.append(p)
     return out
 
@@ -430,6 +443,8 @@ def render_plugin(source: Path, runner: Path, install_root: Path) -> dict:
             continue
         if _needs_search_note(source_meta):
             body = body.rstrip("\n") + "\n\n" + NO_SEARCH_SENTENCE + "\n"
+        if _needs_fetch_note(source_meta):
+            body = body.rstrip("\n") + "\n\n" + FETCH_SENTENCE + "\n"
         head = ["---", "name: " + _name_value("ck-" + name), "description: " + _quote(_scalar(meta["description"])),
                 "tools: [" + ", ".join(tools) + "]", "---"]
         files["agents/ck-%s.md" % name] = ("\n".join(head) + "\n" + body).encode("utf-8")

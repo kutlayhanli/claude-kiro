@@ -207,6 +207,14 @@ def _post_fetch(runs: List[rl.ActiveRun], input_data: Mapping[str, Any]) -> Opti
     return None
 
 
+def active(input_data: Mapping[str, Any]) -> bool:
+    """Whether a research run is live for this input's project (Antigravity refuses unformed fetches only then)."""
+    try:
+        return bool(_live_runs(input_data))
+    except Exception:
+        return False
+
+
 def hook(input_data: dict) -> Optional[dict]:
     if not isinstance(input_data, dict):
         return None

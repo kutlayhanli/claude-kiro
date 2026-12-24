@@ -50,7 +50,7 @@ REAL_WORKFLOWS = sorted(p.stem for p in (REAL / "workflows").glob("*.js"))
 # design.md, Generated plugin: Tools
 TOOL_MAP = {"Read": {"read_file"}, "Grep": {"read_file"}, "Glob": {"read_file"}, "Edit": {"edit_file"},
             "MultiEdit": {"edit_file"}, "Write": {"write_file"}, "Bash": {"run_command", "manage_task"},
-            "WebSearch": {"search_web"}}
+            "WebSearch": {"search_web"}, "WebFetch": {"run_command"}}
 FULL_SET = {"read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web"}
 EDIT_TOOLS = {"edit_file", "write_file"}
 SHELL_TOOLS = {"run_command", "manage_task"}

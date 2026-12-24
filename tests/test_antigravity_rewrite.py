@@ -14,15 +14,11 @@ LAUNCH = re.compile(r"<!-- ck-launch: ([a-z-]+) -->\n```sh\n(.*?)\n```", re.S)
 
 
 def _sources() -> dict:
-    # the items the Antigravity plugin leaves out on purpose (generate.OMITTED_*) are not rewritten
-    from claude_kiro.antigravity.generate import OMITTED_AGENTS, OMITTED_SKILLS
     src = {}
     for p in sorted(PLUGIN.glob("skills/*/SKILL.md")):
-        if p.parent.name not in OMITTED_SKILLS:
-            src[f"skills/{p.parent.name}"] = p.read_text()
+        src[f"skills/{p.parent.name}"] = p.read_text()
     for p in sorted(PLUGIN.glob("agents/*.md")):
-        if p.stem not in OMITTED_AGENTS:
-            src[f"agents/{p.stem}"] = p.read_text()
+        src[f"agents/{p.stem}"] = p.read_text()
     for p in sorted(PLUGIN.glob("resources/*.md")):
         src[f"resources/{p.stem}"] = p.read_text()
     return src

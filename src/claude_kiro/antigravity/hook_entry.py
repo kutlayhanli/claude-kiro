@@ -225,7 +225,45 @@ def _pre_tool(payload: Mapping[str, Any], env: Mapping[str, str]) -> Dict[str, A
 
     with _environment(env):
         guard_output = pre_tool_guard.evaluate(claude_input)
-    return pre_tool_answer(guard_output, unattended)
+        answer = pre_tool_answer(guard_output, unattended)
+        if answer.get("decision") == "deny":
+            return answer
+        ledger = _research_pre(claude_input, payload)
+    if ledger is not None:
+        return ledger
+    return answer
+
+
+def _research_pre(claude_input: Dict[str, Any], payload: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """The research ledger before a call (antigravity/fetch.py): a denial, or None to let the guard's answer stand."""
+    from claude_kiro.antigravity.fetch import ledger_input, refusal_reason
+    from claude_kiro.hooks import research_ledger
+
+    kind, ledger_in = ledger_input(claude_input, payload)
+    if kind == "refuse":
+        return {"decision": "deny", "reason": refusal_reason()} if research_ledger.active(claude_input) else None
+    if kind != "call":
+        return None
+    output = research_ledger.hook(ledger_in)
+    inner = output.get("hookSpecificOutput") if isinstance(output, Mapping) else None
+    if isinstance(inner, Mapping) and inner.get("permissionDecision") == "deny":
+        return {"decision": "deny", "reason": str(inner.get("permissionDecisionReason") or "research ledger")}
+    return None
+
+
+def _research_post(claude_input: Dict[str, Any], payload: Mapping[str, Any], env: Mapping[str, str]) -> Optional[str]:
+    """The research ledger after a fetch: records its result; returns a ledger write error to show, else None."""
+    from claude_kiro.antigravity.fetch import ledger_input
+    from claude_kiro.hooks import research_ledger
+
+    kind, ledger_in = ledger_input(claude_input, payload)
+    if kind != "call" or ledger_in.get("tool_name") != "WebFetch":
+        return None
+    with _environment(env):
+        output = research_ledger.hook(ledger_in)
+    inner = output.get("hookSpecificOutput") if isinstance(output, Mapping) else None
+    text = inner.get("additionalContext") if isinstance(inner, Mapping) else None
+    return text if isinstance(text, str) and text.strip() else None
 
 
 # --------------------------------------------------------------------------- post-tool: the Done check
@@ -416,6 +454,9 @@ def _post_tool(payload: Mapping[str, Any], env: Mapping[str, str]) -> Dict[str, 
     claude_input = to_claude(payload, _role(payload, store=False), None)
     if claude_input.get("tool_name") not in ("Edit", "Write", "Bash"):
         return {}
+    ledger_error = _research_post(claude_input, payload, env) if name == "run_command" else None
+    if ledger_error is not None:
+        return post_tool_answer({"decision": "block", "reason": ledger_error}, original)
     budget = _budget(env)
     output, timed_out = _run_done_check(claude_input, budget)
     if not timed_out:

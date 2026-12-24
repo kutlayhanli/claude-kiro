@@ -142,12 +142,25 @@ claude-kiro/
 | `Write` | `write_file` |
 | `Bash` | `run_command`, `manage_task` |
 | `WebSearch` | `search_web` |
+| `WebFetch` | `run_command` (fetches with curl, in the form below) |
 | no `tools` line | `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web` |
 
 Any other tool name stops generation. A role without `Bash` but with `Grep` or `Glob` (today the auditor) gets one extra
 sentence in its body: it has no search tool and should open the files its prompt names. Agent files carry no model,
 because Antigravity accepts only tiers there; the host passes the model per call. `maxTurns` has no equivalent and is
 dropped.
+
+**Fetching (added at landing, 2026-12-24, user decision "Fetch via curl").** Antigravity 1.6.1 lists
+`read_url_content`, but a live session showed the model cannot call it (its callable tools: `run_command`,
+`manage_task`, `read_file`, `write_file`, `edit_file`, `search_web` and the subagent and workflow tools). So a role with
+`WebFetch` (researcher, verifier) gets `run_command` and one extra sentence (`generate.FETCH_SENTENCE`): fetch a page
+with exactly `curl -sL --max-time 60 -w '\nck-fetch: %{http_code} %{url_effective}\n' '<url>'`, one URL per command.
+`antigravity/fetch.py` translates agy calls for the research ledger (`hooks/research_ledger`): `search_web` {query} is
+`WebSearch`, `read_file` {Path} is `Read` (a ticket read binds the agent), a command in the fetch form is `WebFetch`
+{url}, and after it ran the `ck-fetch:` trailer gives the result's status code and final URL (none: not a success).
+While a research run is active, any other command that reaches the web (curl or wget in another form, urllib, a pipe
+after curl) is denied with the form to use, so every fetch is counted and capped. Known gap: a shell can still reach the
+web in ways the word check does not see; Claude Code's researcher has no shell, so its caps are tighter.
 
 **Text.** `rewrite.py` works in three steps:
 1. `ADAPTATIONS`: passages that describe Claude Code mechanics (choosing the Workflow script, `ExitWorktree`,
@@ -161,8 +174,9 @@ dropped.
 after the command name, copied unchanged, and empty when nothing was typed (3.1, 3.2).
 
 **Hooks.** `HOOK_MAP` names how each hook in `plugin/hooks/hooks.json` is expressed: `pre-tool-guard`, `done-verify` and
-`stop-verify` are mapped; `post-file-ops` is listed as omitted, because PLAN.md's scope names only guard, Done check and
-Stop check. A hook in neither list stops generation, so a new hook is never dropped silently.
+`stop-verify` are mapped; `research-ledger` is mapped too (added at landing): the pre-tool launcher runs it after the
+guard, and the post-tool launcher records a fetch's result (Fetching, above); `post-file-ops` is listed as omitted,
+because PLAN.md's scope names only guard, Done check and Stop check. A hook in neither list stops generation, so a new hook is never dropped silently.
 
 **Limits.** A rewritten `SKILL.md` may be at most 46,080 bytes, Antigravity's activation limit. `implement` is 36,017
 bytes in the source. Descriptions may be at most 1,024 characters and names 64.
@@ -229,8 +243,8 @@ end, no tests run, and `terminationBehavior` is never set, so the turn can end (
 
 **Launch blocks.** Every launch in a generated skill is one fenced `sh` block directly after the marker
 `<!-- ck-launch: NAME -->`. The block holds the whole `prepare` command, with its JSON argument template in a heredoc.
-`NAME` is `whole-spec` or `single-task` (implement), `task-batch` (spawn-worktree), `create` or `apply-cuts` (create), or
-`review` (review). A value to fill in is written as `"<name>"` and is replaced by a JSON value; the text under the block
+`NAME` is `whole-spec` or `single-task` (implement), `task-batch` (spawn-worktree), `create` or `apply-cuts` (create),
+`review` (review), or `research` (research, added at landing). A value to fill in is written as `"<name>"` and is replaced by a JSON value; the text under the block
 says where each comes from. The stand-in `agy` of the tests runs these blocks from the installed skill, so a wrong
 workflow name or a missing argument fails a test.
 

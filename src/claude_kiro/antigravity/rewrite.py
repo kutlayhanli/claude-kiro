@@ -44,7 +44,7 @@ class Adaptation:
 
 
 #: Launch block names of design.md (Workflow host, Launch blocks).
-LAUNCH_BLOCKS = ("whole-spec", "single-task", "task-batch", "create", "apply-cuts", "review")
+LAUNCH_BLOCKS = ("whole-spec", "single-task", "task-batch", "create", "apply-cuts", "review", "research")
 
 ARGUMENT_RULE = ("`<arguments>` is everything typed after the command name, copied unchanged. It is empty when nothing "
                  "was typed.")
@@ -154,6 +154,25 @@ _REVIEW = _launch("review", "ck antigravity prepare spec-create --args -", """
   "evolvesFrom": null,
   "context": "<context>",
   "date": "<date>"
+}
+""")
+
+_RESEARCH = _launch("research", "ck antigravity prepare spec-research --args -", """
+{
+  "feature": "<spec>",
+  "projectRoot": "<projectRoot>",
+  "specDir": "<specDir>",
+  "planPath": "<planPath>",
+  "date": "<date>",
+  "progressRun": "<progressRun>",
+  "etaLine": "<etaLine>",
+  "tickets": "<tickets>",
+  "rerun": "<rerun>",
+  "agents": "<roles>",
+  "researcherAgent": "spec:researcher",
+  "verifierAgent": "spec:verifier",
+  "runnerAgent": "spec:runner",
+  "agentSlots": "<agentSlots>"
 }
 """)
 
@@ -335,6 +354,38 @@ ADAPTATIONS: tuple[Adaptation, ...] = (
        "`<specDir>` and `<planPath>` (absolute paths; `null` without a PLAN.md), `<context>` (anything I said about "
        "why we're reviewing, plus recent changes you know of), `<date>` (today, YYYY-MM-DD) and `<arbiterRole>` "
        "(`agents.arbiter` from `ck agents --json`). " + _RUN),
+    # ---- research
+    _a("skills/research",
+       "Research runs in-session only, not under `ck run`:", "If those tools are not allowed, say so now.",
+       "Research runs in-session only, not under `ck run`. Researchers search with `search_web` and fetch pages "
+       "with curl through `run_command`, in the one form their agent file gives; the research hook counts every "
+       "fetch and search, and refuses any other way to reach the web while the run is active."),
+    _a("skills/research",
+       "If the Workflow tool is not among your tools (step 5),", "Tell me now, while I can still decide.\n\n", ""),
+    _a("skills/research",
+       "Wait for me. Do not call the Workflow tool,", "until I approve the task list.",
+       "Wait for me. Do not prepare the workflow, begin a run or start an agent until I approve the task list."),
+    _a("skills/research",
+       "Call the **Workflow** tool, with `args` as a JSON object", "telling me it is running does not end this step.",
+       "Prepare the workflow, with `args` as a JSON object on stdin:\n\n"
+       + _RESEARCH
+       + "\n\nFill each `\"<name>\"` placeholder with a JSON value: `<spec>` (the spec name), `<projectRoot>`, "
+       "`<specDir>` and `<planPath>` (absolute paths), `<date>` (today, YYYY-MM-DD), `<progressRun>`, `<etaLine>` "
+       "and `<tickets>` (the run key, ETA line and per-task ticket paths, as an object of task name to "
+       "`{\"researcher\": path, \"verifier\": path}`, from `ck progress begin`), `<rerun>` (a list of the task names "
+       "I gave; `[]` for a full run), `<roles>` (an object with the `researcher`, `verifier` and `orchestrator` roles "
+       "from `ck agents --json`) and `<agentSlots>` (its `runtime.agentSlots`). " + _RUN + "\n\n"
+       "Tell me it is running, with the `etaLine`. Then wait for `run_workflow` to return: telling me it is running "
+       "does not end this step."),
+    _a("skills/research",
+       "**Without the Workflow tool** (it is not among your tools,", "The run key and tickets are the ones from step 4.",
+       "The workflow always runs through `run_workflow`; this harness has no mode without it."),
+    _a("skills/research",
+       "Only after the Workflow returns its result (or the launch failed", "Launching the Workflow does not end step 5.",
+       "Only after `run_workflow` returns (or `prepare` refused, or the launch failed), run `ck progress end <spec> "
+       "--outcome <outcome> --json`, with `completed`, `stopped-spend-cap` or `failed`, also after a failure or when "
+       "the launch did not happen. It deactivates the hook ledger, so running it while the workflow still runs would "
+       "stop binding, recording and capping mid-run. Preparing or starting the workflow does not end step 5."),
     # ---- plan
     _a("skills/plan",
        "- **Switch (recommended)**: tell me to run `/model`", "Stop here.", _MODEL_SWITCH),
