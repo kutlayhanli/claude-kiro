@@ -1,0 +1,421 @@
+{
+  "schema": "ck-bench-result/1",
+  "source": "run",
+  "id": "management-track-record--claude-default-roles--r1",
+  "spec": "management-track-record",
+  "config": "claude-default-roles",
+  "rep": 1,
+  "config_order": [
+    "opencode-muse-spark-medium",
+    "opencode-deepseek-flash-medium",
+    "claude-default-roles"
+  ],
+  "spec_settings": {
+    "hidden_tests": null,
+    "invariants": null,
+    "hidden_dest": "tests/ck_bench_hidden",
+    "invariants_dest": "tests/ck_bench_invariants",
+    "test_cmd": [
+      "python",
+      "-m",
+      "pytest"
+    ],
+    "task_map": {}
+  },
+  "agents_settings": {},
+  "run_args": [
+    "--budget",
+    "300"
+  ],
+  "ck_version": "ck, version 0.11.1",
+  "ck_version_cmd": [
+    "ck",
+    "--version"
+  ],
+  "repo": "/home/kutlay/Workspace/equity-anaylsis-tool",
+  "base": "bench/mtr-rerun-base",
+  "base_sha": "d88d02e15de37e9dd6eafd2296039b1edd6cff6d",
+  "setup_sha": "469eda8053c73f71d04364cf68912b950c0fd2c1",
+  "clone": "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-runs/management-track-record--claude-default-roles--r1",
+  "branch": "bench/claude-default-roles-1",
+  "into": "main",
+  "final_sha": "68fc325364ab92d0ae59e6ee3acd83c1ec4ef18b",
+  "argv": [
+    "ck",
+    "run",
+    "management-track-record",
+    "--output-format",
+    "json",
+    "--session-id",
+    "a768253b-7ce6-4895-b95d-3f551ff233ce",
+    "--log",
+    "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json",
+    "--budget",
+    "300"
+  ],
+  "session_id": "a768253b-7ce6-4895-b95d-3f551ff233ce",
+  "log": "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json",
+  "exit_code": 0,
+  "started_at": "2026-11-11T20:06:58Z",
+  "finished_at": "2026-11-11T20:10:40Z",
+  "wall_minutes": 3.691,
+  "session": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 3,
+    "duration_ms": 12341,
+    "total_cost_usd": 1.3504471000000002,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 92,
+        "outputTokens": 16540,
+        "cacheReadInputTokens": 1897071,
+        "cacheCreationInputTokens": 361277,
+        "webSearchRequests": 0,
+        "costUSD": 1.3504471000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 962,
+        "cacheCreationEphemeral5mInputTokens": 299968,
+        "cacheCreationEphemeral1hInputTokens": 61309,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": []
+  },
+  "workflow_file": "/home/kutlay/.claude/projects/-home-kutlay-Workspace-claude-kiro-specs-unattended-correctness-bench-runs-management-track-record--claude-default-roles--r1/a768253b-7ce6-4895-b95d-3f551ff233ce/workflows/wf_4fb3e94f-572.json",
+  "workflow_status": "completed",
+  "report": {
+    "found": true,
+    "into": "main",
+    "merged": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27",
+      "28",
+      "29",
+      "30",
+      "31",
+      "32",
+      "33",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "64",
+      "65",
+      "66",
+      "67",
+      "68",
+      "69",
+      "70",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94"
+    ],
+    "failed": [],
+    "failed_reasons": {},
+    "not_started": [],
+    "halted": false,
+    "halt_reason": null,
+    "target_green": true,
+    "final_gate_green": null,
+    "escalations": 0,
+    "escalated": [],
+    "review_rounds": 0,
+    "workflow_minutes": 1.6,
+    "agents": {
+      "implementer": "inherited/inherited",
+      "test_writer": "inherited/inherited",
+      "fixer": "inherited/inherited",
+      "reviewer": "off",
+      "reviewer_risky": "off",
+      "orchestrator": "inherited/low",
+      "resolver": "inherited/inherited"
+    },
+    "tasks": [
+      {
+        "task": "1",
+        "ok": false,
+        "attempts": 1,
+        "review_rounds": 0,
+        "verdict": null,
+        "escalations": [],
+        "agent_minutes": 1.6
+      }
+    ]
+  },
+  "agents": [
+    {
+      "agent_id": "afda6528f703f4070",
+      "label": "plan 1",
+      "model": "claude-sonnet-5-5",
+      "tokens": 70299,
+      "duration_ms": 25239,
+      "state": "done",
+      "usage": {
+        "input": 12,
+        "output": 2638,
+        "cacheRead": 223805,
+        "cacheCreation": 70273
+      },
+      "cost_usd": 0.2468475,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 12,
+          "output": 2638,
+          "cacheRead": 223805,
+          "cacheCreation": 70273
+        }
+      }
+    },
+    {
+      "agent_id": "a57248975fe6325fa",
+      "label": "task 1",
+      "model": "claude-sonnet-5-5",
+      "tokens": 58405,
+      "duration_ms": 104848,
+      "state": "done",
+      "usage": {
+        "input": 24,
+        "output": 4103,
+        "cacheRead": 549618,
+        "cacheCreation": 58379
+      },
+      "cost_usd": 0.29694909999999997,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 24,
+          "output": 4103,
+          "cacheRead": 549618,
+          "cacheCreation": 58379
+        }
+      }
+    },
+    {
+      "agent_id": "a33c44dfe00b39250",
+      "label": "plan 2",
+      "model": "claude-sonnet-5-5",
+      "tokens": 69845,
+      "duration_ms": 21002,
+      "state": "done",
+      "usage": {
+        "input": 10,
+        "output": 2429,
+        "cacheRead": 162786,
+        "cacheCreation": 61377
+      },
+      "cost_usd": 0.21030970000000002,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 10,
+          "output": 2429,
+          "cacheRead": 162786,
+          "cacheCreation": 61377
+        }
+      }
+    },
+    {
+      "agent_id": "a9b7e790858a80d4f",
+      "label": "land 1",
+      "model": "claude-sonnet-5-5",
+      "tokens": 40491,
+      "duration_ms": 12609,
+      "state": "done",
+      "usage": {
+        "input": 8,
+        "output": 786,
+        "cacheRead": 114310,
+        "cacheCreation": 40465
+      },
+      "cost_usd": 0.1319005,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 8,
+          "output": 786,
+          "cacheRead": 114310,
+          "cacheCreation": 40465
+        }
+      }
+    },
+    {
+      "agent_id": "ae0bff9b2ebe104c2",
+      "label": "plan 3",
+      "model": "claude-sonnet-5-5",
+      "tokens": 63893,
+      "duration_ms": 20555,
+      "state": "done",
+      "usage": {
+        "input": 12,
+        "output": 2407,
+        "cacheRead": 267906,
+        "cacheCreation": 29710
+      },
+      "cost_usd": 0.1519502,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 12,
+          "output": 2407,
+          "cacheRead": 267906,
+          "cacheCreation": 29710
+        }
+      }
+    },
+    {
+      "agent_id": "adc24fd1b84713a70",
+      "label": "report",
+      "model": "claude-sonnet-5-5",
+      "tokens": 39790,
+      "duration_ms": 7787,
+      "state": "done",
+      "usage": {
+        "input": 4,
+        "output": 1092,
+        "cacheRead": 34111,
+        "cacheCreation": 39764
+      },
+      "cost_usd": 0.11716019999999999,
+      "cost_basis": "transcript",
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 4,
+          "output": 1092,
+          "cacheRead": 34111,
+          "cacheCreation": 39764
+        }
+      }
+    },
+    {
+      "agent_id": null,
+      "label": "orchestrator session",
+      "model": "claude-sonnet-5-5",
+      "tokens": null,
+      "duration_ms": null,
+      "state": null,
+      "usage": {
+        "input": 22,
+        "output": 3085,
+        "cacheRead": 544535,
+        "cacheCreation": 61309
+      },
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 22,
+          "output": 3085,
+          "cacheRead": 544535,
+          "cacheCreation": 61309
+        }
+      },
+      "cost_usd": 0.2930735,
+      "cost_basis": "transcript"
+    }
+  ],
+  "tokens_by_model": {
+    "claude-sonnet-5-5": {
+      "input": 92,
+      "output": 16540,
+      "cacheRead": 1897071,
+      "cacheCreation": 361277
+    }
+  },
+  "cost": {
+    "total_cost_usd": 1.3504471000000002,
+    "priced_usd": 1.4481907,
+    "usd": 1.3504471000000002,
+    "source": "claude total_cost_usd",
+    "basis": "transcripts",
+    "estimated": false,
+    "pricing_date": "2026-10"
+  },
+  "fail_closed": false,
+  "fail_closed_reasons": [],
+  "harness": "claude",
+  "guard": null,
+  "imported_from": null,
+  "retries": null,
+  "degraded": null,
+  "failure_label": null,
+  "peak_context": null,
+  "run_id": null,
+  "throttles": null,
+  "notes": null,
+  "record": null
+}

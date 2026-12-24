@@ -1,0 +1,159 @@
+{
+  "schema": "ck-bench-result/1",
+  "source": "run",
+  "id": "management-track-record--claude-default-roles--r1",
+  "spec": "management-track-record",
+  "config": "claude-default-roles",
+  "rep": 1,
+  "config_order": [
+    "opencode-muse-spark-medium",
+    "opencode-deepseek-flash-medium",
+    "claude-default-roles"
+  ],
+  "spec_settings": {
+    "hidden_tests": null,
+    "invariants": null,
+    "hidden_dest": "tests/ck_bench_hidden",
+    "invariants_dest": "tests/ck_bench_invariants",
+    "test_cmd": [
+      "python",
+      "-m",
+      "pytest"
+    ],
+    "task_map": {}
+  },
+  "agents_settings": {},
+  "run_args": [],
+  "ck_version": "ck, version 0.11.1",
+  "ck_version_cmd": [
+    "ck",
+    "--version"
+  ],
+  "repo": "/home/kutlay/Workspace/equity-anaylsis-tool",
+  "base": "fix/mtr-spec-issues",
+  "base_sha": "119ba16a3b2de3958c20b71e7e7761b239e3b20d",
+  "setup_sha": "09c1e461d77bb9a59f394d9011f7d1b12d2a1139",
+  "clone": "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-runs/management-track-record--claude-default-roles--r1",
+  "branch": "bench/claude-default-roles-1",
+  "into": "integrate/management-track-record",
+  "final_sha": null,
+  "argv": [
+    "ck",
+    "run",
+    "management-track-record",
+    "--output-format",
+    "json",
+    "--session-id",
+    "e61aa45a-e965-4fab-9cdd-cf8239bf62ae",
+    "--log",
+    "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json"
+  ],
+  "session_id": "e61aa45a-e965-4fab-9cdd-cf8239bf62ae",
+  "log": "/home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json",
+  "exit_code": 0,
+  "started_at": "2026-11-11T03:51:33Z",
+  "finished_at": "2026-11-11T04:05:52Z",
+  "wall_minutes": 14.321,
+  "session": {
+    "subtype": "success",
+    "is_error": false,
+    "num_turns": 2,
+    "duration_ms": 8736,
+    "total_cost_usd": 0.3857218,
+    "modelUsage": {
+      "claude-sonnet-5-5": {
+        "inputTokens": 22,
+        "outputTokens": 2939,
+        "cacheReadInputTokens": 663598,
+        "cacheCreationInputTokens": 72482,
+        "webSearchRequests": 0,
+        "costUSD": 0.3857218,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 203,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 72482,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": []
+  },
+  "workflow_file": null,
+  "workflow_status": null,
+  "report": {
+    "found": false,
+    "into": null,
+    "merged": [],
+    "failed": [],
+    "failed_reasons": {},
+    "not_started": [],
+    "halted": null,
+    "halt_reason": null,
+    "target_green": null,
+    "final_gate_green": null,
+    "escalations": 0,
+    "escalated": [],
+    "review_rounds": 0,
+    "workflow_minutes": null,
+    "agents": null,
+    "tasks": []
+  },
+  "agents": [
+    {
+      "agent_id": null,
+      "label": "orchestrator session",
+      "model": "claude-sonnet-5-5",
+      "tokens": null,
+      "duration_ms": null,
+      "state": null,
+      "usage": {
+        "input": 22,
+        "output": 2939,
+        "cacheRead": 663598,
+        "cacheCreation": 72482
+      },
+      "usage_by_model": {
+        "claude-sonnet-5-5": {
+          "input": 22,
+          "output": 2939,
+          "cacheRead": 663598,
+          "cacheCreation": 72482
+        }
+      },
+      "cost_usd": 0.34335859999999996,
+      "cost_basis": "transcript"
+    }
+  ],
+  "tokens_by_model": {
+    "claude-sonnet-5-5": {
+      "input": 22,
+      "output": 2939,
+      "cacheRead": 663598,
+      "cacheCreation": 72482
+    }
+  },
+  "cost": {
+    "total_cost_usd": 0.3857218,
+    "priced_usd": 0.34335859999999996,
+    "usd": 0.3857218,
+    "source": "claude total_cost_usd",
+    "basis": "transcripts",
+    "estimated": false,
+    "pricing_date": "2026-10"
+  },
+  "fail_closed": false,
+  "fail_closed_reasons": [],
+  "harness": "claude",
+  "degraded": null,
+  "peak_context": null,
+  "guard": null,
+  "imported_from": null,
+  "notes": null,
+  "record": null,
+  "retries": null,
+  "throttles": null,
+  "run_id": null,
+  "failure_label": null
+}

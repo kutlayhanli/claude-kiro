@@ -1,0 +1,7 @@
+Running unattended-correctness unattended (orchestrator session sonnet/low, sandbox on (2 credential env var(s) and 11 credential paths hidden, network: run.allowed_domains), permission mode auto, budget $40, max 400 turns); log: /home/kutlay/Workspace/claude-kiro/.claude/ck-runs/unattended-correctness-20261107-171133.log
+Spend for session 9aae5391-8b6a-4ce1-9eb3-c2d9137de3ee:
+  $7.21 of the $40.00 budget: Claude Code's own count
+  $8.26 priced from 20 transcript(s) at 2026-10 list prices (claude-sonnet-5-5 $8.26)
+  workflow agents used 12.2M tokens; the workflow's progress counted 1.5M (8x low: it reports final context size, not usage)
+stats: wf_d4fb0322-8e9 collected -> /home/kutlay/.local/share/claude-kiro/runs/wf_d4fb0322-8e9.json
+✓ claude exited 0; log: /home/kutlay/Workspace/claude-kiro/.claude/ck-runs/unattended-correctness-20261107-171133.log

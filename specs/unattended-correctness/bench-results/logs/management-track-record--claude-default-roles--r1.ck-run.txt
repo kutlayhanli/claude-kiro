@@ -1,0 +1,8 @@
+Running management-track-record unattended (orchestrator session sonnet/low, sandbox on (2 credential env var(s) and 11 credential paths hidden, network: run.allowed_domains), permission mode auto, budget $300, max 400 turns); log: /home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json
+Spend for session a9c16078-45cd-4ddb-99af-64ded5ed88bc:
+  $1.26 of the $300.00 budget: Claude Code's own count
+  $1.33 priced from 9 transcript(s) at 2026-10 list prices (claude-sonnet-5-5 $1.33)
+  workflow agents used 1.1M tokens; the workflow's progress counted 0.3M (3x low: it reports final context size, not usage)
+stats: wf_10a7bf53-13a collected -> /home/kutlay/.local/share/claude-kiro/runs/wf_10a7bf53-13a.json
+stats: wf_3038a8ed-2d1 collected -> /home/kutlay/.local/share/claude-kiro/runs/wf_3038a8ed-2d1.json
+✓ claude exited 0; log: /home/kutlay/Workspace/claude-kiro/specs/unattended-correctness/bench-results/logs/management-track-record--claude-default-roles--r1.json
